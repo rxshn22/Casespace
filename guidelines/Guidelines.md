@@ -147,9 +147,10 @@ radius (as used in the Figma Components section):
          10 buttons, text and search fields, nav items, segmented control,
             context pill, project and source dropdowns                      rounded-field
          12 cards                                                           rounded-card
+         14 project card, import card, dropzone                             rounded-tile
          16 modals and the content panel                                    rounded-panel
          tags, counts, progress bars, avatars, send button                  rounded-full
-shadow:  shadow-menu 0 12 28 black (Font Menu) | shadow-dropdown 0 8 12 black 40% (Project and Source dropdowns)
+shadow:  shadow-menu 0 12 28 black (Font Menu) | shadow-dropdown 0 8 12 black 40% (Project and Source dropdowns) | shadow-drag 0 8 24 black (File Card while dragging)
 spacing: 4 8 12 16 20 24 32 40 (4px grid). Tailwind unit = 4px, so use steps 1 2 3 4 5 6 8 10 (p-6 = 24, gap-3 = 12)
 border:  1px var(--grey-700) on cards and inputs, never brighter (default border color in code)
 hover:   150ms ease-out (transition | duration-hover)
@@ -216,7 +217,13 @@ Centered, 420 to 520 wide, title H4, subtitle Body S grey-300, close X top right
 ## 4. Component inventory
 
 Name = Figma component name. Build each as one React component with the listed variants as props.
-Built so far live in `src/components/ui` (import from `src/components/ui/index.ts`) and are shown on `/#/components`.
+Built so far are shown on `/#/components`:
+- `src/components/ui`: buttons, controls, menus, fields, chips, context pills, progress
+- `src/components/layout`: MainSidebar (Sidebar 2), ProjectSidebar, OutlineSidebar, EditorTopBar, PreviewTopBar, AppShell, ProjectShell, EditorShell
+- `src/components/content`: ChatComposer, UserMessage, FileChip, GapList, SourceRow, ProjectCTA, ActionCard, RecentItem, ProjectCard, ImportCard, GapBanner, Dropzone, FileRow, FileCard, DropSlot, StageColumn, SortingCard
+- Shells fill their parent's height: wrap a route in `h-screen`
+
+Images in the frames (covers, thumbnails, profile pictures) are context only. Components show an empty grey-800 slot (`ImageSlot`) until a src comes in from user data.
 
 Where the Figma Components section differs from the notes below, the Figma build wins:
 - Button 3 rests on grey-950 (hover: grey-800 fill, grey-700 border)
@@ -224,6 +231,8 @@ Where the Figma Components section differs from the notes below, the Figma build
 - Text Field focus is a grey-600 border (the 2px primary-400 focus ring is for keyboard focus on buttons)
 - Option Chip 2 selected is a grey-000 fill with grey-950 text
 - Icons use lucide-react; Figma and Google Drive logos live in `src/components/icons/BrandIcons.tsx`
+- Log out in the sidebar is a small quiet chip (Label S, px 10, py 6, radius 8), hover white fill with grey-950 text
+- Action Card and Recent Item use a grey-800 border, grey-950 fill, hover grey-900
 
 Brand and icons
 - Logo, Word Logo, System Logo: O mark + "casespace"

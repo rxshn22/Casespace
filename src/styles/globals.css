@@ -12,8 +12,8 @@
            text-logo-m | text-logo-l (add "font-logo")
            Each sets size, line height, tracking and default weight. Change weight with font-medium | font-semibold | font-bold
   Font     font-sans (default) | font-logo
-  Radius   rounded-xs 4 | rounded-chip 6 | rounded-control 8 | rounded-field 10 | rounded-card 12 | rounded-panel 16 | rounded-full
-  Shadow   shadow-menu | shadow-dropdown
+  Radius   rounded-xs 4 | rounded-chip 6 | rounded-control 8 | rounded-field 10 | rounded-card 12 | rounded-tile 14 | rounded-panel 16 | rounded-full
+  Shadow   shadow-menu | shadow-dropdown | shadow-drag
   Spacing  1 unit = 4px. Allowed steps: 1 2 3 4 5 6 8 10 (4 8 12 16 20 24 32 40). Example p-6 = 24px, gap-3 = 12px
   Motion   transition (defaults to 150ms ease-out) | duration-hover 150ms | duration-state 300ms | ease-out | animate-dissolve
 
@@ -223,12 +223,14 @@
   --radius-control: var(--corner-control);
   --radius-field: var(--corner-field);
   --radius-card: var(--corner-card);
+  --radius-tile: var(--corner-tile);
   --radius-panel: var(--corner-panel);
 
   /* ---------- Shadow ---------- */
   --shadow-*: initial;
   --shadow-menu: var(--elevation-menu);
   --shadow-dropdown: var(--elevation-dropdown);
+  --shadow-drag: var(--elevation-drag);
 
   /* ---------- Spacing (4px grid) ---------- */
   --spacing: var(--space-4);

@@ -150,11 +150,13 @@
   --corner-control: 8px;   /* select field, segments, option chips, icon button */
   --corner-field: 10px;    /* buttons, text and search fields, nav items, segmented control, context pill, dropdown panels */
   --corner-card: 12px;     /* cards */
+  --corner-tile: 14px;     /* project card, import card, dropzone */
   --corner-panel: 16px;    /* modals and the content panel */
 
   /* ---------- Shadow ---------- */
   --elevation-menu: 0 12px 28px 0 var(--black);          /* Font Menu */
   --elevation-dropdown: 0 8px 12px 0 rgba(0, 0, 0, 0.4);  /* Project and Source dropdowns */
+  --elevation-drag: 0 8px 24px 0 var(--black);            /* File Card while dragging */
 
   /* ---------- Spacing (4px grid) ---------- */
   --space-4: 4px;

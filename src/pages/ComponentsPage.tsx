@@ -40,6 +40,7 @@ import {
   type SecondaryButtonState,
 } from "../components/ui";
 import { FigmaLogo } from "../components/icons/BrandIcons";
+import { LAYOUT_SECTIONS, LayoutSections } from "./LayoutSections";
 
 /* ---------- page scaffolding ---------- */
 
@@ -50,6 +51,7 @@ const SECTIONS = [
   { id: "inputs", title: "Inputs and chips" },
   { id: "context", title: "Context pills" },
   { id: "progress", title: "Progress and loading" },
+  ...LAYOUT_SECTIONS,
 ] as const;
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -539,6 +541,8 @@ export default function ComponentsPage() {
               </div>
             </Spec>
           </Section>
+
+          <LayoutSections />
         </main>
       </div>
     </div>

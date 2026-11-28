@@ -103,7 +103,7 @@ Glow (Welcome, Onboarding prompt box): horizontal gradient Secondary 400 to Prim
 
 ### Type
 
-Font: Instrument Sans (Google Fonts) weights 500, 600, 700. Logo word "casespace" uses Neonderthaw.
+Font: Instrument Sans weights 500, 600, 700, self-hosted from npm (@fontsource) and imported in globals.css. Logo word "casespace" uses Neonderthaw.
 Tailwind: `text-h2`, `text-body-m`, `text-label-xxs` and so on set size, line height, tracking and the default weight below.
 Figma also has Medium, SemiBold and Bold of most styles: switch with `font-medium`, `font-semibold`, `font-bold`.
 
@@ -187,11 +187,11 @@ Code: `<Button variant="primary | accent | neutral | danger | quiet | text">` in
 ```
 Main Sidebar (Sidebar 2, 304:4729), top to bottom:
 - Logo (O mark + "casespace" in Neonderthaw)
-- "+ New Project" button (Button 3, full width, grey-900 fill)
+- "+ New Project" button (Button 3, full width, grey-950 fill, hover grey-800 with grey-700 border)
 - DASHBOARD (overline): Home, Projects, Community, Connections, Portfolio site
 - LIBRARY (overline): Review a case study, Decision Log, Style kit
 - bottom: avatar 40, name "Aaron", plan "Free", Log out (Quiet button)
-Nav item: 40 high, 18 icon, Label M, radius 8. Selected = primary-tint-16 fill, primary-tint-40 1px border, primary-200 icon, grey-000 text.
+Nav item (Button 4, `NavItem`): 40 high, 18 icon, Label M, radius 10. Rest grey-975, hover grey-950. Selected = primary-tint-16 fill, primary-tint-40 1px border, primary-200 icon, grey-000 text.
 Highlight rules: Home for Home, AI conversation, Start from Figma, Recover a decision flow, Make a short version. Projects for Projects and New project.
 
 ### 3b. Project Shell (inside one project)
@@ -247,9 +247,9 @@ Buttons and controls
 - Page Row (Included | Excluded), Readiness Row (text + Fix now), Destination Option (Default | Selected)
 
 Inputs and chips
-- Text Field (Default | Focused: primary-400 border), Search Field (search icon, 40 high)
+- Text Field (Default | Focused: grey-600 border), Search Field (search icon, 40 high)
 - Prompt Input (Default | Hover | Text Enter | File enter), Writer Input (sparkle icon)
-- Option Chip, Option Chip 2 (Default | Hover | Selected = primary tint)
+- Option Chip (Default | Hover | Selected = primary tint), Option Chip 2 with a tool logo (Selected = grey-000 fill, grey-950 text)
 - Tag (Neutral | Warning | Impact | Success), Person Chip (initial circle + name), Follow-up Chip
 - Context Pill (Type Project | Source, Value, State Default | Hover | Open) with Project Dropdown and Source Dropdown that open BELOW the pill
 - Source Item (Default | Hover | Selected)
@@ -341,7 +341,7 @@ Modals and in-page states are component state, not routes, unless listed.
 
 ## 7. Interaction rules
 
-- Hover on cards: border grey-600, 150ms. Hover on nav items: grey-900 fill.
+- Hover on cards: border grey-600, 150ms. Hover on nav items: grey-950 fill.
 - Selected states use primary tint, never solid white.
 - Back links "← Home", "← All projects", "← Publish" go to the obvious parent.
 - Loading screens (Sorting, Review reading) auto advance after 2.5 s.

@@ -147,15 +147,16 @@ radius (as used in the Figma Components section):
          10 buttons, text and search fields, nav items, segmented control,
             context pill, project and source dropdowns                      rounded-field
          12 cards                                                           rounded-card
-         14 project card, import card, dropzone                             rounded-tile
-         16 modals and the content panel                                    rounded-panel
+         14 project card, import card, dropzone, summary card, trade-off,
+            outcome metric, exploration and site template cards, modals    rounded-tile
+         16 the content panel                                               rounded-panel
          tags, counts, progress bars, avatars, send button                  rounded-full
-shadow:  shadow-menu 0 12 28 black (Font Menu) | shadow-dropdown 0 8 12 black 40% (Project and Source dropdowns) | shadow-drag 0 8 24 black (File Card while dragging)
+shadow:  shadow-menu 0 12 28 black (Font Menu) | shadow-dropdown 0 8 12 black 40% (Project and Source dropdowns) | shadow-drag 0 8 24 black (File Card while dragging) | shadow-modal 0 16 40 black (Modal)
 spacing: 4 8 12 16 20 24 32 40 (4px grid). Tailwind unit = 4px, so use steps 1 2 3 4 5 6 8 10 (p-6 = 24, gap-3 = 12)
 border:  1px var(--grey-700) on cards and inputs, never brighter (default border color in code)
 hover:   150ms ease-out (transition | duration-hover)
 click / state change / screen change: 300ms ease-out, dissolve between screens (duration-state | animate-dissolve)
-modal:   scrim rgba(0,0,0,0.6) (bg-scrim), modal on grey-900, radius 16, 24 padding
+modal:   scrim rgba(0,0,0,0.6) (bg-scrim), modal on grey-900 with a grey-700 border, radius 14, pt 24 px 24 pb 20, 16 gap, shadow-modal
 ```
 
 
@@ -211,7 +212,8 @@ Onboarding: left column 260 (progress bars, title, question, Onboarding Prompt b
 Preview: top bar only ("Preview: short version", Back to editing, Publish), centered 540 article.
 
 ### 3f. Modals
-Centered, 420 to 520 wide, title H4, subtitle Body S grey-300, close X top right, actions bottom right (Danger Cancel on the left of Primary).
+Centered, 420 to 520 wide (460 default), title H4 grey-200, subtitle Label M grey-000 at 60%, 16px close X top right, actions bottom right (Danger Cancel on the left of Primary).
+Code: `<Modal open onClose title subtitle actions>` in `src/components/ui/Modal.tsx`. Esc and scrim click close, focus moves to the first field, Tab stays inside, focus returns to the trigger on close. `ModalPanel` is the panel on its own.
 
 
 ## 4. Component inventory
@@ -221,6 +223,11 @@ Built so far are shown on `/#/components`:
 - `src/components/ui`: buttons, controls, menus, fields, chips, context pills, progress
 - `src/components/layout`: MainSidebar (Sidebar 2), ProjectSidebar, OutlineSidebar, EditorTopBar, PreviewTopBar, AppShell, ProjectShell, EditorShell
 - `src/components/content`: ChatComposer, UserMessage, FileChip, GapList, SourceRow, ProjectCTA, ActionCard, RecentItem, ProjectCard, ImportCard, GapBanner, Dropzone, FileRow, FileCard, DropSlot, StageColumn, SortingCard
+- `src/components/content/Decisions.tsx`: EvidenceCard, SuggestionCard, SummaryCard, DecisionTable, DecisionRow, DecisionDetailPanel (editing prop), AiTag
+- `src/components/content/Review.tsx`: ScoreCard, FixItem, FeedbackItem (applied prop), ReadingCard, HighlightSentence, SourceCard
+- `src/components/content/Story.tsx`: ExplorationCard, EvidenceRow, TradeOffCard, OutcomeMetric (empty when before or after is missing), RationaleSection, QuestionBlock
+- `src/components/content/Publish.tsx`: ConnectionCard, CaptionCard, DeviceMockup, PageRow, ReadinessRow, DestinationOption, SiteTemplateCard, PreviewCard
+- `src/components/content/Team.tsx`: AddTeammate, ContributionRow, ShareMeter, RoleLine, TeammateModal | `src/components/ui/Modal.tsx`: Modal, ModalPanel
 - Shells fill their parent's height: wrap a route in `h-screen`
 
 Images in the frames (covers, thumbnails, profile pictures) are context only. Components show an empty grey-800 slot (`ImageSlot`) until a src comes in from user data.
@@ -233,6 +240,10 @@ Where the Figma Components section differs from the notes below, the Figma build
 - Icons use lucide-react; Figma and Google Drive logos live in `src/components/icons/BrandIcons.tsx`
 - Log out in the sidebar is a small quiet chip (Label S, px 10, py 6, radius 8), hover white fill with grey-950 text
 - Action Card and Recent Item use a grey-800 border, grey-950 fill, hover grey-900
+- Modal: radius 14, grey-700 border, shadow-modal, subtitle Label M grey-000 at 60% (Teammate Modal 709:7386)
+- Preview Card is a light card (grey-000 fill, yellow-400 avatar and CTA) because it shows the published site, not the app
+- "AI suggestion" tags are grey-700 fill with secondary-300 text (`AiTag`)
+- Hover looks with no Figma frame: Decision Row grey-900, Add Teammate full grey-000 label, card borders step up to grey-700 or grey-600
 
 Brand and icons
 - Logo, Word Logo, System Logo: O mark + "casespace"

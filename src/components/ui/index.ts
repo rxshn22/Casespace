@@ -17,3 +17,4 @@ export {
   type ContextPillType,
 } from "./ContextPill";
 export { Loader, ProgressBar, ProgressSystem, StepProgress, Stage, StepItem, type StageState, type StepItemState } from "./Progress";
+export { Modal, ModalPanel } from "./Modal";

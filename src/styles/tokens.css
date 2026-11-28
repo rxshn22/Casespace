@@ -157,6 +157,7 @@
   --elevation-menu: 0 12px 28px 0 var(--black);          /* Font Menu */
   --elevation-dropdown: 0 8px 12px 0 rgba(0, 0, 0, 0.4);  /* Project and Source dropdowns */
   --elevation-drag: 0 8px 24px 0 var(--black);            /* File Card while dragging */
+  --elevation-modal: 0 16px 40px 0 var(--black);          /* Modal (Teammate Modal 709:7386) */
 
   /* ---------- Spacing (4px grid) ---------- */
   --space-4: 4px;

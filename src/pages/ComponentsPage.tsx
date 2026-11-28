@@ -41,6 +41,7 @@ import {
 } from "../components/ui";
 import { FigmaLogo } from "../components/icons/BrandIcons";
 import { LAYOUT_SECTIONS, LayoutSections } from "./LayoutSections";
+import { FEEDBACK_SECTIONS, FeedbackSections } from "./FeedbackSections";
 
 /* ---------- page scaffolding ---------- */
 
@@ -52,6 +53,7 @@ const SECTIONS = [
   { id: "context", title: "Context pills" },
   { id: "progress", title: "Progress and loading" },
   ...LAYOUT_SECTIONS,
+  ...FEEDBACK_SECTIONS,
 ] as const;
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
@@ -543,6 +545,7 @@ export default function ComponentsPage() {
           </Section>
 
           <LayoutSections />
+          <FeedbackSections />
         </main>
       </div>
     </div>

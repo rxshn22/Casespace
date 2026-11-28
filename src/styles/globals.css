@@ -231,6 +231,7 @@
   --shadow-menu: var(--elevation-menu);
   --shadow-dropdown: var(--elevation-dropdown);
   --shadow-drag: var(--elevation-drag);
+  --shadow-modal: var(--elevation-modal);
 
   /* ---------- Spacing (4px grid) ---------- */
   --spacing: var(--space-4);

@@ -1,0 +1,185 @@
+/*
+  Casespace design tokens
+  Source: Figma ROSHAN Project | page "Moodboard, Colors, Typography" (Color scale 1725:31027, Type scale 1725:31127)
+  and guidelines/Guidelines.md section 1. When they disagree, Figma wins (Primary 300 is #7798FF, from Figma).
+  Dark theme only. This file is the single source of values. globals.css maps these into Tailwind.
+
+  Naming
+  - Colors keep the Figma variable path with "/" as "-" (Grey/000 = --grey-000)
+    System-Green, System-Yellow, System-Red are shortened to --green-*, --yellow-*, --red-* to match Guidelines.md
+  - Other tokens use prefixes that never collide with Tailwind theme namespaces:
+    --type-*  --family-*  --corner-*  --elevation-*  --space-*  --border-*  --motion-*
+*/
+
+:root {
+  color-scheme: dark;
+
+  /* ---------- Color | Base ---------- */
+  --white: #FFFFFF;
+  --black: #000000;
+
+  /* ---------- Color | Grey ---------- */
+  --grey-000: #F2F2F2;   /* primary text */
+  --grey-100: #DCDCE0;   /* strong secondary text */
+  --grey-200: #C2C2C8;   /* icons */
+  --grey-300: #A3A3AB;   /* secondary text, subtitles */
+  --grey-400: #8A8A93;   /* muted text, placeholders */
+  --grey-500: #6B6B73;   /* disabled */
+  --grey-600: #4A4A51;   /* hover borders */
+  --grey-700: #2B2B30;   /* borders, chips, count badges */
+  --grey-800: #232327;   /* raised surface, neutral button fill */
+  --grey-900: #1A1A1D;   /* card surface */
+  --grey-950: #0F0F11;   /* content panel */
+  --grey-975: #09090B;   /* app background, sidebar */
+
+  /* ---------- Color | Primary (blue) ---------- */
+  --primary-000: #EEF5FF;
+  --primary-100: #C4D5FF;
+  --primary-200: #9BB6FF;   /* selected nav icon */
+  --primary-300: #7798FF;   /* primary hover */
+  --primary-400: #5B7CFA;   /* main action, toggles on, progress fill */
+  --primary-500: #3E58C4;
+  --primary-600: #253789;
+  --primary-700: #101B4F;
+  --primary-tint-16: rgba(91, 124, 250, 0.16);  /* Primary/Tint 16 (#5B7CFA29) selected fill */
+  --primary-tint-40: rgba(91, 124, 250, 0.40);  /* Primary/Tint 40 (#5B7CFA66) selected stroke */
+
+  /* ---------- Color | Secondary (pink) ---------- */
+  --secondary-000: #FFEEF1;
+  --secondary-100: #FFC6CE;
+  --secondary-200: #FD9CAC;
+  --secondary-300: #F7728E;   /* AI suggestion label text */
+  --secondary-400: #EA4D75;   /* accent action, share meter */
+  --secondary-500: #B52B53;
+  --secondary-600: #7D1334;
+  --secondary-700: #47041A;
+
+  /* ---------- Color | System Green (success) ---------- */
+  --green-000: #EAFAEF;
+  --green-100: #C3EBD0;
+  --green-200: #96DFB0;
+  --green-300: #65D492;   /* success text */
+  --green-400: #34C77B;
+  --green-500: #009655;
+  --green-600: #006535;
+  --green-700: #003819;   /* success badge fill */
+
+  /* ---------- Color | System Yellow (warning) ---------- */
+  --yellow-000: #FDF4E6;
+  --yellow-100: #F9E4C1;
+  --yellow-200: #F9D596;
+  --yellow-300: #F9C566;
+  --yellow-400: #F5B83D;  /* warning icon and text */
+  --yellow-500: #BA8604;
+  --yellow-600: #805900;
+  --yellow-700: #482F00;
+
+  /* ---------- Color | System Red (error, danger) ---------- */
+  --red-000: #FFEFEC;
+  --red-100: #FFC8C2;
+  --red-200: #FF9F97;
+  --red-300: #FC766F;
+  --red-400: #F0524F;     /* danger */
+  --red-500: #BA2F31;
+  --red-600: #80171A;
+  --red-700: #490609;
+
+  /* ---------- Color | Effects ---------- */
+  --scrim: rgba(0, 0, 0, 0.6);  /* modal scrim */
+  /* Glow (Welcome, Onboarding prompt box): horizontal Secondary 400 to Primary 400, blurred, under the bottom edge */
+  --glow-gradient: linear-gradient(90deg, var(--secondary-400), var(--primary-400));
+
+  /* ---------- Font families ---------- */
+  --family-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --family-logo: "Neonderthaw", cursive;
+
+  /* ---------- Font weights (Figma style suffix) ---------- */
+  --weight-regular: 400;   /* Logo only */
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ---------- Type scale ----------
+     size / line-height / tracking / default weight
+     Figma letter spacing is in % : -4 = -0.04em
+     Every style also exists in Figma as Medium, SemiBold and Bold where listed. Default weight here = the one Guidelines.md uses */
+
+  /* Display (SemiBold | Bold) */
+  --type-display-l-size: 52px;  --type-display-l-line-height: 56px;  --type-display-l-tracking: -0.04em;  --type-display-l-weight: 600;
+  --type-display-m-size: 46px;  --type-display-m-line-height: 50px;  --type-display-m-tracking: -0.04em;  --type-display-m-weight: 600;
+
+  /* Heading (SemiBold | Bold) */
+  --type-h1-size: 36px;  --type-h1-line-height: 40px;  --type-h1-tracking: -0.04em;  --type-h1-weight: 600;
+  --type-h2-size: 30px;  --type-h2-line-height: 32px;  --type-h2-tracking: -0.04em;  --type-h2-weight: 600;  /* page titles */
+  --type-h3-size: 24px;  --type-h3-line-height: 26px;  --type-h3-tracking: -0.04em;  --type-h3-weight: 600;
+  --type-h4-size: 20px;  --type-h4-line-height: 22px;  --type-h4-tracking: -0.04em;  --type-h4-weight: 600;  /* modal titles, big card titles */
+  --type-h5-size: 16px;  --type-h5-line-height: 18px;  --type-h5-tracking: -0.04em;  --type-h5-weight: 600;  /* card titles */
+  --type-h6-size: 14px;  --type-h6-line-height: 16px;  --type-h6-tracking: -0.04em;  --type-h6-weight: 600;
+
+  /* Body (Medium | SemiBold | Bold) */
+  --type-body-xl-size: 16px;   --type-body-xl-line-height: 23px;   --type-body-xl-tracking: -0.02em;   --type-body-xl-weight: 500;
+  --type-body-l-size: 15px;    --type-body-l-line-height: 22px;    --type-body-l-tracking: -0.02em;    --type-body-l-weight: 500;  /* page subtitles */
+  --type-body-m-size: 14px;    --type-body-m-line-height: 20px;    --type-body-m-tracking: -0.02em;    --type-body-m-weight: 500;  /* paragraph text */
+  --type-body-s-size: 13px;    --type-body-s-line-height: 19px;    --type-body-s-tracking: -0.02em;    --type-body-s-weight: 500;  /* card descriptions */
+  --type-body-xs-size: 12px;   --type-body-xs-line-height: 17px;   --type-body-xs-tracking: -0.02em;   --type-body-xs-weight: 500;
+  --type-body-xxs-size: 11px;  --type-body-xxs-line-height: 16px;  --type-body-xxs-tracking: -0.02em;  --type-body-xxs-weight: 500;
+
+  /* Label (Medium | SemiBold | Bold) */
+  --type-label-xl-size: 16px;   --type-label-xl-line-height: 20px;   --type-label-xl-tracking: -0.01em;   --type-label-xl-weight: 500;
+  --type-label-l-size: 15px;    --type-label-l-line-height: 18px;    --type-label-l-tracking: -0.01em;    --type-label-l-weight: 500;
+  --type-label-m-size: 14px;    --type-label-m-line-height: 17px;    --type-label-m-tracking: -0.01em;    --type-label-m-weight: 500;  /* nav items | buttons use 600 */
+  --type-label-s-size: 13px;    --type-label-s-line-height: 16px;    --type-label-s-tracking: -0.01em;    --type-label-s-weight: 500;
+  --type-label-xs-size: 12px;   --type-label-xs-line-height: 16px;   --type-label-xs-tracking: -0.01em;   --type-label-xs-weight: 500;  /* meta lines */
+  --type-label-xxs-size: 11px;  --type-label-xxs-line-height: 14px;  --type-label-xxs-tracking: -0.01em;  --type-label-xxs-weight: 600;  /* tags, badges */
+
+  /* Overline (Medium | SemiBold) | always UPPERCASE */
+  --type-overline-s-size: 11px;  --type-overline-s-line-height: 14px;  --type-overline-s-tracking: 0.08em;  --type-overline-s-weight: 500;
+
+  /* Micro (Medium | SemiBold) | tiny text inside thumbnails and mockups */
+  --type-micro-l-size: 8px;  --type-micro-l-line-height: 10px;  --type-micro-l-tracking: 0em;  --type-micro-l-weight: 500;
+  --type-micro-m-size: 7px;  --type-micro-m-line-height: 9px;   --type-micro-m-tracking: 0em;  --type-micro-m-weight: 500;
+  --type-micro-s-size: 6px;  --type-micro-s-line-height: 6px;   --type-micro-s-tracking: 0em;  --type-micro-s-weight: 500;
+
+  /* Logo (Neonderthaw Regular, line height 100%) */
+  --type-logo-m-size: 34px;  --type-logo-m-line-height: 1;  --type-logo-m-tracking: -0.04em;  --type-logo-m-weight: 400;
+  --type-logo-l-size: 55px;  --type-logo-l-line-height: 1;  --type-logo-l-tracking: -0.04em;  --type-logo-l-weight: 400;
+
+  /* ---------- Radius (values as used in the Figma Components section) ---------- */
+  --corner-xs: 4px;        /* checkbox */
+  --corner-chip: 6px;      /* menu items, follow-up chips, dropdown search */
+  --corner-control: 8px;   /* select field, segments, option chips, icon button */
+  --corner-field: 10px;    /* buttons, text and search fields, nav items, segmented control, context pill, dropdown panels */
+  --corner-card: 12px;     /* cards */
+  --corner-panel: 16px;    /* modals and the content panel */
+
+  /* ---------- Shadow ---------- */
+  --elevation-menu: 0 12px 28px 0 var(--black);          /* Font Menu */
+  --elevation-dropdown: 0 8px 12px 0 rgba(0, 0, 0, 0.4);  /* Project and Source dropdowns */
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+
+  /* ---------- Border ---------- */
+  --border-width: 1px;
+  --border-default: 1px solid var(--grey-700);  /* cards and inputs, never brighter */
+  --border-hover: 1px solid var(--grey-600);    /* card hover */
+
+  /* ---------- Motion ---------- */
+  --motion-hover: 150ms;      /* hover */
+  --motion-state: 300ms;      /* click, state change, screen change (dissolve) */
+  --motion-easing: ease-out;
+
+  /* ---------- Modal ---------- */
+  --modal-padding: 24px;      /* modal on grey-900, radius --corner-panel, scrim --scrim */
+
+  /* ---------- Focus ---------- */
+  --focus-ring-width: 2px;
+  --focus-ring-color: var(--primary-400);
+}

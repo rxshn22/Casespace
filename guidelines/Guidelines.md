@@ -1,0 +1,350 @@
+# Casespace Guidelines
+
+Source of truth: Figma file ROSHAN Project, page "Hifi Designs + Components" (node 133:2586)
+Components section: 182:753
+Color and type scales: page "Moodboard, Colors, Typography" (Color scale 1725:31027, Type scale 1725:31127)
+Base screen size: 1700 x 994 desktop web app (dark only)
+Stack: React + TypeScript + Tailwind (Figma Make default), React Router with HashRouter
+
+Read this file before every change. When a screen and this file disagree, the Figma frame wins.
+
+
+## 0. Hard rules
+
+1. Match the Figma frames. Same copy, same order, same spacing. Do not invent sections.
+2. UI text has NO periods or dots. No trailing periods, no middle dots, no ellipses in placeholders.
+   Join metadata with " | " (pipe with spaces). Example: "Figma | 4 versions | Last edited Oct 12"
+   File names and URLs keep their dots (Final report.pdf, casespace.site/aaron).
+3. Dark theme only. Never use pure white backgrounds for screens or cards.
+4. Use the tokens below. No raw hex in components.
+5. Every screen sits inside the App Shell (section 3) except Welcome, Login, Onboarding and Preview.
+6. Reuse components from section 4. Make a new one only when nothing fits, and add it to this file.
+7. AI features call `aiService` (section 6). Never call an AI API from inside a component.
+
+
+## 1. Tokens
+
+Code: `src/styles/tokens.css` holds every value as a CSS variable. `src/styles/globals.css` maps them to Tailwind v4 classes and is imported once at the app entry.
+Default Tailwind colors, font sizes and radii are switched off, so only these tokens work.
+
+### Color (CSS variables, name = Figma variable)
+
+Tailwind: `bg-*`, `text-*`, `border-*` with the token name, for example `bg-grey-975`, `text-grey-300`, `bg-primary-tint-16`.
+System-Green, System-Yellow and System-Red in Figma are `green`, `yellow` and `red` in code.
+
+```
+--white:            #FFFFFF
+--black:            #000000
+
+--grey-000:         #F2F2F2   primary text
+--grey-100:         #DCDCE0   strong secondary text
+--grey-200:         #C2C2C8   icons
+--grey-300:         #A3A3AB   secondary text
+--grey-400:         #8A8A93   muted text, placeholders
+--grey-500:         #6B6B73   disabled
+--grey-600:         #4A4A51   hover borders
+--grey-700:         #2B2B30   borders, chips, count badges
+--grey-800:         #232327   raised surface, neutral button fill
+--grey-900:         #1A1A1D   card surface
+--grey-950:         #0F0F11   content panel
+--grey-975:         #09090B   app background, sidebar
+
+--primary-000:      #EEF5FF
+--primary-100:      #C4D5FF
+--primary-200:      #9BB6FF   selected nav icon
+--primary-300:      #7798FF   primary hover (lighter step of 400)
+--primary-400:      #5B7CFA   main action, toggles on, progress fill
+--primary-500:      #3E58C4
+--primary-600:      #253789
+--primary-700:      #101B4F
+--primary-tint-16:  rgba(91,124,250,0.16)   selected fill
+--primary-tint-40:  rgba(91,124,250,0.40)   selected stroke
+
+--secondary-000:    #FFEEF1
+--secondary-100:    #FFC6CE
+--secondary-200:    #FD9CAC
+--secondary-300:    #F7728E   AI suggestion label text
+--secondary-400:    #EA4D75   accent action (pink), share meter
+--secondary-500:    #B52B53
+--secondary-600:    #7D1334
+--secondary-700:    #47041A
+
+--green-000:        #EAFAEF
+--green-100:        #C3EBD0
+--green-200:        #96DFB0
+--green-300:        #65D492   success text
+--green-400:        #34C77B
+--green-500:        #009655
+--green-600:        #006535
+--green-700:        #003819   success badge fill
+
+--yellow-000:       #FDF4E6
+--yellow-100:       #F9E4C1
+--yellow-200:       #F9D596
+--yellow-300:       #F9C566
+--yellow-400:       #F5B83D   warning icon and text
+--yellow-500:       #BA8604
+--yellow-600:       #805900
+--yellow-700:       #482F00
+
+--red-000:          #FFEFEC
+--red-100:          #FFC8C2
+--red-200:          #FF9F97
+--red-300:          #FC766F
+--red-400:          #F0524F   danger
+--red-500:          #BA2F31
+--red-600:          #80171A
+--red-700:          #490609
+
+--scrim:            rgba(0,0,0,0.6)   modal scrim
+```
+
+Glow (Welcome, Onboarding prompt box): horizontal gradient Secondary 400 to Primary 400, blurred, under the bottom edge (`--glow-gradient`).
+
+### Type
+
+Font: Instrument Sans (Google Fonts) weights 500, 600, 700. Logo word "casespace" uses Neonderthaw.
+Tailwind: `text-h2`, `text-body-m`, `text-label-xxs` and so on set size, line height, tracking and the default weight below.
+Figma also has Medium, SemiBold and Bold of most styles: switch with `font-medium`, `font-semibold`, `font-bold`.
+
+```
+Style       Size/LH  Track  Default  Figma weights        Class             Use
+Display L   52/56    -4%    600      SemiBold | Bold      text-display-l
+Display M   46/50    -4%    600      SemiBold | Bold      text-display-m
+H1          36/40    -4%    600      SemiBold | Bold      text-h1
+H2          30/32    -4%    600      SemiBold | Bold      text-h2           page titles ("Your projects", "Decision log")
+H3          24/26    -4%    600      SemiBold | Bold      text-h3
+H4          20/22    -4%    600      SemiBold | Bold      text-h4           modal titles, big card titles
+H5          16/18    -4%    600      SemiBold | Bold      text-h5           card titles
+H6          14/16    -4%    600      SemiBold | Bold      text-h6
+Body XL     16/23    -2%    500      Medium | SemiBold | Bold   text-body-xl
+Body L      15/22    -2%    500      Medium | SemiBold | Bold   text-body-l   page subtitles
+Body M      14/20    -2%    500      Medium | SemiBold | Bold   text-body-m   paragraph text
+Body S      13/19    -2%    500      Medium | SemiBold | Bold   text-body-s   card descriptions
+Body XS     12/17    -2%    500      Medium | SemiBold | Bold   text-body-xs
+Body XXS    11/16    -2%    500      Medium | SemiBold | Bold   text-body-xxs
+Label XL    16/20    -1%    500      Medium | SemiBold | Bold   text-label-xl
+Label L     15/18    -1%    500      Medium | SemiBold | Bold   text-label-l
+Label M     14/17    -1%    500      Medium | SemiBold | Bold   text-label-m  nav items, buttons (buttons 600)
+Label S     13/16    -1%    500      Medium | SemiBold | Bold   text-label-s
+Label XS    12/16    -1%    500      Medium | SemiBold | Bold   text-label-xs meta lines
+Label XXS   11/14    -1%    600      Medium | SemiBold | Bold   text-label-xxs tags, badges
+Overline S  11/14    +8%    500      Medium | SemiBold    text-overline-s + uppercase   UPPERCASE section labels (DASHBOARD, LIBRARY, OUTLINE, WHERE IT GOES)
+Micro L     8/10     0%     500      Medium | SemiBold    text-micro-l      tiny text inside thumbnails and mockups
+Micro M     7/9      0%     500      Medium | SemiBold    text-micro-m
+Micro S     6/6      0%     500      Medium | SemiBold    text-micro-s
+Logo M      34/100%  -4%    400      Neonderthaw Regular  text-logo-m + font-logo   "casespace" word
+Logo L      55/100%  -4%    400      Neonderthaw Regular  text-logo-l + font-logo
+```
+
+### Radius, spacing, motion
+
+```
+radius (as used in the Figma Components section):
+         4  checkbox                                                        rounded-xs
+         6  menu items, follow-up chips, dropdown search box                rounded-chip
+         8  select field, segments, option chips, icon button, font menu    rounded-control
+         10 buttons, text and search fields, nav items, segmented control,
+            context pill, project and source dropdowns                      rounded-field
+         12 cards                                                           rounded-card
+         16 modals and the content panel                                    rounded-panel
+         tags, counts, progress bars, avatars, send button                  rounded-full
+shadow:  shadow-menu 0 12 28 black (Font Menu) | shadow-dropdown 0 8 12 black 40% (Project and Source dropdowns)
+spacing: 4 8 12 16 20 24 32 40 (4px grid). Tailwind unit = 4px, so use steps 1 2 3 4 5 6 8 10 (p-6 = 24, gap-3 = 12)
+border:  1px var(--grey-700) on cards and inputs, never brighter (default border color in code)
+hover:   150ms ease-out (transition | duration-hover)
+click / state change / screen change: 300ms ease-out, dissolve between screens (duration-state | animate-dissolve)
+modal:   scrim rgba(0,0,0,0.6) (bg-scrim), modal on grey-900, radius 16, 24 padding
+```
+
+
+## 2. Button hierarchy (strict)
+
+| Role | Look | Use for |
+|---|---|---|
+| Primary | primary-400 fill, white text, hover primary-300 | the one main action per view: Create project, Save & next, Publish, Review, Add teammate, Sort my project |
+| Accent | secondary-400 fill, white text | the next forward action: Start from Figma, Open project, Apply suggestion, Upload new version, Preview, Browse files, Open decision log, Edit line, Fix now, Rewrite, Export |
+| Neutral | grey-800 fill, grey-700 border, grey-000 text | utility: Skip, Previous, Copy, Connect, Back, Not now, Select all |
+| Danger | red-400 fill, white text | Cancel, Reject, Disconnect, Remove |
+| Quiet | grey-700 fill, grey-300 text, hover white fill with grey-950 text | Edit, Log out |
+| Text link | grey-300 text, no fill | Dismiss, back links ("← Home") |
+
+Never a white primary button. Icons inside buttons take the label color. Radius 10.
+Primary: px 16, py 10, Label M SemiBold (37 high). Other roles: pl 12, pr 14, py 10, Label M Medium; Neutral adds a 1px border (39 high).
+Accent and Danger have no hover frame in Figma: hover uses the lighter step (secondary-300, red-300).
+Code: `<Button variant="primary | accent | neutral | danger | quiet | text">` in `src/components/ui/Button.tsx`, plus `PrimaryButton` and `SecondaryButton state=...` matching the Figma names.
+
+
+## 3. Layouts
+
+### 3a. App Shell (most screens)
+```
++------------------------------------------------------------+
+| Sidebar 224 wide | Content panel (rounded 16, grey-950)    |
+| bg grey-975      | 4px gap around panel, fills the rest     |
+| 20 padding       | 24 to 40 inner padding                   |
++------------------------------------------------------------+
+```
+Main Sidebar (Sidebar 2, 304:4729), top to bottom:
+- Logo (O mark + "casespace" in Neonderthaw)
+- "+ New Project" button (Button 3, full width, grey-900 fill)
+- DASHBOARD (overline): Home, Projects, Community, Connections, Portfolio site
+- LIBRARY (overline): Review a case study, Decision Log, Style kit
+- bottom: avatar 40, name "Aaron", plan "Free", Log out (Quiet button)
+Nav item: 40 high, 18 icon, Label M, radius 8. Selected = primary-tint-16 fill, primary-tint-40 1px border, primary-200 icon, grey-000 text.
+Highlight rules: Home for Home, AI conversation, Start from Figma, Recover a decision flow, Make a short version. Projects for Projects and New project.
+
+### 3b. Project Shell (inside one project)
+Project Sidebar (579:5727): logo, "← All projects", project name ("Student commute app"), then Timeline, Decisions, Contribution, Case study, Visuals, Publish. Same nav item style.
+
+### 3c. Editor Shell (Case study editor)
+Outline Sidebar (735:7913): logo, "← Student commute app", OUTLINE overline, outline items (Overview, Problem, Research, Key decisions, My role, Solution, Outcome, + Add section). Editor Top Bar (744:7927) across the content: breadcrumb left, Short | Long segment, Preview (Accent), Publish (Primary) right. Right rail 300 wide: "Source for selected sentence" cards, Writer box at bottom.
+
+### 3d. Three-column work layout
+Used by AI conversation, Recover decisions, Contribution, Decision log, Connections, Visuals ready: sidebar | main (flex) | right rail 300 to 380 wide on grey-950 with its own sticky footer action.
+
+### 3e. Full-bleed screens (no sidebar)
+Welcome: left column 260 (logo, headline, Sign in / Sign up, prompt box with glow) + right bento grid of portfolio examples.
+Login: centered card on dotted background, Google and Outlook buttons.
+Onboarding: left column 260 (progress bars, title, question, Onboarding Prompt box with glow) + right bento that fills in as the user answers.
+Preview: top bar only ("Preview: short version", Back to editing, Publish), centered 540 article.
+
+### 3f. Modals
+Centered, 420 to 520 wide, title H4, subtitle Body S grey-300, close X top right, actions bottom right (Danger Cancel on the left of Primary).
+
+
+## 4. Component inventory
+
+Name = Figma component name. Build each as one React component with the listed variants as props.
+Built so far live in `src/components/ui` (import from `src/components/ui/index.ts`) and are shown on `/#/components`.
+
+Where the Figma Components section differs from the notes below, the Figma build wins:
+- Button 3 rests on grey-950 (hover: grey-800 fill, grey-700 border)
+- Button 4 nav item rests on grey-975, hover grey-950, selected primary tint
+- Text Field focus is a grey-600 border (the 2px primary-400 focus ring is for keyboard focus on buttons)
+- Option Chip 2 selected is a grey-000 fill with grey-950 text
+- Icons use lucide-react; Figma and Google Drive logos live in `src/components/icons/BrandIcons.tsx`
+
+Brand and icons
+- Logo, Word Logo, System Logo: O mark + "casespace"
+- Nav Icons (Home, Projects, Community, Connections, Portfolio site, Review a case study, Decision Log, Style kit, Timeline, Publish): use lucide-react equivalents (home, folder, users, share-2, globe, file-search, signpost, palette, columns-3, send)
+- AI Icons (Paperclip, Arrow Up, Arrow Right, Chevron Down, Import, Shorten, Sparkle), Menu Icons, Screen Icons: lucide-react
+- Google Icon (Google | Outlook), devicon figma and tool logos
+- Profile Pic (40 round), AI Avatar (28 round, O mark)
+
+Text
+- Heading, Paragraph, Dynamic Heading, Screen Header (title H2 + subtitle Body L grey-300 + optional back link)
+
+Buttons and controls
+- Primary Button (Default | Hover)
+- Secondary Button (Default | Hover | Danger | Quiet | Quiet Hover | Accent)
+- Button, Button 2 (auth buttons), Button 3 (New Project), Button 4 (nav item: Default | Hover | Selected)
+- Icon Button (Default | Hover), Send Button (primary-400 circle 34, white arrow up)
+- Skip Button, Checkbox (Checked true | false), Radio (Selected true | false), Toggle (On | Off), Toggle Row
+- Segment + Segmented Control (Selected = primary tint), Tab Item (Selected = 2px primary underline)
+- Select Field (Default | Open), Menu Item (Default | Hover | Selected with check), Font Menu
+- Color Swatch (Default | Selected ring)
+- Page Row (Included | Excluded), Readiness Row (text + Fix now), Destination Option (Default | Selected)
+
+Inputs and chips
+- Text Field (Default | Focused: primary-400 border), Search Field (search icon, 40 high)
+- Prompt Input (Default | Hover | Text Enter | File enter), Writer Input (sparkle icon)
+- Option Chip, Option Chip 2 (Default | Hover | Selected = primary tint)
+- Tag (Neutral | Warning | Impact | Success), Person Chip (initial circle + name), Follow-up Chip
+- Context Pill (Type Project | Source, Value, State Default | Hover | Open) with Project Dropdown and Source Dropdown that open BELOW the pill
+- Source Item (Default | Hover | Selected)
+
+Progress and loading
+- Loader, Loader07 (spinner 48), Progress Bar (Empty | Filled) and Progress system (3 bars for onboarding)
+- Step Progress (6 segment bar for Q1 to Q6), Stage (Done | Current | To do), Step Item and Step Row (Done | Working spinner), Count (Default | Success | Warning), Count Row
+
+Onboarding
+- Onboarding Prompt 1 to 5 (states Empty | Selected | Typing | Yes selected | No selected), Question, Login System
+
+AI and conversation
+- Chat Composer (720 wide: textarea, paperclip, Project pill, Source pill, Send)
+- User Message (light bubble grey-000 fill, grey-950 text, right aligned) with file chips under it
+- Gap List + Gap Row (yellow alert icon rows), Source Row, Project CTA (right rail card with Primary button)
+- Recent Item, Action Card (Home: icon tile, title, description, arrow; Default | Hover)
+
+Projects and files
+- Project Card (cover image, title, Tags, status line with yellow icon, 4 Stage dots Import | Decisions | Write | Publish)
+- Import Card (dashed "+ Import another project"), Dropzone (dashed, upload icon, Browse files Accent)
+- File Row (Done check | Uploading with bar and percent), File Card (Default | Dragging), Drop Slot ("Drop here")
+- Sorting Card (spinner, title, progress, Step Items, Danger Cancel)
+- Stage Column (title + Count + File Cards), Gap Banner (yellow border, list of gaps, Fix gaps Accent)
+
+Content and previews
+- Output Card, Settings Card, Preview Card (style kit live preview), Highlight Sentence, Source Card
+- Site Template Card (Selected | Default), Connection Card (Connected | Default | Selected), Caption Card (Written | Empty)
+- Doc Preview, Phone Mock, Frame Thumbnail, Exploration Preview, Template Preview, Template Card, Image Placeholder, Strip Thumb, Thumbnail, Screen Thumb, Mini Screen, Device Mockup
+
+Decisions and feedback
+- Metric, Decision Card, Evidence Card ("Linked" green tag + quote), Suggestion Card (dashed border, "AI suggestion" pink tag, Accept Primary | Edit Quiet | Reject Danger)
+- Summary Row, Summary List, Summary Card
+- Decision Table Header, Decision Row (Default | Selected), Decision Table, Decision Detail Panel (Default | Editing)
+- Score Row, Score Card, Fix Item, Feedback Item (Open | Applied), Reading Card
+- Exploration Card (Default | Selected), Evidence Row (Default | Selected), Trade-off Card (gained green | gave up yellow), Outcome Metric (Found | Empty), Rationale Section, Question Block
+
+Team
+- Add Teammate (chip button), Contribution Row (part name, owner, Mine | Shared | Teammate's segment), Share Meter (track grey-700, fill secondary-400), Role Line, Teammate Modal
+
+Window Panel (182:774): one variant per screen. In code this is just the App Shell + the screen.
+
+
+## 5. Routes (HashRouter so GitHub Pages works)
+
+```
+/#/welcome                         Welcome
+/#/login                           Log in
+/#/onboarding/:step                Onboarding 1 to 5 (+ skipped and a/b states inside)
+/#/                                Home (redirect from /home)
+/#/home/first-visit                Home | First visit
+/#/ai/:mode                        AI conversation  mode = files | review | short
+/#/start-from-figma                Start from Figma
+/#/projects                        Projects
+/#/projects/new                    New project (+ sorting overlay)
+/#/projects/:id/timeline           Project timeline
+/#/projects/:id/decisions          Recover decisions (+ complete state)
+/#/projects/:id/contribution       Contribution (+ Add teammate modal)
+/#/projects/:id/case-study         Editor (+ Publish modal)
+/#/projects/:id/preview            Preview
+/#/projects/:id/visuals            Visuals (Mockups | Mockups ready | Captions)
+/#/projects/:id/publish            Publish (+ Custom domain modal)
+/#/recover                         Recover a decision start (Existing | New project)
+/#/recover/q/:n                    Questions 1 to 6
+/#/recover/rationale               Rationale ready
+/#/decision-log                    Decision log (+ Editing)
+/#/review                          Review a case study start
+/#/review/:id                      Reading, Suggestions, How it reads, Upload modal, Version 2
+/#/short-version                   Make a short version (+ select menu, result)
+/#/community                       Community
+/#/community/:templateId           Template details (+ Use template modal)
+/#/connections                     Connections (+ Connect Notion, Disconnect modals)
+/#/portfolio                       Portfolio choose template
+/#/portfolio/site                  Portfolio site (+ Site is live modal)
+/#/style-kit                       Style kit (+ font menu)
+```
+Modals and in-page states are component state, not routes, unless listed.
+
+
+## 6. Data and AI
+
+- `src/data/mock.ts` holds all sample content seen in the frames: user Aaron (Free), projects Student commute app | Cookie consent study | Hackathon: bulk ordering, files, decisions, templates, connections, reviews.
+- `src/store` keeps app state in React context + localStorage so actions persist across screens (Accept a suggestion and it appears in Decision log, Add teammate shows in the chip row, Publish flips the project stage).
+- `src/services/aiService.ts` exposes: `chat(messages, context)`, `suggestReason(screen, evidence)`, `reviewCaseStudy(text)`, `shortVersion(project, {length, format, tone})`, `writeCaption(screen)`, `rewrite(text, instruction)`.
+  - Default mode: scripted responses from mock data with a 600 to 1500 ms delay and a loading state, so the demo always works.
+  - Live mode: Hugging Face Inference API (router.huggingface.co, chat completions, model `meta-llama/Llama-3.1-8B-Instruct` or `Qwen/Qwen2.5-7B-Instruct`). The token is pasted by the user in a small "AI settings" dialog (open from the avatar menu) and stored in localStorage only. Never hard-code a token: GitHub Pages and Figma Make sites are public and anyone can read bundled code.
+  - If a live call fails, fall back to the scripted answer and show a small Neutral tag "Offline answer".
+  - Every AI prompt says: answer in plain sentences, no periods at the end of lines, use " | " between short facts, keep under 80 words.
+
+
+## 7. Interaction rules
+
+- Hover on cards: border grey-600, 150ms. Hover on nav items: grey-900 fill.
+- Selected states use primary tint, never solid white.
+- Back links "← Home", "← All projects", "← Publish" go to the obvious parent.
+- Loading screens (Sorting, Review reading) auto advance after 2.5 s.
+- Empty states keep the same layout with one line of grey-400 text and one action.
+- Keyboard: Enter submits composers, Esc closes modals and menus, focus ring 2px primary-400.
+- Min width 1280. Below that the sidebar collapses to icons (72 wide). No mobile layout needed.

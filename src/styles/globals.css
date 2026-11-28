@@ -1,0 +1,298 @@
+/*
+  Casespace | Tailwind v4 theme (Figma Make default)
+  Values live in tokens.css. This file only maps them to Tailwind utilities, so nothing is defined twice.
+
+  Utilities you get
+  Color    bg-grey-975 | text-grey-000 | border-grey-700 | bg-primary-tint-16 | border-primary-tint-40 | text-secondary-300 | bg-green-700 | bg-scrim ...
+           every ramp step exists: grey 000 to 975, primary | secondary | green | yellow | red 000 to 700
+  Type     text-display-l | text-display-m | text-h1 .. text-h6
+           text-body-xl | -l | -m | -s | -xs | -xxs
+           text-label-xl | -l | -m | -s | -xs | -xxs
+           text-overline-s (add "uppercase") | text-micro-l | -m | -s
+           text-logo-m | text-logo-l (add "font-logo")
+           Each sets size, line height, tracking and default weight. Change weight with font-medium | font-semibold | font-bold
+  Font     font-sans (default) | font-logo
+  Radius   rounded-xs 4 | rounded-chip 6 | rounded-control 8 | rounded-field 10 | rounded-card 12 | rounded-tile 14 | rounded-panel 16 | rounded-full
+  Shadow   shadow-menu | shadow-dropdown | shadow-drag | shadow-modal
+  Spacing  1 unit = 4px. Allowed steps: 1 2 3 4 5 6 8 10 (4 8 12 16 20 24 32 40). Example p-6 = 24px, gap-3 = 12px
+  Motion   transition (defaults to 150ms ease-out) | duration-hover 150ms | duration-state 300ms | ease-out | animate-dissolve
+
+  Default Tailwind colors, font sizes and radii are switched off so raw values cannot leak into components (Guidelines rule 4)
+*/
+
+/* Fonts are self-hosted from npm (@fontsource) so they load on GitHub Pages without a Google Fonts request */
+@import "@fontsource/instrument-sans/500.css";
+@import "@fontsource/instrument-sans/600.css";
+@import "@fontsource/instrument-sans/700.css";
+@import "@fontsource/neonderthaw/400.css";
+@import "tailwindcss";
+@import "./tokens.css";
+
+@theme inline {
+  /* ---------- Color ---------- */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: var(--white);
+  --color-black: var(--black);
+
+  --color-grey-000: var(--grey-000);
+  --color-grey-100: var(--grey-100);
+  --color-grey-200: var(--grey-200);
+  --color-grey-300: var(--grey-300);
+  --color-grey-400: var(--grey-400);
+  --color-grey-500: var(--grey-500);
+  --color-grey-600: var(--grey-600);
+  --color-grey-700: var(--grey-700);
+  --color-grey-800: var(--grey-800);
+  --color-grey-900: var(--grey-900);
+  --color-grey-950: var(--grey-950);
+  --color-grey-975: var(--grey-975);
+
+  --color-primary-000: var(--primary-000);
+  --color-primary-100: var(--primary-100);
+  --color-primary-200: var(--primary-200);
+  --color-primary-300: var(--primary-300);
+  --color-primary-400: var(--primary-400);
+  --color-primary-500: var(--primary-500);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
+  --color-primary-tint-16: var(--primary-tint-16);
+  --color-primary-tint-40: var(--primary-tint-40);
+
+  --color-secondary-000: var(--secondary-000);
+  --color-secondary-100: var(--secondary-100);
+  --color-secondary-200: var(--secondary-200);
+  --color-secondary-300: var(--secondary-300);
+  --color-secondary-400: var(--secondary-400);
+  --color-secondary-500: var(--secondary-500);
+  --color-secondary-600: var(--secondary-600);
+  --color-secondary-700: var(--secondary-700);
+
+  --color-green-000: var(--green-000);
+  --color-green-100: var(--green-100);
+  --color-green-200: var(--green-200);
+  --color-green-300: var(--green-300);
+  --color-green-400: var(--green-400);
+  --color-green-500: var(--green-500);
+  --color-green-600: var(--green-600);
+  --color-green-700: var(--green-700);
+
+  --color-yellow-000: var(--yellow-000);
+  --color-yellow-100: var(--yellow-100);
+  --color-yellow-200: var(--yellow-200);
+  --color-yellow-300: var(--yellow-300);
+  --color-yellow-400: var(--yellow-400);
+  --color-yellow-500: var(--yellow-500);
+  --color-yellow-600: var(--yellow-600);
+  --color-yellow-700: var(--yellow-700);
+
+  --color-red-000: var(--red-000);
+  --color-red-100: var(--red-100);
+  --color-red-200: var(--red-200);
+  --color-red-300: var(--red-300);
+  --color-red-400: var(--red-400);
+  --color-red-500: var(--red-500);
+  --color-red-600: var(--red-600);
+  --color-red-700: var(--red-700);
+
+  --color-scrim: var(--scrim);
+
+  /* ---------- Font family ---------- */
+  --font-sans: var(--family-sans);
+  --font-logo: var(--family-logo);
+
+  /* ---------- Type scale ---------- */
+  --text-*: initial;
+
+  --text-display-l: var(--type-display-l-size);
+  --text-display-l--line-height: var(--type-display-l-line-height);
+  --text-display-l--letter-spacing: var(--type-display-l-tracking);
+  --text-display-l--font-weight: var(--type-display-l-weight);
+  --text-display-m: var(--type-display-m-size);
+  --text-display-m--line-height: var(--type-display-m-line-height);
+  --text-display-m--letter-spacing: var(--type-display-m-tracking);
+  --text-display-m--font-weight: var(--type-display-m-weight);
+
+  --text-h1: var(--type-h1-size);
+  --text-h1--line-height: var(--type-h1-line-height);
+  --text-h1--letter-spacing: var(--type-h1-tracking);
+  --text-h1--font-weight: var(--type-h1-weight);
+  --text-h2: var(--type-h2-size);
+  --text-h2--line-height: var(--type-h2-line-height);
+  --text-h2--letter-spacing: var(--type-h2-tracking);
+  --text-h2--font-weight: var(--type-h2-weight);
+  --text-h3: var(--type-h3-size);
+  --text-h3--line-height: var(--type-h3-line-height);
+  --text-h3--letter-spacing: var(--type-h3-tracking);
+  --text-h3--font-weight: var(--type-h3-weight);
+  --text-h4: var(--type-h4-size);
+  --text-h4--line-height: var(--type-h4-line-height);
+  --text-h4--letter-spacing: var(--type-h4-tracking);
+  --text-h4--font-weight: var(--type-h4-weight);
+  --text-h5: var(--type-h5-size);
+  --text-h5--line-height: var(--type-h5-line-height);
+  --text-h5--letter-spacing: var(--type-h5-tracking);
+  --text-h5--font-weight: var(--type-h5-weight);
+  --text-h6: var(--type-h6-size);
+  --text-h6--line-height: var(--type-h6-line-height);
+  --text-h6--letter-spacing: var(--type-h6-tracking);
+  --text-h6--font-weight: var(--type-h6-weight);
+
+  --text-body-xl: var(--type-body-xl-size);
+  --text-body-xl--line-height: var(--type-body-xl-line-height);
+  --text-body-xl--letter-spacing: var(--type-body-xl-tracking);
+  --text-body-xl--font-weight: var(--type-body-xl-weight);
+  --text-body-l: var(--type-body-l-size);
+  --text-body-l--line-height: var(--type-body-l-line-height);
+  --text-body-l--letter-spacing: var(--type-body-l-tracking);
+  --text-body-l--font-weight: var(--type-body-l-weight);
+  --text-body-m: var(--type-body-m-size);
+  --text-body-m--line-height: var(--type-body-m-line-height);
+  --text-body-m--letter-spacing: var(--type-body-m-tracking);
+  --text-body-m--font-weight: var(--type-body-m-weight);
+  --text-body-s: var(--type-body-s-size);
+  --text-body-s--line-height: var(--type-body-s-line-height);
+  --text-body-s--letter-spacing: var(--type-body-s-tracking);
+  --text-body-s--font-weight: var(--type-body-s-weight);
+  --text-body-xs: var(--type-body-xs-size);
+  --text-body-xs--line-height: var(--type-body-xs-line-height);
+  --text-body-xs--letter-spacing: var(--type-body-xs-tracking);
+  --text-body-xs--font-weight: var(--type-body-xs-weight);
+  --text-body-xxs: var(--type-body-xxs-size);
+  --text-body-xxs--line-height: var(--type-body-xxs-line-height);
+  --text-body-xxs--letter-spacing: var(--type-body-xxs-tracking);
+  --text-body-xxs--font-weight: var(--type-body-xxs-weight);
+
+  --text-label-xl: var(--type-label-xl-size);
+  --text-label-xl--line-height: var(--type-label-xl-line-height);
+  --text-label-xl--letter-spacing: var(--type-label-xl-tracking);
+  --text-label-xl--font-weight: var(--type-label-xl-weight);
+  --text-label-l: var(--type-label-l-size);
+  --text-label-l--line-height: var(--type-label-l-line-height);
+  --text-label-l--letter-spacing: var(--type-label-l-tracking);
+  --text-label-l--font-weight: var(--type-label-l-weight);
+  --text-label-m: var(--type-label-m-size);
+  --text-label-m--line-height: var(--type-label-m-line-height);
+  --text-label-m--letter-spacing: var(--type-label-m-tracking);
+  --text-label-m--font-weight: var(--type-label-m-weight);
+  --text-label-s: var(--type-label-s-size);
+  --text-label-s--line-height: var(--type-label-s-line-height);
+  --text-label-s--letter-spacing: var(--type-label-s-tracking);
+  --text-label-s--font-weight: var(--type-label-s-weight);
+  --text-label-xs: var(--type-label-xs-size);
+  --text-label-xs--line-height: var(--type-label-xs-line-height);
+  --text-label-xs--letter-spacing: var(--type-label-xs-tracking);
+  --text-label-xs--font-weight: var(--type-label-xs-weight);
+  --text-label-xxs: var(--type-label-xxs-size);
+  --text-label-xxs--line-height: var(--type-label-xxs-line-height);
+  --text-label-xxs--letter-spacing: var(--type-label-xxs-tracking);
+  --text-label-xxs--font-weight: var(--type-label-xxs-weight);
+
+  --text-overline-s: var(--type-overline-s-size);
+  --text-overline-s--line-height: var(--type-overline-s-line-height);
+  --text-overline-s--letter-spacing: var(--type-overline-s-tracking);
+  --text-overline-s--font-weight: var(--type-overline-s-weight);
+
+  --text-micro-l: var(--type-micro-l-size);
+  --text-micro-l--line-height: var(--type-micro-l-line-height);
+  --text-micro-l--letter-spacing: var(--type-micro-l-tracking);
+  --text-micro-l--font-weight: var(--type-micro-l-weight);
+  --text-micro-m: var(--type-micro-m-size);
+  --text-micro-m--line-height: var(--type-micro-m-line-height);
+  --text-micro-m--letter-spacing: var(--type-micro-m-tracking);
+  --text-micro-m--font-weight: var(--type-micro-m-weight);
+  --text-micro-s: var(--type-micro-s-size);
+  --text-micro-s--line-height: var(--type-micro-s-line-height);
+  --text-micro-s--letter-spacing: var(--type-micro-s-tracking);
+  --text-micro-s--font-weight: var(--type-micro-s-weight);
+
+  --text-logo-m: var(--type-logo-m-size);
+  --text-logo-m--line-height: var(--type-logo-m-line-height);
+  --text-logo-m--letter-spacing: var(--type-logo-m-tracking);
+  --text-logo-m--font-weight: var(--type-logo-m-weight);
+  --text-logo-l: var(--type-logo-l-size);
+  --text-logo-l--line-height: var(--type-logo-l-line-height);
+  --text-logo-l--letter-spacing: var(--type-logo-l-tracking);
+  --text-logo-l--font-weight: var(--type-logo-l-weight);
+
+  /* ---------- Radius ---------- */
+  --radius-*: initial;
+  --radius-xs: var(--corner-xs);
+  --radius-chip: var(--corner-chip);
+  --radius-control: var(--corner-control);
+  --radius-field: var(--corner-field);
+  --radius-card: var(--corner-card);
+  --radius-tile: var(--corner-tile);
+  --radius-panel: var(--corner-panel);
+
+  /* ---------- Shadow ---------- */
+  --shadow-*: initial;
+  --shadow-menu: var(--elevation-menu);
+  --shadow-dropdown: var(--elevation-dropdown);
+  --shadow-drag: var(--elevation-drag);
+  --shadow-modal: var(--elevation-modal);
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --spacing: var(--space-4);
+
+  /* ---------- Motion ---------- */
+  --ease-*: initial;
+  --ease-out: var(--motion-easing);
+  --default-transition-duration: var(--motion-hover);
+  --default-transition-timing-function: var(--motion-easing);
+  --animate-dissolve: dissolve var(--motion-state) var(--motion-easing);
+  --animate-loader-bounce: loader-bounce 900ms ease-in-out infinite;
+
+  @keyframes dissolve {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  /* Loader (149:439): each dot travels up and back inside its 8 x 20 frame */
+  @keyframes loader-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+}
+
+@utility duration-hover {
+  transition-duration: var(--motion-hover);
+}
+
+@utility duration-state {
+  transition-duration: var(--motion-state);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--grey-975);
+  }
+
+  body {
+    background-color: var(--grey-975);
+    color: var(--grey-000);
+    font-family: var(--family-sans);
+    font-size: var(--type-body-m-size);
+    line-height: var(--type-body-m-line-height);
+    letter-spacing: var(--type-body-m-tracking);
+    font-weight: var(--type-body-m-weight);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Borders default to grey-700, never brighter */
+  *, ::before, ::after {
+    border-color: var(--grey-700);
+  }
+
+  ::placeholder {
+    color: var(--grey-400);
+  }
+
+  /* Focus ring 2px primary-400 */
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  }
+}

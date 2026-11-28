@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   Columns3,
@@ -17,6 +17,7 @@ import { cn } from "../../lib/cn";
 import { SystemLogo } from "../brand/Logo";
 import { NavItem } from "../ui/NavItem";
 import { NewProjectButton } from "../ui/ActionButtons";
+import { MenuItem, useOutsideClose } from "../ui/Menu";
 
 /* ---------- shared pieces ---------- */
 
@@ -102,6 +103,8 @@ type MainSidebarProps = {
   onNavigate?: (key: MainNavKey) => void;
   onNewProject?: () => void;
   onLogOut?: () => void;
+  /** Opens the AI settings dialog from the avatar menu (Guidelines 6) */
+  onOpenAiSettings?: () => void;
   user?: { name: string; plan: string; avatarSrc?: string };
   collapsed?: boolean;
   className?: string;
@@ -112,7 +115,12 @@ type MainSidebarProps = {
   DASHBOARD and LIBRARY groups 32px apart, overline 10px above 40px items with a 4px gap
   Bottom: avatar 40, name Label M grey-200, plan Label XS grey-400, Log out
 */
-export function MainSidebar({ active, onNavigate, onNewProject, onLogOut, user = { name: "Aaron", plan: "Free" }, collapsed, className }: MainSidebarProps) {
+/** shown until someone signs in | the app passes the signed-in user from the store */
+const GUEST = { name: "Guest", plan: "Not signed in" };
+
+export function MainSidebar({ active, onNavigate, onNewProject, onLogOut, onOpenAiSettings, user = GUEST, collapsed, className }: MainSidebarProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useOutsideClose<HTMLDivElement>(menuOpen, () => setMenuOpen(false));
   const group = (items: typeof DASHBOARD_NAV) => (
     <div className="flex w-full flex-col gap-1">
       {items.map((n) =>
@@ -170,12 +178,44 @@ export function MainSidebar({ active, onNavigate, onNewProject, onLogOut, user =
       </div>
 
       <div className={cn("mt-8 flex w-full items-center", collapsed ? "flex-col gap-3" : "justify-between gap-2")}>
-        <div className="flex min-w-0 items-center gap-[7px]">
-          <ProfilePic name={user.name} src={user.avatarSrc} />
-          {!collapsed && (
-            <div className="flex min-w-0 flex-col">
-              <span className="truncate text-label-m text-grey-200">{user.name}</span>
-              <span className="text-label-xs text-grey-400">{user.plan}</span>
+        {/* Avatar menu | opens above the avatar, Esc or an outside click closes it */}
+        <div ref={menuRef} className="relative min-w-0">
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-label={`${user.name} menu`}
+            onClick={() => setMenuOpen((o) => !o)}
+            className="flex min-w-0 items-center gap-[7px] rounded-field text-left cursor-pointer"
+          >
+            <ProfilePic name={user.name} src={user.avatarSrc} />
+            {!collapsed && (
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-label-m text-grey-200">{user.name}</span>
+                <span className="text-label-xs text-grey-400">{user.plan}</span>
+              </span>
+            )}
+          </button>
+          {menuOpen && (
+            <div role="menu" className="absolute bottom-full left-0 z-30 mb-2 flex w-[180px] flex-col rounded-control border border-grey-700 bg-grey-900 p-1 shadow-menu">
+              <MenuItem
+                role="menuitem"
+                label="AI settings"
+                onSelect={() => {
+                  setMenuOpen(false);
+                  onOpenAiSettings?.();
+                }}
+              />
+              {collapsed && (
+                <MenuItem
+                  role="menuitem"
+                  label="Log out"
+                  onSelect={() => {
+                    setMenuOpen(false);
+                    onLogOut?.();
+                  }}
+                />
+              )}
             </div>
           )}
         </div>

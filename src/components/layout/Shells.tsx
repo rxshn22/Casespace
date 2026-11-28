@@ -42,6 +42,10 @@ type AppShellProps = {
   onNavigate?: (key: MainNavKey) => void;
   onNewProject?: () => void;
   onLogOut?: () => void;
+  onOpenAiSettings?: () => void;
+  user?: { name: string; plan: string; avatarSrc?: string };
+  /** Changing this remounts the content, so each route starts scrolled to the top */
+  contentKey?: string;
   /** Force the collapsed sidebar, for previews. Defaults to the viewport check */
   collapsed?: boolean;
   /** Inner padding of the panel: 24 to 40 per Guidelines */
@@ -50,13 +54,23 @@ type AppShellProps = {
   className?: string;
 };
 
-export function AppShell({ active, onNavigate, onNewProject, onLogOut, collapsed, padded = true, children, className }: AppShellProps) {
+export function AppShell({ active, onNavigate, onNewProject, onLogOut, onOpenAiSettings, user, contentKey, collapsed, padded = true, children, className }: AppShellProps) {
   const auto = useCollapsedSidebar();
   return (
     <div className={cn("flex h-full w-full overflow-hidden bg-grey-975", className)}>
-      <MainSidebar active={active} onNavigate={onNavigate} onNewProject={onNewProject} onLogOut={onLogOut} collapsed={collapsed ?? auto} />
+      <MainSidebar
+        active={active}
+        onNavigate={onNavigate}
+        onNewProject={onNewProject}
+        onLogOut={onLogOut}
+        onOpenAiSettings={onOpenAiSettings}
+        user={user}
+        collapsed={collapsed ?? auto}
+      />
       <ContentPanel>
-        <div className={cn("flex-1 overflow-y-auto", padded && "p-10")}>{children}</div>
+        <div key={contentKey} className={cn("flex-1 overflow-y-auto", padded && "p-10")}>
+          {children}
+        </div>
       </ContentPanel>
     </div>
   );
@@ -69,19 +83,23 @@ type ProjectShellProps = {
   active: ProjectNavKey;
   onNavigate?: (key: ProjectNavKey) => void;
   onBack?: () => void;
+  /** Changing this remounts the content, so each route starts scrolled to the top */
+  contentKey?: string;
   collapsed?: boolean;
   padded?: boolean;
   children: ReactNode;
   className?: string;
 };
 
-export function ProjectShell({ projectName, active, onNavigate, onBack, collapsed, padded = true, children, className }: ProjectShellProps) {
+export function ProjectShell({ projectName, active, onNavigate, onBack, contentKey, collapsed, padded = true, children, className }: ProjectShellProps) {
   const auto = useCollapsedSidebar();
   return (
     <div className={cn("flex h-full w-full overflow-hidden bg-grey-975", className)}>
       <ProjectSidebar projectName={projectName} active={active} onNavigate={onNavigate} onBack={onBack} collapsed={collapsed ?? auto} />
       <ContentPanel>
-        <div className={cn("flex-1 overflow-y-auto", padded && "p-10")}>{children}</div>
+        <div key={contentKey} className={cn("flex-1 overflow-y-auto", padded && "p-10")}>
+          {children}
+        </div>
       </ContentPanel>
     </div>
   );

@@ -14,14 +14,16 @@ type MenuItemProps = {
   className?: string;
   /** Optional font family for font pickers */
   fontFamily?: string;
+  /** "menuitem" inside action menus (avatar menu), "option" inside a listbox */
+  role?: "option" | "menuitem";
 };
 
-export function MenuItem({ label, selected, onSelect, forceHover, className, fontFamily }: MenuItemProps) {
+export function MenuItem({ label, selected, onSelect, forceHover, className, fontFamily, role = "option" }: MenuItemProps) {
   return (
     <button
       type="button"
-      role="option"
-      aria-selected={!!selected}
+      role={role}
+      aria-selected={role === "option" ? !!selected : undefined}
       onClick={onSelect}
       className={cn(
         "flex h-[34px] w-full shrink-0 items-center justify-between overflow-hidden rounded-chip px-2.5 text-left text-label-m cursor-pointer transition-colors duration-hover ease-out",

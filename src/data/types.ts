@@ -1,0 +1,101 @@
+/*
+  Domain types | shared by the app store, aiService and the screens
+  The app's content always comes from the user (what they type, upload, connect and decide)
+  Sample content for the /components showcase lives in mock.ts and is never read by app screens
+*/
+import type { StageState } from "../components/ui/Progress";
+
+export type User = { id: string; name: string; fullName?: string; email?: string; plan: "Free" | "Pro"; avatarSrc?: string };
+
+export type ProjectStage = "Import" | "Decisions" | "Write" | "Publish";
+
+export type Project = {
+  id: string;
+  title: string;
+  kind: "Team" | "Solo";
+  /** e.g. "Fall 2025", "Hackathon" | shown as Tags with the kind */
+  term?: string;
+  /** what the user said the project is about | goes into every AI prompt for this project */
+  summary?: string;
+  stages: { label: ProjectStage; state: StageState }[];
+  published: boolean;
+  siteUrl?: string;
+  coverFileId?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TimelineColumnId = "research" | "ideas" | "design" | "final";
+export type FileSource = "upload" | "figma" | "google-drive" | "notion" | "dropbox";
+
+/** extracted text lives in IndexedDB (services/fileStore), this is the metadata kept in the store */
+export type ProjectFile = {
+  id: string;
+  projectId: string;
+  name: string;
+  mime: string;
+  size: number;
+  source: FileSource;
+  column?: TimelineColumnId;
+  /** "ready" once the text is extracted for AI context, "unsupported" for images and other binaries */
+  text: "pending" | "ready" | "unsupported" | "failed";
+  /** short line for File Cards, e.g. "Upload | 9 pages" */
+  meta?: string;
+  addedAt: string;
+};
+
+export type DecisionStatus = "Confirmed" | "AI accepted" | "Needs evidence";
+export type Decision = {
+  id: string;
+  projectId: string;
+  number: number;
+  screen: string;
+  decision: string;
+  title?: string;
+  reason: string;
+  evidence: string;
+  status: DecisionStatus;
+  /** linked evidence: file and the quote the user or the AI found in it */
+  evidenceFileId?: string;
+  quoteSource?: string;
+  quote?: string;
+  saved?: string;
+  usedIn?: string;
+  aiSuggested?: boolean;
+};
+
+/** an AI suggested reason waiting for Accept, Edit or Reject */
+export type ReasonSuggestion = { id: string; projectId: string; decisionId: string; screen: string; reason: string };
+
+export type Ownership = "Mine" | "Shared" | "Teammate’s";
+export type ContributionPart = { part: string; owner: Ownership; teammate?: string };
+export type Teammate = { name: string; work?: string; email?: string };
+
+export type ReviewSuggestion = { id: string; category: "Structure" | "Reasoning" | "Impact" | "Role"; title: string; body: string };
+export type ReviewScore = { label: string; value: number };
+export type ReadLevel = "Weak" | "Okay" | "Strong";
+
+export type Review = {
+  id: string;
+  /** the uploaded case study being reviewed */
+  fileId: string;
+  fileName: string;
+  createdAt: string;
+  scores?: ReviewScore[];
+  suggestions?: ReviewSuggestion[];
+  howItReads?: { label: string; level: ReadLevel }[];
+  feedback: Record<string, "applied" | "dismissed">;
+};
+
+export type ConnectionId = "figma" | "framer" | "sketch" | "google-drive" | "notion" | "dropbox";
+export type Connection = {
+  id: ConnectionId;
+  name: string;
+  description: string;
+  group: "Design tools" | "Files and notes";
+  connected: boolean;
+  permissions?: { label: string; on: boolean }[];
+};
+
+export type ChatTurn = { id: string; role: "user" | "assistant"; content: string; fileIds?: string[]; createdAt: string };
+export type Conversation = { id: string; projectId?: string; title: string; turns: ChatTurn[]; createdAt: string };

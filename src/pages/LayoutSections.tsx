@@ -73,6 +73,8 @@ function Frame({ height = 640, children }: { height?: number; children: ReactNod
 
 /* ---------- sample content (from the Figma frames) ---------- */
 
+const SAMPLE_USER = { name: "Aaron", plan: "Free" };
+
 const GAPS = ["5 screens have no research linked", "No notes from usability testing", "No final screen for “Driver match”"];
 
 const INITIAL_BOARD: Record<string, BoardFile[]> = {
@@ -148,10 +150,10 @@ export function LayoutSections() {
           <div className="flex flex-wrap gap-4">
             <Frame height={720}>
               <div className="flex h-full gap-px bg-grey-700">
-                <MainSidebar active={mainNav} onNavigate={setMainNav} />
+                <MainSidebar active={mainNav} onNavigate={setMainNav} user={SAMPLE_USER} />
                 <ProjectSidebar projectName="Student commute app" active={projectNav} onNavigate={setProjectNav} />
                 <OutlineSidebar projectName="Student commute app" sections={OUTLINE_SECTIONS} active={outline} onSelect={setOutline} />
-                <MainSidebar active={mainNav} onNavigate={setMainNav} collapsed />
+                <MainSidebar active={mainNav} onNavigate={setMainNav} user={SAMPLE_USER} collapsed />
                 <div className="flex-1 bg-grey-975 p-6">
                   <p className="text-body-s text-grey-400">The fourth sidebar is the 72px collapsed version used below 1280 wide</p>
                 </div>
@@ -181,7 +183,7 @@ export function LayoutSections() {
             <span className="text-label-s text-grey-300">Show the collapsed sidebar</span>
           </div>
           <Frame height={860}>
-            <AppShell active={shellNav} onNavigate={setShellNav} collapsed={collapsed}>
+            <AppShell active={shellNav} onNavigate={setShellNav} user={SAMPLE_USER} collapsed={collapsed}>
               <div className="flex flex-col gap-2">
                 <h1 className="text-h2 text-grey-000">Your projects</h1>
                 <p className="text-body-l text-grey-300">Pick up where you left off</p>

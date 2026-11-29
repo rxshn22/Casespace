@@ -3,17 +3,24 @@ import { DotBackground } from "../../components/brand/DotBackground";
 import { SystemLogo } from "../../components/brand/Logo";
 import { GoogleLogo, OutlookLogo } from "../../components/icons/BrandIcons";
 import { ProviderButton } from "../../components/ui/AuthButtons";
+import { useStore, type Session } from "../../store/AppStore";
 
 /*
   Login (225:2014) | /#/login | full-bleed on the Dot Background (Guidelines 3e)
   372 wide column: logo at the top, the Login System card (237:2907) in the middle, "For creators" at the bottom
   Card: grey-975, dashed grey-900 border, radius 16, pt 56, px 25, pb 40 | 322 wide content
-  Both providers go to Onboarding step 1. There is no real sign in yet: a static GitHub Pages site has no
-  server to run Google or Microsoft sign in, so nothing about the user is saved here
+  Both providers start a session on this device and go to Onboarding step 1 (Home if onboarding is done)
+  There is no real Google or Microsoft sign in yet: a static GitHub Pages site has no server for it,
+  so only the session and the provider picked are saved, nothing about the person
 */
 export default function Login() {
   const navigate = useNavigate();
-  const toOnboarding = () => navigate("/onboarding/1");
+  const { state, dispatch } = useStore();
+  /* starts the session on this device | someone who already finished onboarding goes straight to Home */
+  const signIn = (provider: Session["provider"]) => {
+    dispatch({ type: "session/start", provider });
+    navigate(state.user ? "/" : "/onboarding/1", { replace: true });
+  };
 
   return (
     <DotBackground className="h-screen w-full">
@@ -37,10 +44,10 @@ export default function Login() {
               <p className="mt-[46px] text-body-l text-grey-200">Projects polished in real time</p>
 
               <div className="mt-[49px] flex w-[274px] max-w-full flex-col gap-3">
-                <ProviderButton icon={<GoogleLogo size={20} />} onClick={toOnboarding}>
+                <ProviderButton icon={<GoogleLogo size={20} />} onClick={() => signIn("google")}>
                   Continue with Google
                 </ProviderButton>
-                <ProviderButton icon={<OutlookLogo size={22} />} onClick={toOnboarding}>
+                <ProviderButton icon={<OutlookLogo size={22} />} onClick={() => signIn("outlook")}>
                   Continue with Outlook
                 </ProviderButton>
               </div>

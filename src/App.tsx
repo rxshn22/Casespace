@@ -1,9 +1,18 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { AppLayout, BareLayout, EditorLayout, PreviewLayout, ProjectGuard, ProjectLayout } from "./app/layouts";
+import {
+  AppLayout,
+  BareLayout,
+  EditorLayout,
+  PreviewLayout,
+  ProjectGuard,
+  ProjectLayout,
+  RequireSession,
+} from "./app/layouts";
 
 /*
   Routes (Guidelines.md section 5) | HashRouter in main.tsx, so URLs are /#/... and work on GitHub Pages
+  No session (first visit or after Log out): every app screen lands on Welcome | Welcome, Login and /components are open
   Shell per route (Guidelines 3):
   - Welcome, Login, Onboarding: full-bleed, no sidebar
   - everything under the Main Sidebar: App Shell
@@ -49,55 +58,70 @@ export default function App() {
   return (
     <Suspense fallback={<div className="h-screen w-full bg-grey-975" />}>
       <Routes>
-        {/* full-bleed */}
+        {/* full-bleed, open to everyone */}
         <Route element={<BareLayout />}>
           <Route path="welcome" element={<s.Welcome />} />
           <Route path="login" element={<s.Login />} />
-          <Route path="onboarding" element={<Navigate to="/onboarding/1" replace />} />
-          <Route path="onboarding/:step" element={<s.Onboarding />} />
         </Route>
 
-        {/* App Shell */}
-        <Route element={<AppLayout />}>
-          <Route index element={<s.Home />} />
-          <Route path="home" element={<Navigate to="/" replace />} />
-          <Route path="home/first-visit" element={<s.HomeFirstVisit />} />
-          <Route path="ai" element={<Navigate to="/ai/files" replace />} />
-          <Route path="ai/:mode" element={<s.AiConversation />} />
-          <Route path="start-from-figma" element={<s.StartFromFigma />} />
-          <Route path="projects" element={<s.Projects />} />
-          <Route path="projects/new" element={<s.NewProject />} />
-          <Route path="recover" element={<s.RecoverStart />} />
-          <Route path="recover/q" element={<Navigate to="/recover/q/1" replace />} />
-          <Route path="recover/q/:n" element={<s.RecoverQuestion />} />
-          <Route path="recover/rationale" element={<s.RecoverRationale />} />
-          <Route path="decision-log" element={<s.DecisionLog />} />
-          <Route path="review" element={<s.ReviewStart />} />
-          <Route path="review/:id" element={<s.Review />} />
-          <Route path="short-version" element={<s.ShortVersion />} />
-          <Route path="community" element={<s.Community />} />
-          <Route path="community/:templateId" element={<s.TemplateDetails />} />
-          <Route path="connections" element={<s.Connections />} />
-          <Route path="portfolio" element={<s.PortfolioTemplates />} />
-          <Route path="portfolio/site" element={<s.PortfolioSite />} />
-          <Route path="style-kit" element={<s.StyleKit />} />
-        </Route>
+        {/* everything below needs a session: no session lands on Welcome */}
+        <Route element={<RequireSession />}>
+          <Route element={<BareLayout />}>
+            <Route
+              path="onboarding"
+              element={<Navigate to="/onboarding/1" replace />}
+            />
+            <Route path="onboarding/:step" element={<s.Onboarding />} />
+          </Route>
 
-        {/* one project | unknown ids go back to Projects */}
-        <Route path="projects/:id" element={<ProjectGuard />}>
-          <Route index element={<Navigate to="timeline" replace />} />
-          <Route element={<ProjectLayout />}>
-            <Route path="timeline" element={<s.ProjectTimeline />} />
-            <Route path="decisions" element={<s.RecoverDecisions />} />
-            <Route path="contribution" element={<s.Contribution />} />
-            <Route path="visuals" element={<s.Visuals />} />
-            <Route path="publish" element={<s.Publish />} />
+          {/* App Shell */}
+          <Route element={<AppLayout />}>
+            <Route index element={<s.Home />} />
+            <Route path="home" element={<Navigate to="/" replace />} />
+            <Route path="home/first-visit" element={<s.HomeFirstVisit />} />
+            <Route path="ai" element={<Navigate to="/ai/files" replace />} />
+            <Route path="ai/:mode" element={<s.AiConversation />} />
+            <Route path="start-from-figma" element={<s.StartFromFigma />} />
+            <Route path="projects" element={<s.Projects />} />
+            <Route path="projects/new" element={<s.NewProject />} />
+            <Route path="recover" element={<s.RecoverStart />} />
+            <Route
+              path="recover/q"
+              element={<Navigate to="/recover/q/1" replace />}
+            />
+            <Route path="recover/q/:n" element={<s.RecoverQuestion />} />
+            <Route path="recover/rationale" element={<s.RecoverRationale />} />
+            <Route path="decision-log" element={<s.DecisionLog />} />
+            <Route path="review" element={<s.ReviewStart />} />
+            <Route path="review/:id" element={<s.Review />} />
+            <Route path="short-version" element={<s.ShortVersion />} />
+            <Route path="community" element={<s.Community />} />
+            <Route
+              path="community/:templateId"
+              element={<s.TemplateDetails />}
+            />
+            <Route path="connections" element={<s.Connections />} />
+            <Route path="portfolio" element={<s.PortfolioTemplates />} />
+            <Route path="portfolio/site" element={<s.PortfolioSite />} />
+            <Route path="style-kit" element={<s.StyleKit />} />
           </Route>
-          <Route element={<EditorLayout />}>
-            <Route path="case-study" element={<s.CaseStudyEditor />} />
-          </Route>
-          <Route element={<PreviewLayout />}>
-            <Route path="preview" element={<s.Preview />} />
+
+          {/* one project | unknown ids go back to Projects */}
+          <Route path="projects/:id" element={<ProjectGuard />}>
+            <Route index element={<Navigate to="timeline" replace />} />
+            <Route element={<ProjectLayout />}>
+              <Route path="timeline" element={<s.ProjectTimeline />} />
+              <Route path="decisions" element={<s.RecoverDecisions />} />
+              <Route path="contribution" element={<s.Contribution />} />
+              <Route path="visuals" element={<s.Visuals />} />
+              <Route path="publish" element={<s.Publish />} />
+            </Route>
+            <Route element={<EditorLayout />}>
+              <Route path="case-study" element={<s.CaseStudyEditor />} />
+            </Route>
+            <Route element={<PreviewLayout />}>
+              <Route path="preview" element={<s.Preview />} />
+            </Route>
           </Route>
         </Route>
 

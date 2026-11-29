@@ -1,4 +1,5 @@
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Button } from "../../components/ui/Button";
 import { ONBOARDING_STEPS, stepParam } from "../../app/paths";
 import { BlankPage, type FrameRef } from "./BlankPage";
 
@@ -26,7 +27,15 @@ const FRAMES: Record<number, FrameRef[]> = {
 };
 
 export default function Onboarding() {
+  const navigate = useNavigate();
   const step = stepParam(useParams().step, ONBOARDING_STEPS);
   if (!step) return <Navigate to="/onboarding/1" replace />;
-  return <BlankPage title={`Onboarding step ${step} of ${ONBOARDING_STEPS}`} frames={FRAMES[step]} centered />;
+  return (
+    <BlankPage title={`Onboarding step ${step} of ${ONBOARDING_STEPS}`} frames={FRAMES[step]} centered>
+      {/* TEMPORARY until onboarding is built: without it, signing in would stop here */}
+      <Button variant="primary" className="self-start" onClick={() => navigate("/", { replace: true })}>
+        Continue to Home
+      </Button>
+    </BlankPage>
+  );
 }

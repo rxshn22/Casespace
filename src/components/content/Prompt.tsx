@@ -1,6 +1,7 @@
-import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useId, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
 import { CornerDownLeft, Plus } from "lucide-react";
 import { cn } from "../../lib/cn";
+import { FileChip } from "./Chat";
 
 /*
   Prompt Glow (198:2166) | the pink to blue glow under a prompt box (Welcome, Onboarding)
@@ -30,25 +31,63 @@ export function PromptGlow({ className }: { className?: string }) {
 }
 
 /*
-  Prompt Input (182:776) | grey-900, p 14, radius 12, 118 high
-  Text Body L, placeholder grey-400 | bottom row: 28px grey-700 Add (plus) left, 28px grey-700 Submit (enter) right, radius 8
-  Enter submits, Shift+Enter adds a line (Guidelines 7: Enter submits composers)
+  Prompt Input (182:776) | grey-900, p 14, radius 12, at least 118 high (Welcome), grows with file chips
+  States from Figma:
+    Default     no border, placeholder Body L grey-400
+    Hover       0.8px grey-300 border
+    Text Enter  0.8px grey-100 border, text white
+    File enter  File Chips above the text, box grows
+  Bottom row: 28px Add (plus) left, 28px Submit (enter) right, grey-700, radius 8
+  Submit turns primary-400 once there is text or a file (asked for, Figma keeps it grey) and does nothing while empty
+  Add opens the file picker, files can also be dropped on the box | Enter sends, Shift+Enter adds a line
 */
+export type PromptSubmit = { text: string; files: File[] };
+
+/** per file, so a whole design export fits but a video does not */
+export const MAX_FILE_MB = 25;
+const MAX_FILES = 10;
+
 type PromptInputProps = {
   placeholder?: string;
   label?: string;
-  onSubmit: (text: string) => void;
-  onAdd?: () => void;
+  onSubmit: (value: PromptSubmit) => void;
+  /** file types the picker offers, same format as <input accept> | empty means any */
+  accept?: string;
   className?: string;
 };
 
-export function PromptInput({ placeholder = "Start describing your case study", label = "Describe your case study", onSubmit, onAdd, className }: PromptInputProps) {
+export function PromptInput({
+  placeholder = "Start describing your case study",
+  label = "Describe your case study",
+  onSubmit,
+  accept,
+  className,
+}: PromptInputProps) {
   const [text, setText] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const id = useId();
+  const ready = text.trim().length > 0 || files.length > 0;
+
+  const addFiles = (list: FileList | File[] | null) => {
+    if (!list) return;
+    const limit = MAX_FILE_MB * 1024 * 1024;
+    const incoming = Array.from(list);
+    const tooBig = incoming.filter((f) => f.size > limit);
+    const seen = new Set(files.map((f) => `${f.name}:${f.size}`));
+    const merged = [...files, ...incoming.filter((f) => f.size <= limit && !seen.has(`${f.name}:${f.size}`))];
+    setFiles(merged.slice(0, MAX_FILES));
+    if (tooBig.length) setError(`Files over ${MAX_FILE_MB} MB can't be added | ${tooBig.map((f) => f.name).join(", ")}`);
+    else if (merged.length > MAX_FILES) setError(`Up to ${MAX_FILES} files at a time | Remove one to add another`);
+    else setError(null);
+  };
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
-    onSubmit(text.trim());
+    if (!ready) return;
+    onSubmit({ text: text.trim(), files });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -56,12 +95,39 @@ export function PromptInput({ placeholder = "Start describing your case study", 
       submit();
     }
   };
+  const onDrop = (e: DragEvent) => {
+    e.preventDefault();
+    setDragging(false);
+    addFiles(e.dataTransfer.files);
+  };
 
   const square =
-    "flex size-7 shrink-0 items-center justify-center rounded-control bg-grey-700 text-grey-200 cursor-pointer transition-colors duration-hover ease-out hover:bg-grey-600 hover:text-grey-000 [&_svg]:size-5";
+    "flex size-7 shrink-0 items-center justify-center rounded-control cursor-pointer transition-colors duration-hover ease-out [&_svg]:size-5";
 
   return (
-    <form onSubmit={submit} className={cn("flex h-[118px] flex-col justify-between rounded-card bg-grey-900 p-3.5", className)}>
+    <form
+      onSubmit={submit}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={onDrop}
+      className={cn(
+        "flex min-h-[118px] flex-col gap-2.5 rounded-card border-[0.8px] bg-grey-900 p-3.5 transition-colors duration-hover ease-out",
+        ready || dragging ? "border-grey-100" : "border-transparent hover:border-grey-300",
+        className,
+      )}
+    >
+      {files.length > 0 && (
+        <ul aria-label="Attached files" className="flex flex-wrap gap-1.5">
+          {files.map((f, i) => (
+            <li key={`${f.name}:${f.size}`}>
+              <FileChip name={f.name} onRemove={() => setFiles((list) => list.filter((_, j) => j !== i))} />
+            </li>
+          ))}
+        </ul>
+      )}
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
@@ -72,13 +138,43 @@ export function PromptInput({ placeholder = "Start describing your case study", 
         onKeyDown={onKeyDown}
         placeholder={placeholder}
         rows={2}
-        className="w-full flex-1 resize-none bg-transparent text-body-l text-grey-000 outline-none placeholder:text-grey-400"
+        className="min-h-11 w-full flex-1 resize-none bg-transparent text-body-l text-white outline-none placeholder:text-grey-400"
       />
+      {error && (
+        <p role="alert" className="text-label-xs text-yellow-400">
+          {error}
+        </p>
+      )}
       <div className="flex items-center justify-between">
-        <button type="button" aria-label="Add files" onClick={onAdd} className={square}>
+        <button
+          type="button"
+          aria-label="Add files"
+          onClick={() => fileInput.current?.click()}
+          className={cn(square, "bg-grey-700 text-grey-200 hover:bg-grey-600 hover:text-grey-000")}
+        >
           <Plus strokeWidth={1.75} />
         </button>
-        <button type="submit" aria-label="Send" className={square}>
+        <input
+          ref={fileInput}
+          type="file"
+          multiple
+          accept={accept}
+          tabIndex={-1}
+          className="hidden"
+          onChange={(e) => {
+            addFiles(e.target.files);
+            e.target.value = "";
+          }}
+        />
+        <button
+          type="submit"
+          aria-label="Send"
+          aria-disabled={!ready}
+          className={cn(
+            square,
+            ready ? "bg-primary-400 text-white hover:bg-primary-300" : "cursor-default bg-grey-700 text-grey-200",
+          )}
+        >
           <CornerDownLeft strokeWidth={1.75} />
         </button>
       </div>

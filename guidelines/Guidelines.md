@@ -206,8 +206,9 @@ Outline Sidebar (735:7913): logo, "← Student commute app", OUTLINE overline, o
 Used by AI conversation, Recover decisions, Contribution, Decision log, Connections, Visuals ready: sidebar | main (flex) | right rail 300 to 380 wide on grey-950 with its own sticky footer action.
 
 ### 3e. Full-bleed screens (no sidebar)
-Welcome (182:805, built): left column 372 (logo, headline "Your case studies deserve a better story!", two paragraphs, Sign in / Sign up, prompt box with the pink to blue glow) + right bento grid of portfolio examples scrolling on a 24s loop. Sign in / Sign up goes to Login. The prompt and its + also go to Login, and the typed text is kept for after sign in (`src/services/pendingPrompt.ts`, sessionStorage).
-Login (225:2014, built): centered card on the Dot Background, Continue with Google and Continue with Outlook, both go to Onboarding step 1. No real sign in yet (a static site has no server for Google or Microsoft sign in), so nothing about the user is saved there.
+Welcome (182:805, built): left column 372 (logo, headline "Your case studies deserve a better story!", two paragraphs, Sign in / Sign up, prompt box with the pink to blue glow) + right bento grid of portfolio examples scrolling on a 24s loop. Sign in / Sign up goes to Login. The prompt's + attaches files, and Enter goes to Login. The typed text and the files are kept in this browser for after sign in (`src/services/pendingPrompt.ts`: text in sessionStorage, files in IndexedDB), and the first composer after sign in takes them with `takePendingPrompt()`.
+Login (225:2014, built): centered card on the Dot Background, Continue with Google and Continue with Outlook start a session on this device and go to Onboarding step 1, or straight to Home when onboarding is already done. No real sign in yet (a static site has no server for Google or Microsoft sign in), so only the session and the provider picked are saved, nothing about the person.
+Who lands where: no session (first visit, or after Log out) means every app screen, Onboarding included, lands on Welcome. Welcome, Login and /components are always open. Log out ends the session and lands on Welcome; the profile, projects and files stay saved in this browser for the next sign in.
 Onboarding: left column 260 (progress bars, title, question, Onboarding Prompt box with glow) + right bento that fills in as the user answers.
 Preview: top bar only ("Preview: short version", Back to editing, Publish), centered 540 article.
 
@@ -230,7 +231,8 @@ Built so far are shown on `/#/components`:
 - `src/components/content/Team.tsx`: AddTeammate, ContributionRow, ShareMeter, RoleLine, TeammateModal | `src/components/ui/Modal.tsx`: Modal, ModalPanel
 - `src/components/ai/AiSettingsDialog.tsx`: AI settings (token and model), opened from the avatar menu in the Main Sidebar
 - `src/components/ui/AuthButtons.tsx`: OutlineButton (Figma "Button" 215:3397, Sign in / Sign up), ProviderButton (Figma "Button 2" 237:2695, Continue with Google or Outlook). Only for Welcome and Login, outside the button hierarchy
-- `src/components/content/Prompt.tsx`: PromptInput (182:776, Enter sends, Shift+Enter adds a line), PromptGlow (198:2166, pink and blue lights on a 24s loop)
+- `src/components/content/Prompt.tsx`: PromptInput (182:776 with its Default, Hover, Text Enter and File enter states | + or drop attaches files as File Chips, up to 10 files of 25 MB | Send turns primary-400 once there is text or a file and does nothing while empty | Enter sends, Shift+Enter adds a line), PromptGlow (198:2166, pink and blue lights on a 24s loop)
+- `src/components/brand/Logo.tsx`: LogoMark (the exact Figma path of 182:755, grey-200), WordLogo, SystemLogo (`size="lg"` is the 25px version on Login)
 - `src/components/brand/`: PortfolioBento (Portfolio Grid 225:1270, scrolling bento), DotBackground (244:1049, dot grid with blinking primary rings)
 - `src/components/icons/BrandIcons.tsx` also has GoogleLogo and OutlookLogo
 - Showcase sections pass sample content as props. Components never default to sample content: the Main Sidebar shows "Guest | Signed out" until the app passes the signed-in user
@@ -251,6 +253,7 @@ Where the Figma Components section differs from the notes below, the Figma build
 - "AI suggestion" tags are grey-700 fill with secondary-300 text (`AiTag`)
 - Welcome and Login assets (dot PNG, glow SVGs, Outlook icon) are rebuilt in CSS and inline SVG because Figma asset downloads are blocked. The bento loop moves exactly one grid per cycle so it never jumps (Figma moves 866.9 of 986)
 - Decorative loops (bento scroll, glow, dot rings, loader) stop when the user prefers reduced motion
+- Welcome second paragraph is Body XL 16 (the frame has Body S 13), Sign in / Sign up hovers to a primary-400 fill with a white label, and the prompt's Send turns primary-400 once filled (Figma keeps it grey)
 - Hover looks with no Figma frame: Decision Row grey-900, Add Teammate full grey-000 label, card borders step up to grey-700 or grey-600
 
 Brand and icons
@@ -356,6 +359,7 @@ Window Panel (182:774): one variant per screen. In code this is just the App She
 ```
 Modals and in-page states are component state, not routes, unless listed.
 Code: routes in `src/App.tsx`, path helpers in `src/app/paths.ts`, shells per route in `src/app/layouts.tsx` (BareLayout, AppLayout, ProjectLayout, EditorLayout, PreviewLayout). Each screen is its own lazy-loaded file in `src/pages/screens`.
+Session guard: `RequireSession` in `src/app/layouts.tsx` wraps Onboarding and every app screen, and sends anyone without a session to /welcome.
 Bad params redirect: unknown project id to /projects, onboarding step outside 1 to 5 to step 1, question outside 1 to 6 to Q1, unknown AI mode to /ai/files, unknown review id to /review, anything else to /.
 
 
@@ -366,7 +370,7 @@ Sample data (`src/data/sample.ts`, copied from the Figma frames) is ONLY for the
 
 - `src/data/types.ts` holds the domain types (User, Project, ProjectFile, Decision, ReasonSuggestion, ContributionPart, Teammate, Review, Connection, Conversation).
 - `src/data/integrations.ts` holds product config: the integrations Casespace offers (all start disconnected), timeline columns, new project stages.
-- `src/store/AppStore.tsx` keeps app state in React context + localStorage (`casespace:store`, versioned). It starts EMPTY: no user, no projects. Accept a suggestion and it shows in Decision log, add a teammate and it shows in the chip row, publish and the project's stages flip to Done.
+- `src/store/AppStore.tsx` keeps app state in React context + localStorage (`casespace:store`, versioned). It starts EMPTY: no session, no user, no projects. `session` (set by Login, cleared by Log out) is separate from `user` (the profile onboarding fills in), so logging out never deletes anyone's work. Accept a suggestion and it shows in Decision log, add a teammate and it shows in the chip row, publish and the project's stages flip to Done.
   - Read with `useStore`, `useProject`, `useProjectFiles`, `useProjectDecisions`, `useAllDecisions`. Change with `dispatch` or `useStoreActions()` (createProject, addFiles, removeFile, deleteProject, resetAll).
 - `src/services/fileStore.ts` keeps uploaded files and their extracted text in this browser (IndexedDB `casespace-files`). Text comes out of .txt .md .csv .json (as is), .pdf (pdfjs-dist, page by page) and .docx (mammoth). Images are kept but marked "unsupported" for text. pdfjs and mammoth load only when such a file is uploaded.
 - `src/services/context.ts` builds the context for every AI call from the user's own data: project summary, role line, who did what, teammates, decisions, file list and file text (files the user picked first, ~24k characters in total).

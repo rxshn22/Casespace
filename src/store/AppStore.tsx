@@ -32,6 +32,9 @@ const STORE_VERSION = 2;
 
 export type AppState = {
   version: number;
+  /** set by Login, cleared by Log out | app screens need it, Welcome, Login and /components do not */
+  session: Session | null;
+  /** the profile onboarding fills in (name, plan) | stays after Log out */
   user: User | null;
   projects: Project[];
   files: ProjectFile[];
@@ -45,9 +48,12 @@ export type AppState = {
   conversations: Conversation[];
 };
 
+export type Session = { provider: "google" | "outlook"; startedAt: string };
+
 export function initialState(): AppState {
   return {
     version: STORE_VERSION,
+    session: null,
     user: null,
     projects: [],
     files: [],
@@ -66,6 +72,8 @@ export const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(
 const now = () => new Date().toISOString();
 
 export type Action =
+  | { type: "session/start"; provider: Session["provider"] }
+  | { type: "session/end" }
   | { type: "user/set"; user: User }
   | { type: "user/clear" }
   | { type: "project/create"; project: Project }
@@ -105,6 +113,10 @@ const omit = <T,>(rec: Record<string, T>, key: string) => {
 
 export function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
+    case "session/start":
+      return { ...s, session: { provider: a.provider, startedAt: now() } };
+    case "session/end":
+      return { ...s, session: null };
     case "user/set":
       return { ...s, user: a.user };
     case "user/clear":
@@ -373,4 +385,9 @@ export function useStoreActions() {
     }),
     [state.connections, state.files, dispatch],
   );
+}
+
+/** true while someone is signed in on this device */
+export function useSignedIn() {
+  return useStore().state.session !== null;
 }

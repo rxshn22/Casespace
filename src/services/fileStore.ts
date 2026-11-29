@@ -107,6 +107,11 @@ export async function saveFile(id: string, file: File): Promise<ExtractResult> {
   return result;
 }
 
+/** Keeps the file without reading its text yet, for uploads made before sign in (Welcome prompt) */
+export async function stashFile(id: string, file: File): Promise<void> {
+  await tx("readwrite", (s) => s.put({ id, blob: file, name: file.name, text: null } satisfies StoredFile));
+}
+
 export async function getFileText(id: string): Promise<string | null> {
   const row = await tx<StoredFile | undefined>("readonly", (s) => s.get(id));
   return row?.text ?? null;

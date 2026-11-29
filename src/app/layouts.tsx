@@ -54,9 +54,9 @@ export function AppLayout() {
         onNavigate={(key) => navigate(MAIN_NAV_PATHS[key])}
         onNewProject={() => navigate("/projects/new")}
         onLogOut={() => {
-          // signs out on this device | projects and files stay saved for the next sign in
-          dispatch({ type: "user/clear" });
-          navigate("/welcome");
+          // ends the session on this device and lands on Welcome | the profile, projects and files stay saved for the next sign in
+          dispatch({ type: "session/end" });
+          navigate("/welcome", { replace: true });
         }}
         onOpenAiSettings={() => setAiOpen(true)}
         contentKey={pathname}
@@ -66,6 +66,16 @@ export function AppLayout() {
       <AiSettingsDialog open={aiOpen} onClose={() => setAiOpen(false)} />
     </div>
   );
+}
+
+/**
+  Signed in only: first-time visitors and anyone who logged out land on Welcome
+  Wraps every app screen and Onboarding | Welcome, Login and /components stay open
+*/
+export function RequireSession() {
+  const signedIn = useStore().state.session !== null;
+  if (!signedIn) return <Navigate to="/welcome" replace />;
+  return <Outlet />;
 }
 
 /** Sends unknown project ids back to Projects */

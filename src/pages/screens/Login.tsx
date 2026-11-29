@@ -1,9 +1,11 @@
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { DotBackground } from "../../components/brand/DotBackground";
 import { SystemLogo } from "../../components/brand/Logo";
 import { GoogleLogo, OutlookLogo } from "../../components/icons/BrandIcons";
 import { ProviderButton } from "../../components/ui/AuthButtons";
-import { useStore, type Session } from "../../store/AppStore";
+import { useAuth, type Provider } from "../../services/auth";
+import { useStore } from "../../store/AppStore";
 
 /*
   Login (225:2014) | /#/login | full-bleed on the Dot Background (Guidelines 3e)
@@ -11,18 +13,33 @@ import { useStore, type Session } from "../../store/AppStore";
   Card: grey-950 (asked for, Figma has grey-975, the same as the page) so it stands off the background,
   dashed grey-900 border, radius 16, pt 56, px 25, pb 40 | 322 wide content
   Heading H1 (asked for, one step up from Figma's H2) | "For creators" from the frame is removed (asked for)
-  Both providers start a session on this device and go to Onboarding step 1 (Home if onboarding is done)
-  There is no real Google or Microsoft sign in yet: a static GitHub Pages site has no server for it,
-  so only the session and the provider picked are saved, nothing about the person
+  Continue with Google signs in for real through Firebase Auth (services/auth.tsx), in a popup
+  Continue with Outlook is a guest pass for now (Microsoft sign in is parked): straight to Onboarding, nothing saved
+  Once signed in, the account's own store loads: no profile yet goes to Onboarding step 1, a finished profile goes Home
+  Someone already signed in who opens /login goes the same way | while a popup is open both buttons wait,
+  and a failed sign in shows one line under the buttons with what to do (closing the popup shows nothing)
 */
 export default function Login() {
   const navigate = useNavigate();
-  const { state, dispatch } = useStore();
-  /* starts the session on this device | someone who already finished onboarding goes straight to Home */
-  const signIn = (provider: Session["provider"]) => {
-    dispatch({ type: "session/start", provider });
-    navigate(state.user ? "/" : "/onboarding/1", { replace: true });
+  const { state } = useStore();
+  const { status, signIn } = useAuth();
+  const [pending, setPending] = useState<Provider | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  /* signed in (just now or from before): the store is this account's, so its profile decides where to go */
+  const onboarded = state.user !== null;
+  useEffect(() => {
+    if (status === "signedIn") navigate(onboarded ? "/" : "/onboarding/1", { replace: true });
+  }, [status, onboarded, navigate]);
+
+  const start = async (provider: Provider) => {
+    setError(null);
+    setPending(provider);
+    const result = await signIn(provider);
+    setPending(null);
+    if (!result.ok) setError(result.message);
   };
+  const busy = pending !== null || status === "signedIn";
 
   return (
     <DotBackground className="h-screen w-full">
@@ -46,12 +63,15 @@ export default function Login() {
               <p className="mt-6 text-body-l text-grey-200">Projects polished in real time</p>
 
               <div className="mt-[49px] flex w-[274px] max-w-full flex-col gap-3">
-                <ProviderButton icon={<GoogleLogo size={20} />} onClick={() => signIn("google")}>
+                <ProviderButton icon={<GoogleLogo size={20} />} busy={pending === "google"} disabled={busy} onClick={() => start("google")}>
                   Continue with Google
                 </ProviderButton>
-                <ProviderButton icon={<OutlookLogo size={22} />} onClick={() => signIn("outlook")}>
+                <ProviderButton icon={<OutlookLogo size={22} />} busy={pending === "outlook"} disabled={busy} onClick={() => start("outlook")}>
                   Continue with Outlook
                 </ProviderButton>
+                <p role="alert" className="min-h-4 text-label-xs text-yellow-400 empty:hidden">
+                  {error}
+                </p>
               </div>
 
               <div aria-hidden className="mt-9 h-px w-full bg-grey-800" />

@@ -1,5 +1,7 @@
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Button } from "../../components/ui/Button";
+import { useAuth } from "../../services/auth";
+import { useStore } from "../../store/AppStore";
 import { ONBOARDING_STEPS, stepParam } from "../../app/paths";
 import { BlankPage, type FrameRef } from "./BlankPage";
 
@@ -28,12 +30,23 @@ const FRAMES: Record<number, FrameRef[]> = {
 
 export default function Onboarding() {
   const navigate = useNavigate();
+  const { account } = useAuth();
+  const { dispatch } = useStore();
+  /* TEMPORARY: saves a profile from the signed-in account so the next sign in goes straight Home | real onboarding replaces this */
+  const finish = () => {
+    const fullName = account?.name ?? account?.email?.split("@")[0] ?? "You";
+    dispatch({
+      type: "user/set",
+      user: { id: account?.uid ?? "me", name: fullName.split(" ")[0], fullName, email: account?.email ?? undefined, plan: "Free", avatarSrc: account?.photoUrl ?? undefined },
+    });
+    navigate("/", { replace: true });
+  };
   const step = stepParam(useParams().step, ONBOARDING_STEPS);
   if (!step) return <Navigate to="/onboarding/1" replace />;
   return (
     <BlankPage title={`Onboarding step ${step} of ${ONBOARDING_STEPS}`} frames={FRAMES[step]} centered>
       {/* TEMPORARY until onboarding is built: without it, signing in would stop here */}
-      <Button variant="primary" className="self-start" onClick={() => navigate("/", { replace: true })}>
+      <Button variant="primary" className="self-start" onClick={finish}>
         Continue to Home
       </Button>
     </BlankPage>

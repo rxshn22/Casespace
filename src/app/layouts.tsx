@@ -10,6 +10,7 @@ import {
   type ProjectNavKey,
 } from "../components/layout";
 import { AiSettingsDialog } from "../components/ai/AiSettingsDialog";
+import { useAuth } from "../services/auth";
 import { useProject, useStore } from "../store/AppStore";
 import { MAIN_NAV_PATHS, activeMainNav, projectPath } from "./paths";
 
@@ -44,7 +45,8 @@ export function BareLayout() {
 export function AppLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { state, dispatch } = useStore();
+  const { state } = useStore();
+  const { signOut } = useAuth();
   const [aiOpen, setAiOpen] = useState(false);
   return (
     <div className="h-screen w-full">
@@ -53,9 +55,9 @@ export function AppLayout() {
         user={state.user ? { name: state.user.name, plan: state.user.plan, avatarSrc: state.user.avatarSrc } : undefined}
         onNavigate={(key) => navigate(MAIN_NAV_PATHS[key])}
         onNewProject={() => navigate("/projects/new")}
-        onLogOut={() => {
-          // ends the session on this device and lands on Welcome | the profile, projects and files stay saved for the next sign in
-          dispatch({ type: "session/end" });
+        onLogOut={async () => {
+          // signs out of Firebase and lands on Welcome | the account's profile, projects and files stay saved for its next sign in
+          await signOut().catch(() => undefined);
           navigate("/welcome", { replace: true });
         }}
         onOpenAiSettings={() => setAiOpen(true)}
@@ -73,8 +75,10 @@ export function AppLayout() {
   Wraps every app screen and Onboarding | Welcome, Login and /components stay open
 */
 export function RequireSession() {
-  const signedIn = useStore().state.session !== null;
-  if (!signedIn) return <Navigate to="/welcome" replace />;
+  const { status } = useAuth();
+  // Firebase is still reading the saved account: hold a blank screen instead of bouncing a signed-in user to Welcome
+  if (status === "loading") return <div aria-busy="true" className="h-screen w-full bg-grey-975" />;
+  if (status === "signedOut") return <Navigate to="/welcome" replace />;
   return <Outlet />;
 }
 

@@ -229,7 +229,7 @@ Built so far are shown on `/#/components`:
 - `src/components/content/Publish.tsx`: ConnectionCard, CaptionCard, DeviceMockup, PageRow, ReadinessRow, DestinationOption, SiteTemplateCard, PreviewCard
 - `src/components/content/Team.tsx`: AddTeammate, ContributionRow, ShareMeter, RoleLine, TeammateModal | `src/components/ui/Modal.tsx`: Modal, ModalPanel
 - `src/components/ai/AiSettingsDialog.tsx`: AI settings (token and model), opened from the avatar menu in the Main Sidebar
-- Showcase sections pass sample content as props. Components never default to sample content: the Main Sidebar shows "Guest | Not signed in" until the app passes the signed-in user
+- Showcase sections pass sample content as props. Components never default to sample content: the Main Sidebar shows "Guest | Signed out" until the app passes the signed-in user
 - Shells fill their parent's height: wrap a route in `h-screen`
 
 Images in the frames (covers, thumbnails, profile pictures) are context only. Components show an empty grey-800 slot (`ImageSlot`) until a src comes in from user data.
@@ -356,7 +356,7 @@ Bad params redirect: unknown project id to /projects, onboarding step outside 1 
 ## 6. Data and AI
 
 The app's content always comes from the user: what they type, upload, connect and decide. The components stay the same, the content changes.
-Sample data (`src/data/mock.ts`, copied from the Figma frames) is ONLY for the `/#/components` showcase. App screens, the store and aiService never import it.
+Sample data (`src/data/sample.ts`, copied from the Figma frames) is ONLY for the `/#/components` showcase. App screens, the store and aiService never import it, and `npm run build` fails if they do (`scripts/check-sample-imports.mjs`).
 
 - `src/data/types.ts` holds the domain types (User, Project, ProjectFile, Decision, ReasonSuggestion, ContributionPart, Teammate, Review, Connection, Conversation).
 - `src/data/integrations.ts` holds product config: the integrations Casespace offers (all start disconnected), timeline columns, new project stages.

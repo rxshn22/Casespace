@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   Columns3,
@@ -116,11 +116,18 @@ type MainSidebarProps = {
   Bottom: avatar 40, name Label M grey-200, plan Label XS grey-400, Log out
 */
 /** shown until someone signs in | the app passes the signed-in user from the store */
-const GUEST = { name: "Guest", plan: "Not signed in" };
+const GUEST = { name: "Guest", plan: "Signed out" };
 
 export function MainSidebar({ active, onNavigate, onNewProject, onLogOut, onOpenAiSettings, user = GUEST, collapsed, className }: MainSidebarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useOutsideClose<HTMLDivElement>(menuOpen, () => setMenuOpen(false));
+  const avatarRef = useRef<HTMLButtonElement>(null);
+  /* closes the menu and puts focus back on the avatar, so a dialog opened from it returns focus there */
+  const pick = (fn?: () => void) => {
+    setMenuOpen(false);
+    avatarRef.current?.focus();
+    fn?.();
+  };
   const group = (items: typeof DASHBOARD_NAV) => (
     <div className="flex w-full flex-col gap-1">
       {items.map((n) =>
@@ -181,6 +188,7 @@ export function MainSidebar({ active, onNavigate, onNewProject, onLogOut, onOpen
         {/* Avatar menu | opens above the avatar, Esc or an outside click closes it */}
         <div ref={menuRef} className="relative min-w-0">
           <button
+            ref={avatarRef}
             type="button"
             aria-haspopup="menu"
             aria-expanded={menuOpen}
@@ -192,7 +200,7 @@ export function MainSidebar({ active, onNavigate, onNewProject, onLogOut, onOpen
             {!collapsed && (
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-label-m text-grey-200">{user.name}</span>
-                <span className="text-label-xs text-grey-400">{user.plan}</span>
+                <span className="truncate whitespace-nowrap text-label-xs text-grey-400">{user.plan}</span>
               </span>
             )}
           </button>
@@ -201,19 +209,13 @@ export function MainSidebar({ active, onNavigate, onNewProject, onLogOut, onOpen
               <MenuItem
                 role="menuitem"
                 label="AI settings"
-                onSelect={() => {
-                  setMenuOpen(false);
-                  onOpenAiSettings?.();
-                }}
+                onSelect={() => pick(onOpenAiSettings)}
               />
               {collapsed && (
                 <MenuItem
                   role="menuitem"
                   label="Log out"
-                  onSelect={() => {
-                    setMenuOpen(false);
-                    onLogOut?.();
-                  }}
+                  onSelect={() => pick(onLogOut)}
                 />
               )}
             </div>

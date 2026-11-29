@@ -1,7 +1,7 @@
 /*
   Domain types | shared by the app store, aiService and the screens
   The app's content always comes from the user (what they type, upload, connect and decide)
-  Sample content for the /components showcase lives in mock.ts and is never read by app screens
+  Sample content for the /components showcase lives in sample.ts and is never read by app screens
 */
 import type { StageState } from "../components/ui/Progress";
 

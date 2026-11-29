@@ -105,7 +105,7 @@ export function Modal({ open, onClose, ...panel }: ModalProps) {
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
-      restore?.focus?.();
+      if (restore?.isConnected) restore.focus();
     };
   }, [open]);
 

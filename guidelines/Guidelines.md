@@ -228,6 +228,8 @@ Built so far are shown on `/#/components`:
 - `src/components/content/Story.tsx`: ExplorationCard, EvidenceRow, TradeOffCard, OutcomeMetric (empty when before or after is missing), RationaleSection, QuestionBlock
 - `src/components/content/Publish.tsx`: ConnectionCard, CaptionCard, DeviceMockup, PageRow, ReadinessRow, DestinationOption, SiteTemplateCard, PreviewCard
 - `src/components/content/Team.tsx`: AddTeammate, ContributionRow, ShareMeter, RoleLine, TeammateModal | `src/components/ui/Modal.tsx`: Modal, ModalPanel
+- `src/components/ai/AiSettingsDialog.tsx`: AI settings (token and model), opened from the avatar menu in the Main Sidebar
+- Showcase sections pass sample content as props. Components never default to sample content: the Main Sidebar shows "Guest | Signed out" until the app passes the signed-in user
 - Shells fill their parent's height: wrap a route in `h-screen`
 
 Images in the frames (covers, thumbnails, profile pictures) are context only. Components show an empty grey-800 slot (`ImageSlot`) until a src comes in from user data.
@@ -344,19 +346,31 @@ Window Panel (182:774): one variant per screen. In code this is just the App She
 /#/portfolio                       Portfolio choose template
 /#/portfolio/site                  Portfolio site (+ Site is live modal)
 /#/style-kit                       Style kit (+ font menu)
+/#/components                      Component library with sample data (for checking against Figma)
 ```
 Modals and in-page states are component state, not routes, unless listed.
+Code: routes in `src/App.tsx`, path helpers in `src/app/paths.ts`, shells per route in `src/app/layouts.tsx` (BareLayout, AppLayout, ProjectLayout, EditorLayout, PreviewLayout). Each screen is its own lazy-loaded file in `src/pages/screens`.
+Bad params redirect: unknown project id to /projects, onboarding step outside 1 to 5 to step 1, question outside 1 to 6 to Q1, unknown AI mode to /ai/files, unknown review id to /review, anything else to /.
 
 
 ## 6. Data and AI
 
-- `src/data/mock.ts` holds all sample content seen in the frames: user Aaron (Free), projects Student commute app | Cookie consent study | Hackathon: bulk ordering, files, decisions, templates, connections, reviews.
-- `src/store` keeps app state in React context + localStorage so actions persist across screens (Accept a suggestion and it appears in Decision log, Add teammate shows in the chip row, Publish flips the project stage).
-- `src/services/aiService.ts` exposes: `chat(messages, context)`, `suggestReason(screen, evidence)`, `reviewCaseStudy(text)`, `shortVersion(project, {length, format, tone})`, `writeCaption(screen)`, `rewrite(text, instruction)`.
-  - Default mode: scripted responses from mock data with a 600 to 1500 ms delay and a loading state, so the demo always works.
-  - Live mode: Hugging Face Inference API (router.huggingface.co, chat completions, model `meta-llama/Llama-3.1-8B-Instruct` or `Qwen/Qwen2.5-7B-Instruct`). The token is pasted by the user in a small "AI settings" dialog (open from the avatar menu) and stored in localStorage only. Never hard-code a token: GitHub Pages and Figma Make sites are public and anyone can read bundled code.
-  - If a live call fails, fall back to the scripted answer and show a small Neutral tag "Offline answer".
-  - Every AI prompt says: answer in plain sentences, no periods at the end of lines, use " | " between short facts, keep under 80 words.
+The app's content always comes from the user: what they type, upload, connect and decide. The components stay the same, the content changes.
+Sample data (`src/data/sample.ts`, copied from the Figma frames) is ONLY for the `/#/components` showcase. App screens, the store and aiService never import it, and `npm run build` fails if they do (`scripts/check-sample-imports.mjs`).
+
+- `src/data/types.ts` holds the domain types (User, Project, ProjectFile, Decision, ReasonSuggestion, ContributionPart, Teammate, Review, Connection, Conversation).
+- `src/data/integrations.ts` holds product config: the integrations Casespace offers (all start disconnected), timeline columns, new project stages.
+- `src/store/AppStore.tsx` keeps app state in React context + localStorage (`casespace:store`, versioned). It starts EMPTY: no user, no projects. Accept a suggestion and it shows in Decision log, add a teammate and it shows in the chip row, publish and the project's stages flip to Done.
+  - Read with `useStore`, `useProject`, `useProjectFiles`, `useProjectDecisions`, `useAllDecisions`. Change with `dispatch` or `useStoreActions()` (createProject, addFiles, removeFile, deleteProject, resetAll).
+- `src/services/fileStore.ts` keeps uploaded files and their extracted text in this browser (IndexedDB `casespace-files`). Text comes out of .txt .md .csv .json (as is), .pdf (pdfjs-dist, page by page) and .docx (mammoth). Images are kept but marked "unsupported" for text. pdfjs and mammoth load only when such a file is uploaded.
+- `src/services/context.ts` builds the context for every AI call from the user's own data: project summary, role line, who did what, teammates, decisions, file list and file text (files the user picked first, ~24k characters in total).
+- `src/services/aiService.ts` exposes `chat`, `suggestReason`, `reviewCaseStudy`, `shortVersion`, `writeCaption`, `rewrite`, `testConnection`. Screens call them through `useAi(projectId)` in `src/services/useAi.ts`, which adds the context.
+  - NO SCRIPTED ANSWERS. Every answer comes from a live model reading the user's context. Prompts tell the model to use only that context, never invent research, numbers or quotes, and say what to upload when something is missing.
+  - Live AI: Hugging Face Inference Providers, `https://router.huggingface.co/v1/chat/completions` (OpenAI compatible). Default model `meta-llama/Llama-3.1-8B-Instruct`, editable in AI settings.
+  - The token is pasted by the user in the AI settings dialog (avatar menu in the Main Sidebar) and stored in localStorage only. Never hard-code a token: GitHub Pages sites are public and anyone can read bundled code.
+  - Every call returns `{ ok: true, text, data }` or `{ ok: false, error, message }`. Errors: not-connected, unauthorized, model-unavailable, rate-limited, timeout, network, bad-response. Screens show `message` with a way to fix it (Open AI settings, Try again). Never fill the gap with a made up answer.
+  - Every answer follows the text rules: plain sentences, no periods at the end of lines, " | " between short facts (`cleanText` enforces the line ends).
+- Community templates are shared by other designers, so they need a shared source (a backend). Until then Community shows its empty state.
 
 
 ## 7. Interaction rules

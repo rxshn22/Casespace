@@ -43,7 +43,7 @@ export default function Login() {
                 <br />
                 with <em className="font-semibold text-grey-000">great clarity</em>
               </h1>
-              <p className="mt-[46px] text-body-l text-grey-200">Projects polished in real time</p>
+              <p className="mt-6 text-body-l text-grey-200">Projects polished in real time</p>
 
               <div className="mt-[49px] flex w-[274px] max-w-full flex-col gap-3">
                 <ProviderButton icon={<GoogleLogo size={20} />} onClick={() => signIn("google")}>

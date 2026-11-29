@@ -252,6 +252,7 @@ Where the Figma Components section differs from the notes below, the Figma build
 - Preview Card is a light card (grey-000 fill, yellow-400 avatar and CTA) because it shows the published site, not the app
 - "AI suggestion" tags are grey-700 fill with secondary-300 text (`AiTag`)
 - Welcome and Login assets (dot PNG, glow SVGs, Outlook icon) are rebuilt in CSS and inline SVG because Figma asset downloads are blocked. The bento loop moves exactly one grid per cycle so it never jumps (Figma moves 866.9 of 986)
+- Bento tiles (225:643) match the side panel: grey-975 fill, Grey/300 dashed stroke 6/6 centred on the edge, radius 10. The stroke is an SVG rect because CSS dashed borders can't set dash length, drawn 1px at 20% to stand in for Figma's 0.2px. Empty example tiles stay grey-975, an image only renders when there's a src
 - Decorative loops (bento scroll, glow, dot rings, loader) stop when the user prefers reduced motion
 - Welcome second paragraph is Body XL 16 (the frame has Body S 13), Sign in / Sign up hovers to a primary-400 fill with a white label, and the prompt's Send turns primary-400 once filled (Figma keeps it grey)
 - Hover looks with no Figma frame: Decision Row grey-900, Add Teammate full grey-000 label, card borders step up to grey-700 or grey-600

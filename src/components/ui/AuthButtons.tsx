@@ -7,7 +7,7 @@ import { cn } from "../../lib/cn";
 
   Button (215:3397) | OutlineButton
     0.8px grey-200 border, px 13, py 10, radius 10, 7px gap, 20px icon, Label M grey-200
-    Figma has no hover frame: hover fills grey-900 and lifts the label to grey-000
+    Hover: primary-400 fill and border, white label (asked for, Figma has no hover frame)
   Button 2 (237:2695) | ProviderButton
     grey-950 fill, 274 wide, px 13, py 10, radius 10, 7px gap, 26px logo, Label M grey-200, centered
     Figma has no hover frame: hover fills grey-900
@@ -20,7 +20,7 @@ export function OutlineButton({ icon, className, children, type = "button", ...r
     <button
       type={type}
       className={cn(
-        "inline-flex shrink-0 items-center gap-[7px] overflow-hidden whitespace-nowrap rounded-field border-[0.8px] border-grey-200 px-[13px] py-2.5 text-label-m text-grey-200 cursor-pointer transition-colors duration-hover ease-out hover:bg-grey-900 hover:text-grey-000 [&_svg]:size-5 [&_svg]:shrink-0",
+        "inline-flex shrink-0 items-center gap-[7px] overflow-hidden whitespace-nowrap rounded-field border-[0.8px] border-grey-200 px-[13px] py-2.5 text-label-m text-grey-200 cursor-pointer transition-colors duration-hover ease-out hover:border-primary-400 hover:bg-primary-400 hover:text-white [&_svg]:size-5 [&_svg]:shrink-0",
         className,
       )}
       {...rest}

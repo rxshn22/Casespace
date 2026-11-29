@@ -11,7 +11,8 @@ import { savePendingPrompt } from "../../services/pendingPrompt";
   Welcome (Welcome Sceen 182:805) | /#/welcome | full-bleed, no sidebar (Guidelines 3e)
   Left column 372 wide (Sidebar 1 207:2223): logo, headline, two paragraphs, Sign in / Sign up, prompt box with the glow
   Right: Portfolio Grid bento, scrolling on a loop
-  There is no account yet, so the prompt and its + both lead to Login, and the typed text is kept for after sign in
+  There is no account yet: the + attaches files, Enter (blue once there is text or a file) goes to Login,
+  and the text and files are kept in this browser for after sign in
 */
 export default function Welcome() {
   const navigate = useNavigate();
@@ -37,13 +38,8 @@ export default function Welcome() {
                 <br />
                 <strong className="font-semibold text-grey-000">case studies that go in it</strong>
               </p>
-              <p className="whitespace-nowrap text-body-s text-grey-200">
-                Like a creative partner who pushes back,
-                <br />
-                asks the right questions, and sharpens your
-                <br />
-                story
-              </p>
+              {/* Body XL 16/23, same as the paragraph above (the frame used Body S 13, enlarged on request) */}
+              <p className="text-pretty text-body-xl text-grey-200">Like a creative partner who pushes back, asks the right questions, and sharpens your story</p>
               <OutlineButton icon={<SquareArrowOutUpRight strokeWidth={1.5} />} onClick={toLogin}>
                 Sign in / Sign up
               </OutlineButton>
@@ -51,19 +47,21 @@ export default function Welcome() {
           </div>
         </div>
 
-        {/* Prompt area (207:2175) | 201 high: glow along the bottom, the box 14px in from the sides and 16 up */}
-        <div className="relative h-[201px] w-full shrink-0">
+        {/* Prompt area (207:2175) | at least 201 high: glow along the bottom, the box 14px in from the sides and 16 up,
+            the loader dots just above the box (they move up with it when files are attached) */}
+        <div className="relative flex min-h-[201px] w-full shrink-0 flex-col justify-end px-3.5 pb-4">
           <PromptGlow className="absolute inset-x-0 bottom-0 h-[148px]" />
-          <PromptInput
-            className="absolute inset-x-3.5 bottom-4"
-            onSubmit={(text) => {
-              savePendingPrompt(text);
-              toLogin();
-            }}
-            onAdd={toLogin}
-          />
-          <div aria-hidden className="absolute left-[9px] -top-1 flex size-[78px] items-center justify-center">
-            <Loader label="" />
+          <div className="relative">
+            <div aria-hidden className="absolute -left-[5px] bottom-[calc(100%-7px)] flex size-[78px] items-center justify-center">
+              <Loader label="" />
+            </div>
+            <PromptInput
+              className="relative"
+              onSubmit={async ({ text, files }) => {
+                await savePendingPrompt(text, files);
+                toLogin();
+              }}
+            />
           </div>
         </div>
       </aside>

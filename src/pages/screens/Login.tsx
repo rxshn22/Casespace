@@ -25,7 +25,7 @@ export default function Login() {
   return (
     <DotBackground className="h-screen w-full">
       <div className="flex h-screen w-full flex-col items-center overflow-y-auto px-4 pt-9 pb-[104px]">
-        <SystemLogo className="shrink-0 [&_svg]:size-[25px]" />
+        <SystemLogo size="lg" />
 
         {/* Figma: logo at 36, card at 212, "For creators" at 872 in the 994 frame */}
         <main className="flex w-full flex-1 items-center justify-center py-8">

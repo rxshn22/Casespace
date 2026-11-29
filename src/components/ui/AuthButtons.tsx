@@ -10,12 +10,13 @@ import { cn } from "../../lib/cn";
     Hover: primary-400 fill and border, white label (asked for, Figma has no hover frame)
   Button 2 (237:2695) | ProviderButton
     274 wide, px 13, py 10, radius 10, 7px gap, 26px logo, Label M grey-200, centered
+    busy: shows a spinner in place of the logo while the sign in popup is open | disabled: dimmed, no hover
     Fill grey-900, hover grey-800 with a grey-000 label (asked for: Figma's grey-950 fill sat too close to the Login card)
 */
 
-type Base = ButtonHTMLAttributes<HTMLButtonElement> & { icon?: ReactNode };
+type Base = ButtonHTMLAttributes<HTMLButtonElement> & { icon?: ReactNode; busy?: boolean };
 
-export function OutlineButton({ icon, className, children, type = "button", ...rest }: Base) {
+export function OutlineButton({ icon, className, children, type = "button", busy: _busy, ...rest }: Base) {
   return (
     <button
       type={type}
@@ -31,17 +32,22 @@ export function OutlineButton({ icon, className, children, type = "button", ...r
   );
 }
 
-export function ProviderButton({ icon, className, children, type = "button", ...rest }: Base) {
+export function ProviderButton({ icon, className, children, type = "button", busy, ...rest }: Base) {
   return (
     <button
       type={type}
+      aria-busy={busy || undefined}
       className={cn(
-        "flex w-[274px] max-w-full items-center justify-center gap-[7px] overflow-hidden whitespace-nowrap rounded-field bg-grey-900 px-[13px] py-2.5 text-label-m text-grey-200 cursor-pointer transition-colors duration-hover ease-out hover:bg-grey-800 hover:text-grey-000",
+        "flex w-[274px] max-w-full items-center justify-center gap-[7px] overflow-hidden whitespace-nowrap rounded-field bg-grey-900 px-[13px] py-2.5 text-label-m text-grey-200 cursor-pointer transition-colors duration-hover ease-out hover:bg-grey-800 hover:text-grey-000 disabled:cursor-default disabled:hover:bg-grey-900 disabled:hover:text-grey-200 [&:disabled:not([aria-busy])]:opacity-50",
         className,
       )}
       {...rest}
     >
-      {icon && <span className="flex size-[26px] shrink-0 items-center justify-center">{icon}</span>}
+      {(icon || busy) && (
+        <span className="flex size-[26px] shrink-0 items-center justify-center">
+          {busy ? <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-grey-600 border-t-grey-200 motion-reduce:animate-none" /> : icon}
+        </span>
+      )}
       {children}
     </button>
   );

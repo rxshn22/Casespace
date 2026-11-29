@@ -23,18 +23,20 @@ import { clearFiles, deleteFile, fileMeta, saveFile } from "../services/fileStor
   App store (Guidelines.md section 6)
   Starts EMPTY: every project, file, decision, teammate and review comes from what the user does
   One reducer in React context, saved to localStorage so work carries across screens and reloads
+  One store per signed-in account: main.tsx passes the account's storage key (casespace:store:<uid>)
+  and remounts the provider when the account changes | signed out, nothing is saved
   (file contents live in IndexedDB through services/fileStore, the store keeps their metadata)
   Bump STORE_VERSION when the state shape changes: old saves are dropped instead of crashing the app
 */
 
-const STORAGE_KEY = "casespace:store";
-const STORE_VERSION = 2;
+const STORE_VERSION = 3;
+
+/** where one account's store lives in localStorage */
+export const storeKeyFor = (uid: string) => `casespace:store:${uid}`;
 
 export type AppState = {
   version: number;
-  /** set by Login, cleared by Log out | app screens need it, Welcome, Login and /components do not */
-  session: Session | null;
-  /** the profile onboarding fills in (name, plan) | stays after Log out */
+  /** the profile onboarding fills in (name, plan) | null until onboarding is done, which is how Login picks Onboarding or Home */
   user: User | null;
   projects: Project[];
   files: ProjectFile[];
@@ -48,12 +50,9 @@ export type AppState = {
   conversations: Conversation[];
 };
 
-export type Session = { provider: "google" | "outlook"; startedAt: string };
-
 export function initialState(): AppState {
   return {
     version: STORE_VERSION,
-    session: null,
     user: null,
     projects: [],
     files: [],
@@ -72,8 +71,6 @@ export const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(
 const now = () => new Date().toISOString();
 
 export type Action =
-  | { type: "session/start"; provider: Session["provider"] }
-  | { type: "session/end" }
   | { type: "user/set"; user: User }
   | { type: "user/clear" }
   | { type: "project/create"; project: Project }
@@ -113,10 +110,6 @@ const omit = <T,>(rec: Record<string, T>, key: string) => {
 
 export function reducer(s: AppState, a: Action): AppState {
   switch (a.type) {
-    case "session/start":
-      return { ...s, session: { provider: a.provider, startedAt: now() } };
-    case "session/end":
-      return { ...s, session: null };
     case "user/set":
       return { ...s, user: a.user };
     case "user/clear":
@@ -240,9 +233,10 @@ export function reducer(s: AppState, a: Action): AppState {
 
 /* ---------- persistence ---------- */
 
-function load(): AppState {
+function load(key: string | null): AppState {
+  if (!key) return initialState();
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return initialState();
     const saved = JSON.parse(raw) as Partial<AppState>;
     if (saved.version !== STORE_VERSION) return initialState();
@@ -252,9 +246,10 @@ function load(): AppState {
   }
 }
 
-function save(state: AppState) {
+function save(key: string | null, state: AppState) {
+  if (!key) return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify(state));
   } catch {
     // private mode or full storage: the app still works for this visit
   }
@@ -265,19 +260,21 @@ function save(state: AppState) {
 type Store = { state: AppState; dispatch: (a: Action) => void };
 const StoreContext = createContext<Store | null>(null);
 
-export function AppStoreProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, load);
+/** storageKey: the signed-in account's key (storeKeyFor) or null when signed out | remount (key prop) to switch accounts */
+export function AppStoreProvider({ storageKey, children }: { storageKey: string | null; children: ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, storageKey, load);
 
-  useEffect(() => save(state), [state]);
+  useEffect(() => save(storageKey, state), [storageKey, state]);
 
   // keep two open tabs in step
   useEffect(() => {
+    if (!storageKey) return;
     const onStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY) dispatch({ type: "hydrate", state: load() });
+      if (e.key === storageKey) dispatch({ type: "hydrate", state: load(storageKey) });
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, []);
+  }, [storageKey]);
 
   const value = useMemo(() => ({ state, dispatch }), [state]);
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
@@ -387,7 +384,3 @@ export function useStoreActions() {
   );
 }
 
-/** true while someone is signed in on this device */
-export function useSignedIn() {
-  return useStore().state.session !== null;
-}

@@ -5,7 +5,19 @@
 */
 import type { StageState } from "../components/ui/Progress";
 
-export type User = { id: string; name: string; fullName?: string; email?: string; plan: "Free" | "Pro"; avatarSrc?: string };
+export type User = { id: string; name: string; fullName?: string; email?: string; plan: "Free" | "Pro"; avatarSrc?: string; workspace?: string };
+
+/** one onboarding answer: what the user gave, or that they skipped it */
+export type Answer<T> = { skipped: true } | { skipped: false; value: T };
+
+/** what the user told onboarding (Figma Onboarding 244:1259) | undefined = not reached yet */
+export type OnboardingAnswers = {
+  fields?: Answer<string[]>;
+  study?: Answer<string>;
+  website?: Answer<{ has: boolean; url?: string }>;
+  workspace?: string;
+  tools?: Answer<string[]>;
+};
 
 export type ProjectStage = "Import" | "Decisions" | "Write" | "Publish";
 

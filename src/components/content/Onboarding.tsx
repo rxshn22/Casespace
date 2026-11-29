@@ -1,0 +1,686 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { ChevronRight, CornerDownLeft } from "lucide-react";
+import { cn } from "../../lib/cn";
+import { OptionChip } from "../ui/Chips";
+import { LogoMark } from "../brand/Logo";
+import { DotBackground } from "../brand/DotBackground";
+import {
+  CanvaLogo,
+  FigmaLogo,
+  FramerLogo,
+  GoogleDocsLogo,
+  IllustratorLogo,
+  PhotoshopLogo,
+  SketchLogo,
+} from "../icons/BrandIcons";
+import { TOOLS, type ToolId } from "../../data/onboarding";
+
+/*
+  Onboarding components (Figma Onboarding section 244:1259)
+  Left column: Question (264:2652) and the Onboarding Prompts (259:1825, 269:3293, 273:1331, 279:2260, 289:2711)
+  Right: Portfolio Grid Bento (281:2849) with six cards that fill in as the user answers
+  Every card shows only what the user gave: before an answer a card is dimmed with its Figma placeholder,
+  skipping shows the card's skipped state, typing or picking updates it live
+*/
+
+/* ---------- tool logos ---------- */
+
+export function ToolLogo({ id, size = 16, className }: { id: ToolId; size?: number; className?: string }) {
+  const props = { size, className };
+  switch (id) {
+    case "figma":
+      return <FigmaLogo {...props} />;
+    case "canva":
+      return <CanvaLogo {...props} />;
+    case "sketch":
+      return <SketchLogo {...props} />;
+    case "photoshop":
+      return <PhotoshopLogo {...props} />;
+    case "illustrator":
+      return <IllustratorLogo {...props} />;
+    case "gdocs":
+      return <GoogleDocsLogo {...props} />;
+    case "framer":
+      return <FramerLogo {...props} />;
+  }
+}
+
+/* ---------- left column ---------- */
+
+/*
+  Question (264:2652) | 42px loader box with a ring, then the question in Body XL grey-200 just under it
+  Line breaks as set in the frames (\n in the text)
+*/
+export function OnboardingQuestion({ text, id }: { text: string; id?: string }) {
+  return (
+    <div className="flex flex-col">
+      <span aria-hidden className="flex size-[42px] items-center justify-center">
+        <span className="size-[14px] rounded-full border-[1.5px] border-grey-200" />
+      </span>
+      <p id={id} className="-mt-px whitespace-pre-line pl-1.5 text-body-xl text-grey-200">
+        {text}
+      </p>
+    </div>
+  );
+}
+
+/* Skip Button (259:1649) | grey-700, pl 8, pr 6, py 5, radius 8, Label XL grey-400 + 14px chevron */
+function SkipButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center gap-0.5 rounded-control bg-grey-700 py-[5px] pr-1.5 pl-2 text-label-xl text-grey-400 cursor-pointer transition-colors duration-hover ease-out hover:text-grey-000"
+    >
+      Skip
+      <ChevronRight size={14} strokeWidth={2} />
+    </button>
+  );
+}
+
+/* Submit (259:1841) | 33.6 square, radius 9.6, 24px return icon | grey-700, primary-400 once there is an answer */
+function SubmitButton({ ready, onClick, label }: { ready: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className={cn(
+        "flex size-[33.6px] items-center justify-center rounded-[9.6px] cursor-pointer transition-colors duration-hover ease-out",
+        ready ? "bg-primary-400 text-white hover:bg-primary-300" : "bg-grey-700 text-grey-200",
+      )}
+    >
+      <CornerDownLeft size={20} strokeWidth={1.75} />
+    </button>
+  );
+}
+
+/*
+  Prompt shell | grey-900, radius 12, pt 14, pl 14, pr 12, pb 12
+  Border: none at rest, grey-300 on hover, grey-100 while the user is typing (Typing state 259:1859)
+*/
+function PromptShell({ active, gap, onKeyDown, children, label }: { active: boolean; gap: 16 | 24; onKeyDown?: (e: KeyboardEvent) => void; children: ReactNode; label: string }) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      className={cn(
+        "flex w-full flex-col justify-end rounded-card border-[0.8px] bg-grey-900 pt-3.5 pr-3 pb-3 pl-3.5 transition-colors duration-hover ease-out",
+        gap === 16 ? "gap-4" : "gap-6",
+        active ? "border-grey-100" : "border-transparent hover:border-grey-300",
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+const fieldText = "w-full resize-none bg-transparent pt-0.5 pl-0.5 text-label-xl text-grey-000 caret-grey-000 outline-none placeholder:text-grey-500";
+
+function Actions({ onSkip, onSubmit, ready }: { onSkip?: () => void; onSubmit: () => void; ready: boolean }) {
+  return (
+    <div className={cn("flex w-full items-center", onSkip ? "justify-between" : "justify-end")}>
+      {onSkip && <SkipButton onClick={onSkip} />}
+      <SubmitButton ready={ready} onClick={onSubmit} label="Next" />
+    </div>
+  );
+}
+
+const Header = () => <p className="text-label-s text-grey-300">Select options</p>;
+
+/*
+  Onboarding Prompt (259:1825) | pick work fields, or type your own
+  Picked presets: primary tint | your own: grey-000 chip with a remove x (Selected state)
+  Enter in the field adds what you typed as a chip | Enter with an empty field, or the return button, moves on
+*/
+export function OptionsPrompt({
+  options,
+  value,
+  onChange,
+  onSubmit,
+  onSkip,
+  autoFocus,
+}: {
+  options: string[];
+  value: string[];
+  onChange: (next: string[]) => void;
+  /** called with the final list, including anything still typed in the field */
+  onSubmit: (list: string[]) => void;
+  onSkip: () => void;
+  autoFocus?: boolean;
+}) {
+  const [draft, setDraft] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (autoFocus) input.current?.focus();
+  }, [autoFocus]);
+
+  const has = (o: string) => value.some((v) => v.toLowerCase() === o.toLowerCase());
+  const toggle = (o: string) => onChange(has(o) ? value.filter((v) => v.toLowerCase() !== o.toLowerCase()) : [...value, o]);
+  const custom = value.filter((v) => !options.some((o) => o.toLowerCase() === v.toLowerCase()));
+  const withDraft = () => {
+    const t = draft.trim();
+    return t && !has(t) ? [...value, t] : value;
+  };
+  const addDraft = () => {
+    if (!draft.trim()) return false;
+    onChange(withDraft());
+    setDraft("");
+    return true;
+  };
+  const submit = () => {
+    const list = withDraft();
+    if (draft.trim()) {
+      onChange(list);
+      setDraft("");
+    }
+    onSubmit(list);
+  };
+
+  return (
+    <PromptShell label="Select options" gap={16} active={draft.length > 0}>
+      <Header />
+      <div className="flex w-full flex-wrap gap-1.5">
+        {options.map((o) => (
+          <OptionChip key={o} label={o} selected={has(o)} onToggle={() => toggle(o)} />
+        ))}
+        {custom.map((c) => (
+          <OptionChip key={c} label={c} selected tone="light" onToggle={() => toggle(c)} onRemove={() => toggle(c)} />
+        ))}
+      </div>
+      <input
+        ref={input}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (!addDraft()) onSubmit(value);
+        }}
+        placeholder="Type to add your own"
+        aria-label="Add your own"
+        className={fieldText}
+      />
+      <Actions onSkip={onSkip} onSubmit={submit} ready={value.length > 0 || draft.trim().length > 0} />
+    </PromptShell>
+  );
+}
+
+/*
+  Onboarding Prompt 2 and 4 (269:3293, 279:2260) | one line of text, placeholder on two lines
+  Prompt 4 has no Skip | an empty field with a suggestion (prompt 4) submits the suggestion
+*/
+export function TextPrompt({
+  value,
+  onChange,
+  onSubmit,
+  onSkip,
+  placeholder,
+  label,
+  ready,
+  autoFocus,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  onSubmit: () => void;
+  onSkip?: () => void;
+  placeholder: string;
+  label: string;
+  ready: boolean;
+  autoFocus?: boolean;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (autoFocus) ref.current?.focus();
+  }, [autoFocus]);
+  return (
+    <PromptShell label={label} gap={24} active={value.length > 0}>
+      <textarea
+        ref={ref}
+        rows={2}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\n/g, ""))}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            onSubmit();
+          }
+        }}
+        placeholder={placeholder}
+        aria-label={label}
+        className={cn(fieldText, "h-10")}
+      />
+      <Actions onSkip={onSkip} onSubmit={onSubmit} ready={ready} />
+    </PromptShell>
+  );
+}
+
+/*
+  Onboarding Prompt 3 (273:1331) | Yes, I do | No, I have to start, picked one in primary tint
+  Yes also opens a link field (not in Figma: the frame shows a linked site, so the link has to come from the user)
+*/
+export function ChoicePrompt({
+  value,
+  url,
+  onChange,
+  onUrl,
+  onSubmit,
+  onSkip,
+  autoFocus,
+}: {
+  value: boolean | null;
+  url: string;
+  onChange: (has: boolean) => void;
+  onUrl: (url: string) => void;
+  onSubmit: () => void;
+  onSkip: () => void;
+  autoFocus?: boolean;
+}) {
+  const yes = useRef<HTMLButtonElement>(null);
+  const link = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (autoFocus) yes.current?.focus();
+  }, [autoFocus]);
+  const picked = useRef(false);
+  useEffect(() => {
+    // focus the link field when the user picks Yes, not when the prompt opens with Yes already saved
+    if (value === true && picked.current) link.current?.focus();
+  }, [value]);
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Enter" && value !== null && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      onSubmit();
+    }
+  };
+  const chip = (has: boolean, label: string, ref?: React.Ref<HTMLButtonElement>) => (
+    <button
+      ref={ref}
+      type="button"
+      aria-pressed={value === has}
+      onClick={() => {
+        picked.current = true;
+        onChange(has);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && value === has) {
+          e.preventDefault();
+          onSubmit();
+        }
+      }}
+      className={cn(
+        "rounded-control border px-2.5 py-1.5 text-label-l cursor-pointer transition-colors duration-hover ease-out",
+        value === has ? "border-primary-tint-40 bg-primary-tint-16 text-grey-000" : "border-transparent bg-grey-700 text-grey-300 hover:text-grey-000",
+      )}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <PromptShell label="Do you have a portfolio website" gap={16} active={url.length > 0} onKeyDown={onKeyDown}>
+      <Header />
+      <div className="flex flex-wrap gap-1.5">
+        {chip(true, "Yes, I do", yes)}
+        {chip(false, "No, I have to start")}
+      </div>
+      {value === true && (
+        <input
+          ref={link}
+          value={url}
+          onChange={(e) => onUrl(e.target.value)}
+          placeholder="Paste your website link"
+          aria-label="Your website link"
+          inputMode="url"
+          className={fieldText}
+        />
+      )}
+      <Actions onSkip={onSkip} onSubmit={onSubmit} ready={value !== null} />
+    </PromptShell>
+  );
+}
+
+/* Onboarding Prompt 5 (289:2711) | tool chips with their logo (Option Chip 2), picked ones grey-000 */
+export function ToolsPrompt({
+  value,
+  onChange,
+  onSubmit,
+  onSkip,
+  autoFocus,
+}: {
+  value: string[];
+  onChange: (next: string[]) => void;
+  onSubmit: () => void;
+  onSkip: () => void;
+  autoFocus?: boolean;
+}) {
+  const first = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (autoFocus) first.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, [autoFocus]);
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
+  return (
+    <PromptShell
+      label="Select the tools you use"
+      gap={16}
+      active={false}
+      onKeyDown={(e) => {
+        // Space or a click picks a tool, Enter moves on
+        if (e.key === "Enter") {
+          e.preventDefault();
+          onSubmit();
+        }
+      }}
+    >
+      <Header />
+      <div ref={first} className="flex flex-wrap gap-1.5">
+        {TOOLS.map((t) => (
+          <OptionChip
+            key={t.id}
+            label={t.label}
+            icon={<ToolLogo id={t.id} className={value.includes(t.id) ? "text-grey-950" : "text-white"} />}
+            selected={value.includes(t.id)}
+            onToggle={() => toggle(t.id)}
+          />
+        ))}
+      </div>
+      <Actions onSkip={onSkip} onSubmit={onSubmit} ready={value.length > 0} />
+    </PromptShell>
+  );
+}
+
+/* ---------- bento ---------- */
+
+/* each card: grey-950, grey-800 border, radius 10 | children fade between states (300ms) */
+function Card({ className, children, label }: { className?: string; children: ReactNode; label: string }) {
+  return (
+    <section aria-label={label} className={cn("relative min-h-0 min-w-0 overflow-hidden rounded-field border border-grey-800 bg-grey-950", className)}>
+      {children}
+    </section>
+  );
+}
+
+const fade = "transition-opacity duration-state ease-out";
+
+/* Bento Avatar (1500:21915) | 60 round, grey-600 to grey-900 at 135deg, grey-700 border, soft white glow, H3 initial */
+function BentoAvatar({ initial, className }: { initial: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn("flex size-[60px] shrink-0 items-center justify-center rounded-full border border-grey-700 text-h3 text-grey-000 drop-shadow-[0_0_9px_var(--white)]", className)}
+      style={{ backgroundImage: "linear-gradient(135deg, var(--grey-600) 0%, var(--grey-900) 71.4%)" }}
+    >
+      {initial}
+    </span>
+  );
+}
+
+/* Bento Brand (1517:22141) | the 55px logo centred, the blue to pink glow off the top right */
+export function BentoBrand({ className }: { className?: string }) {
+  return (
+    <Card label="Casespace" className={cn("flex items-center justify-center", className)}>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-[-111px] left-[48.6%] h-[220px] w-[420px] rounded-full opacity-70 blur-[40px]"
+        style={{ backgroundImage: "linear-gradient(90deg, var(--primary-400) 14%, var(--secondary-400) 86%)" }}
+      />
+      <span role="img" aria-label="casespace" className="relative flex items-start gap-[12.9px]">
+        <LogoMark size={35.6} />
+        <span className="flex h-[17.8px] w-[176px] items-center">
+          <span className="whitespace-nowrap font-logo text-logo-l leading-normal text-grey-100">casespace</span>
+        </span>
+      </span>
+    </Card>
+  );
+}
+
+export type WebsiteState =
+  | { kind: "empty" }
+  | { kind: "linked"; host: string }
+  | { kind: "has" }
+  | { kind: "starter"; host: string };
+
+/*
+  Bento Website (1510:21984) | "Your website" Label M grey-400, a browser with three dots, the address and three thumbs
+  Empty or skipped: yourportfolio.com, browser at 70% | Yes with a link: green "Linked" badge and their address
+  No: white "Starter template" badge, <name>.casespace.site and "+ Case study 1"
+*/
+export function BentoWebsite({ state, className }: { state: WebsiteState; className?: string }) {
+  const dim = state.kind === "empty";
+  const host = state.kind === "linked" || state.kind === "starter" ? state.host : "yourportfolio.com";
+  return (
+    <Card label="Your website" className={cn("flex flex-col gap-3.5 px-6 pt-5", className)}>
+      <div className="flex h-[26px] items-center gap-2.5">
+        <p className="flex-1 text-label-m text-grey-400">Your website</p>
+        {state.kind === "linked" && <span className="whitespace-pre rounded-full bg-green-700 px-2.5 py-[5px] text-label-xs text-green-200">{"✓  Linked"}</span>}
+        {state.kind === "starter" && <span className="whitespace-pre rounded-full bg-grey-000 px-2.5 py-[5px] text-label-xs text-grey-975">{"✦  Starter template"}</span>}
+      </div>
+      <div className={cn("flex min-h-0 flex-1 flex-col gap-3 rounded-tile border border-grey-800 bg-grey-950 px-4 pt-3 pb-4", fade, dim && "opacity-70")}>
+        <div className="flex items-center gap-1.5">
+          {[0, 1, 2].map((i) => (
+            <span key={i} aria-hidden className="size-2 rounded-full bg-grey-700" />
+          ))}
+          <span aria-hidden className="w-1.5" />
+          <span className="truncate rounded-control bg-grey-900 px-3 py-1.5 text-label-xs text-grey-000">{host}</span>
+        </div>
+        <div className="flex min-h-0 flex-1 gap-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex flex-1 flex-col justify-end overflow-hidden rounded-field border border-grey-700 bg-gradient-to-b from-grey-700 to-grey-950 px-3 pb-2.5">
+              {state.kind === "starter" && i === 0 && <span className="whitespace-pre text-label-xs text-grey-000">{"+  Case study 1"}</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/*
+  Bento Workspace (1513:21981) | avatar, the workspace name (H2), then the folders it will hold
+  Before the user gets to it: avatar 30%, name 20%, folders 35% | while naming: avatar and name full |
+  once named: folders full | counts are real (website is 1 when they have or start one)
+*/
+export function BentoWorkspace({
+  initial,
+  name,
+  stage,
+  counts,
+  className,
+}: {
+  initial: string;
+  name: string;
+  stage: "waiting" | "naming" | "named";
+  counts: { caseStudies: number; drafts: number; website: number; assets: number };
+  className?: string;
+}) {
+  const folders: [string, number][] = [
+    ["Case studies", counts.caseStudies],
+    ["Drafts", counts.drafts],
+    ["Website", counts.website],
+    ["Assets", counts.assets],
+  ];
+  return (
+    <Card label="Your workspace" className={cn("flex flex-col gap-[22px] px-[22px] pt-[60px] pb-6", className)}>
+      <BentoAvatar initial={initial} className={cn(fade, stage === "waiting" && "opacity-30")} />
+      <p className={cn("whitespace-pre-line text-h2 break-words text-grey-000", fade, stage === "waiting" && "opacity-20")}>{name}</p>
+      <div className="min-h-0 flex-1" />
+      <ul className={cn("flex flex-col gap-1.5", fade, stage !== "named" && "opacity-35")}>
+        {folders.map(([label, n]) => (
+          <li key={label} className="flex items-center gap-2.5 rounded-field border border-grey-800 bg-grey-950 px-3 py-2.5">
+            <span aria-hidden className="h-2.5 w-3 shrink-0 rounded-[3px] bg-grey-700" />
+            <span className="flex-1 text-label-m text-grey-200">{label}</span>
+            <span className="text-label-xxs font-medium text-grey-500">{n}</span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+/*
+  Bento Study (1505:21926) | "I'm" + avatar, what they study (H2), the templates Casespace will suggest
+  waiting: intro 35%, placeholder 18%, templates 35% | asking: "What do you study" while empty, their words live as they type |
+  answered: full | skipped: "A designer, still exploring" and a note instead of templates
+*/
+export function BentoStudy({
+  initial,
+  stage,
+  text,
+  templates,
+  className,
+}: {
+  initial: string;
+  stage: "waiting" | "asking" | "answered" | "skipped";
+  text: string;
+  templates: string[];
+  className?: string;
+}) {
+  const statement =
+    stage === "waiting" ? "Your study\nshows up\nhere" : stage === "skipped" ? "A designer,\nstill exploring" : text || "What do\nyou\nstudy";
+  const placeholder = stage === "waiting" || (stage === "asking" && !text);
+  return (
+    <Card label="What you study" className={cn("flex flex-col gap-6 px-10 pt-[72px] pb-9", className)}>
+      <div className={cn("flex items-center gap-4", fade, stage === "waiting" && "opacity-35")}>
+        <span className="text-h2 text-grey-000">I’m</span>
+        <BentoAvatar initial={initial} />
+      </div>
+      <p
+        className={cn(
+          "max-w-[260px] whitespace-pre-line break-words text-h2",
+          fade,
+          stage === "waiting" ? "text-grey-000 opacity-[0.18]" : placeholder ? "text-grey-400" : "text-grey-000",
+        )}
+      >
+        {statement}
+      </p>
+      <div className="min-h-0 flex-1" />
+      {stage === "skipped" ? (
+        <p className="text-label-m text-grey-400">Add your study later to get tailored templates</p>
+      ) : (
+        <div className={cn("flex flex-col gap-3", fade, stage === "waiting" && "opacity-35")}>
+          <p className="text-label-m text-grey-400">Templates we’ll suggest</p>
+          <div className="flex flex-wrap gap-2">
+            {templates.map((t) => (
+              <span key={t} className="rounded-control bg-grey-700 px-2.5 py-1.5 text-label-l text-grey-300">
+                {t}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/*
+  Bento Work Fields (1493:21858) | title, the fields as tiles, a note
+  Field Tile (1486:21816): 168 x 56, radius 14, grey-900, 1.5px grey-950 border, 6px dot, Label M grey-000
+  Ghost tile (skipped): dashed grey-700 border, label at 35% | skipped: title 35%
+*/
+export function BentoWorkFields({
+  fields,
+  stage,
+  note,
+  ghosts,
+  className,
+}: {
+  fields: string[];
+  stage: "picking" | "answered" | "skipped";
+  note: string;
+  ghosts: string[];
+  className?: string;
+}) {
+  const tiles = stage === "skipped" ? ghosts : fields;
+  return (
+    <Card label="Your work fields" className={cn("flex flex-col gap-7 px-8 pt-14 pb-8", className)}>
+      <p className={cn("text-h2 text-grey-000", fade, stage === "skipped" && "opacity-35")}>
+        Your work
+        <br />
+        fields
+      </p>
+      <ul className="flex flex-wrap gap-2.5 overflow-hidden">
+        {tiles.map((f) => (
+          <li
+            key={f}
+            className={cn(
+              "flex h-14 w-[168px] max-w-full items-center gap-2.5 rounded-tile pr-5 pl-[18px] animate-dissolve motion-reduce:animate-none",
+              stage === "skipped" ? "border border-dashed border-grey-700" : "border-[1.5px] border-grey-950 bg-grey-900",
+            )}
+          >
+            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", stage === "skipped" ? "bg-grey-600" : "bg-grey-000")} />
+            <span className={cn("truncate text-label-m text-grey-000", stage === "skipped" && "opacity-35")}>{f}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="min-h-0 flex-1" />
+      <p className="text-body-l text-grey-400">{note}</p>
+    </Card>
+  );
+}
+
+/*
+  Bento Doodle Strip (1516:22072) | the Login dot pattern at 35%, a line of copy (H2) and seven tool slots
+  Tool slot: 76 square, radius 20, grey-950
+  Before step 5: dashed grey-700 slots at 60%, logos at 25% (Figma stays full) | step 5: solid slots,
+  picked tools grey-600 border and full logo, the rest grey-700 and faded
+*/
+export function BentoDoodleStrip({ picking, tools, className }: { picking: boolean; tools: string[]; className?: string }) {
+  return (
+    <Card label="Your tools" className={cn("flex items-center gap-6 px-10", className)}>
+      <div aria-hidden className="pointer-events-none absolute top-[-402.5px] left-[-1px] h-[986px] w-[1684px] opacity-35">
+        <DotBackground className="size-full" />
+      </div>
+      <p className="relative min-w-0 flex-1 text-h2 text-grey-000">
+        {picking ? (
+          <>
+            Your AI agents will plug
+            <br />
+            into the tools you use
+          </>
+        ) : (
+          <>
+            Great case studies make
+            <br />
+            your portfolio stand out
+          </>
+        )}
+      </p>
+      <ul className={cn("relative flex shrink-0 gap-3.5", fade, !picking && "opacity-60")}>
+        {TOOLS.map((t) => {
+          const on = picking ? tools.includes(t.id) : t.id === "figma";
+          return (
+            <li
+              key={t.id}
+              aria-label={t.label}
+              className={cn(
+                "flex size-[76px] items-center justify-center rounded-[20px] border bg-grey-950 transition-colors duration-state ease-out",
+                !picking ? "border-dashed border-grey-700" : on ? "border-grey-600" : "border-grey-700",
+              )}
+            >
+              <ToolLogo id={t.id} size={32} className={cn("text-white", fade, !on && (picking ? "opacity-40" : "opacity-25"))} />
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+/*
+  Portfolio Grid Bento (281:2849) | 4 columns (243 : 426 : 163 : 442) and 3 rows (267 : 510 : 185), 8px gaps, 4px padding
+  Brand top left over two columns, Website top right over two, Workspace | Study (two columns) | Work fields, tools strip across
+*/
+export function OnboardingBento({ brand, website, workspace, study, fields, strip, className }: Record<"brand" | "website" | "workspace" | "study" | "fields" | "strip", ReactNode> & { className?: string }) {
+  return (
+    <div
+      className={cn("grid h-full min-w-0 gap-2 p-1", className)}
+      style={{ gridTemplateColumns: "minmax(0,243fr) minmax(0,426fr) minmax(0,163fr) minmax(0,442fr)", gridTemplateRows: "minmax(0,267fr) minmax(0,510fr) minmax(0,185fr)" }}
+    >
+      <div className="col-span-2 row-start-1 grid">{brand}</div>
+      <div className="col-span-2 col-start-3 row-start-1 grid">{website}</div>
+      <div className="col-start-1 row-start-2 grid">{workspace}</div>
+      <div className="col-span-2 col-start-2 row-start-2 grid">{study}</div>
+      <div className="col-start-4 row-start-2 grid">{fields}</div>
+      <div className="col-span-4 row-start-3 grid">{strip}</div>
+    </div>
+  );
+}

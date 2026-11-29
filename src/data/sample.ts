@@ -329,3 +329,13 @@ export const PREVIEW = {
   title: "Getting students to their stop on time",
   body: "A semester-long redesign of the campus transit app, from interviews to a list view that cut missed stops by 80%",
 };
+
+/* Onboarding showcase (Figma Onboarding step 4b 279:2469) | /components only */
+export const ONBOARDING_SAMPLE = {
+  first: "Sam",
+  fields: ["User research", "UI", "UX", "Motion design"],
+  study: "MFA Graphic Design Student",
+  site: "samdesigns.co",
+  workspace: "Sam’s Design Hub",
+  tools: ["figma", "canva", "sketch", "gdocs", "framer"],
+};

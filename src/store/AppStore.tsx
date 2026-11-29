@@ -8,6 +8,7 @@ import type {
   Conversation,
   Decision,
   FileSource,
+  OnboardingAnswers,
   Ownership,
   Project,
   ProjectFile,
@@ -38,6 +39,8 @@ export type AppState = {
   version: number;
   /** the profile onboarding fills in (name, plan) | null until onboarding is done, which is how Login picks Onboarding or Home */
   user: User | null;
+  /** what the user answered in onboarding, kept as they go so a reload or Back picks up where they were */
+  onboarding: OnboardingAnswers;
   projects: Project[];
   files: ProjectFile[];
   decisions: Decision[];
@@ -54,6 +57,7 @@ export function initialState(): AppState {
   return {
     version: STORE_VERSION,
     user: null,
+    onboarding: {},
     projects: [],
     files: [],
     decisions: [],
@@ -73,6 +77,7 @@ const now = () => new Date().toISOString();
 export type Action =
   | { type: "user/set"; user: User }
   | { type: "user/clear" }
+  | { type: "onboarding/answer"; answers: Partial<OnboardingAnswers> }
   | { type: "project/create"; project: Project }
   | { type: "project/update"; id: string; patch: Partial<Project> }
   | { type: "project/delete"; id: string }
@@ -114,6 +119,8 @@ export function reducer(s: AppState, a: Action): AppState {
       return { ...s, user: a.user };
     case "user/clear":
       return { ...s, user: null };
+    case "onboarding/answer":
+      return { ...s, onboarding: { ...s.onboarding, ...a.answers } };
 
     case "project/create":
       return { ...s, projects: [a.project, ...s.projects] };

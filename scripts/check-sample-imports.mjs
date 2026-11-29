@@ -7,7 +7,7 @@ import { join, relative } from "node:path";
 
 const ROOT = new URL("../src/", import.meta.url).pathname;
 // the showcase pages may use the sample data
-const ALLOWED = new Set(["pages/ComponentsPage.tsx", "pages/LayoutSections.tsx", "pages/FeedbackSections.tsx", "data/sample.ts"]);
+const ALLOWED = new Set(["pages/ComponentsPage.tsx", "pages/LayoutSections.tsx", "pages/FeedbackSections.tsx", "pages/OnboardingSections.tsx", "data/sample.ts"]);
 const IMPORT = /from\s+["'][^"']*data\/sample["']|import\(\s*["'][^"']*data\/sample["']\s*\)/;
 
 const walk = (dir) =>

@@ -6,7 +6,8 @@ import { cn } from "../../lib/cn";
   Option Chip (259:1632) and Option Chip 2 (281:3058) | px 10, py 6, radius 8, Label L, 4px gap
   Option Chip:   Default grey-700 fill, grey-300 label | Hover grey-000 label | Selected primary-tint-16 fill, primary-tint-40 border, grey-000 label
   Option Chip 2: same, with a 16px tool logo before the label | Selected grey-000 fill, grey-950 label (as drawn in Figma)
-  Optional 12px remove x after the label
+  Optional 12px remove x after the label | tone "light": a chip the user typed (Onboarding Prompt Selected state 259:1853),
+  grey-000 fill with a grey-950 label, like Option Chip 2 selected
 */
 type OptionChipProps = {
   label: string;
@@ -16,11 +17,12 @@ type OptionChipProps = {
   icon?: ReactNode;
   onRemove?: () => void;
   forceHover?: boolean;
+  tone?: "light";
   className?: string;
 };
 
-export function OptionChip({ label, selected, onToggle, icon, onRemove, forceHover, className }: OptionChipProps) {
-  const isTool = !!icon;
+export function OptionChip({ label, selected, onToggle, icon, onRemove, forceHover, tone, className }: OptionChipProps) {
+  const isTool = !!icon || tone === "light";
   return (
     <span
       className={cn(

@@ -9,8 +9,8 @@ import { cn } from "../../lib/cn";
     0.8px grey-200 border, px 13, py 10, radius 10, 7px gap, 20px icon, Label M grey-200
     Hover: primary-400 fill and border, white label (asked for, Figma has no hover frame)
   Button 2 (237:2695) | ProviderButton
-    grey-950 fill, 274 wide, px 13, py 10, radius 10, 7px gap, 26px logo, Label M grey-200, centered
-    Figma has no hover frame: hover fills grey-900
+    274 wide, px 13, py 10, radius 10, 7px gap, 26px logo, Label M grey-200, centered
+    Fill grey-900, hover grey-800 with a grey-000 label (asked for: Figma's grey-950 fill sat too close to the Login card)
 */
 
 type Base = ButtonHTMLAttributes<HTMLButtonElement> & { icon?: ReactNode };
@@ -36,7 +36,7 @@ export function ProviderButton({ icon, className, children, type = "button", ...
     <button
       type={type}
       className={cn(
-        "flex w-[274px] max-w-full items-center justify-center gap-[7px] overflow-hidden whitespace-nowrap rounded-field bg-grey-950 px-[13px] py-2.5 text-label-m text-grey-200 cursor-pointer transition-colors duration-hover ease-out hover:bg-grey-900 hover:text-grey-000",
+        "flex w-[274px] max-w-full items-center justify-center gap-[7px] overflow-hidden whitespace-nowrap rounded-field bg-grey-900 px-[13px] py-2.5 text-label-m text-grey-200 cursor-pointer transition-colors duration-hover ease-out hover:bg-grey-800 hover:text-grey-000",
         className,
       )}
       {...rest}

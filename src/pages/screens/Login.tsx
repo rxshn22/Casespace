@@ -7,8 +7,10 @@ import { useStore, type Session } from "../../store/AppStore";
 
 /*
   Login (225:2014) | /#/login | full-bleed on the Dot Background (Guidelines 3e)
-  372 wide column: logo at the top, the Login System card (237:2907) in the middle, "For creators" at the bottom
-  Card: grey-975, dashed grey-900 border, radius 16, pt 56, px 25, pb 40 | 322 wide content
+  372 wide column: logo at the top, the Login System card (237:2907) in the middle
+  Card: grey-950 (asked for, Figma has grey-975, the same as the page) so it stands off the background,
+  dashed grey-900 border, radius 16, pt 56, px 25, pb 40 | 322 wide content
+  Heading H1 (asked for, one step up from Figma's H2) | "For creators" from the frame is removed (asked for)
   Both providers start a session on this device and go to Onboarding step 1 (Home if onboarding is done)
   There is no real Google or Microsoft sign in yet: a static GitHub Pages site has no server for it,
   so only the session and the provider picked are saved, nothing about the person
@@ -24,17 +26,17 @@ export default function Login() {
 
   return (
     <DotBackground className="h-screen w-full">
-      <div className="flex h-screen w-full flex-col items-center overflow-y-auto px-4 pt-9 pb-[104px]">
+      <div className="flex h-screen w-full flex-col items-center overflow-y-auto px-4 pt-9 pb-[122px]">
         <SystemLogo size="lg" />
 
-        {/* Figma: logo at 36, card at 212, "For creators" at 872 in the 994 frame */}
+        {/* Figma: logo at 36, card at 212 in the 994 frame | the bottom padding keeps the card there now "For creators" is gone */}
         <main className="flex w-full flex-1 items-center justify-center py-8">
           <section
             aria-labelledby="login-title"
-            className="flex w-[372px] max-w-full flex-col items-center rounded-panel border border-dashed border-grey-900 bg-grey-975 px-[25px] pt-14 pb-10"
+            className="flex w-[372px] max-w-full flex-col items-center rounded-panel border border-dashed border-grey-900 bg-grey-950 px-[25px] pt-14 pb-10"
           >
             <div className="flex w-[322px] max-w-full flex-col items-center text-center">
-              <h1 id="login-title" className="text-h2 text-grey-200">
+              <h1 id="login-title" className="text-h1 text-grey-200">
                 Create portfolio
                 <br />
                 case studies,
@@ -62,7 +64,6 @@ export default function Login() {
           </section>
         </main>
 
-        <p className="shrink-0 text-h5 text-grey-200">For creators</p>
       </div>
     </DotBackground>
   );

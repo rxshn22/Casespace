@@ -246,13 +246,13 @@
   --default-transition-timing-function: var(--motion-easing);
   --animate-dissolve: dissolve var(--motion-state) var(--motion-easing);
   --animate-loader-bounce: loader-bounce 900ms ease-in-out infinite;
-  /* Welcome (182:805) loops, timings from Figma motion data | 24s */
+  /* Welcome (182:805) loops | bento 24s from Figma | glow 12s: Figma's 12s of motion with the 12s hold removed, so it never stops */
   --animate-bento-scroll: bento-scroll 24s linear infinite;
-  --animate-glow-drift-left: glow-drift-left 24s infinite;
-  --animate-glow-drift-right: glow-drift-right 24s infinite;
-  --animate-glow-sway: glow-sway 24s infinite;
-  --animate-glow-pulse-blue: glow-pulse-blue 24s infinite;
-  --animate-glow-pulse-pink: glow-pulse-pink 24s infinite;
+  --animate-glow-drift-left: glow-drift-left 12s infinite;
+  --animate-glow-drift-right: glow-drift-right 12s infinite;
+  --animate-glow-sway: glow-sway 12s infinite;
+  --animate-glow-pulse-blue: glow-pulse-blue 12s infinite;
+  --animate-glow-pulse-pink: glow-pulse-pink 12s infinite;
 
   @keyframes dissolve {
     from { opacity: 0; }
@@ -265,34 +265,35 @@
     to { transform: translateY(calc(-50% - 4px)); }
   }
 
-  /* Prompt Glow lights (198:2077 blue, 198:2078 pink) | x, rotate and opacity run on separate layers like in Figma */
+  /* Prompt Glow lights (198:2077 blue, 198:2078 pink) | x, rotate and opacity run on separate layers like in Figma
+     Each loop ends where it starts, with no hold, so the lights keep moving */
   @keyframes glow-drift-left {
     0% { transform: translateX(0); animation-timing-function: ease-in-out; }
-    25% { transform: translateX(-200px); animation-timing-function: ease-in-out; }
-    50%, 100% { transform: translateX(0); }
+    50% { transform: translateX(-200px); animation-timing-function: ease-in-out; }
+    100% { transform: translateX(0); }
   }
   @keyframes glow-drift-right {
     0% { transform: translateX(0); animation-timing-function: ease-in-out; }
-    25% { transform: translateX(200px); animation-timing-function: ease-in-out; }
-    50%, 100% { transform: translateX(0); }
+    50% { transform: translateX(200px); animation-timing-function: ease-in-out; }
+    100% { transform: translateX(0); }
   }
   @keyframes glow-sway {
-    0% { transform: rotate(0deg); animation-timing-function: cubic-bezier(0.333, 0.524, 0.667, 1); }
-    12.5% { transform: rotate(-4deg); animation-timing-function: ease-in-out; }
-    37.5% { transform: rotate(4deg); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.476); }
-    50%, 100% { transform: rotate(0deg); }
+    0% { transform: rotate(0deg); animation-timing-function: ease-in-out; }
+    25% { transform: rotate(-4deg); animation-timing-function: ease-in-out; }
+    75% { transform: rotate(4deg); animation-timing-function: ease-in-out; }
+    100% { transform: rotate(0deg); }
   }
   @keyframes glow-pulse-blue {
     0% { opacity: 0.65; animation-timing-function: ease-in-out; }
-    16.67% { opacity: 0.45; animation-timing-function: ease-in-out; }
-    33.33% { opacity: 0.55; animation-timing-function: ease-in-out; }
-    50%, 100% { opacity: 0.65; }
+    33.33% { opacity: 0.45; animation-timing-function: ease-in-out; }
+    66.67% { opacity: 0.55; animation-timing-function: ease-in-out; }
+    100% { opacity: 0.65; }
   }
   @keyframes glow-pulse-pink {
     0% { opacity: 0.9; animation-timing-function: ease-in-out; }
-    16.67% { opacity: 0.55; animation-timing-function: ease-in-out; }
-    33.33% { opacity: 0.75; animation-timing-function: ease-in-out; }
-    50%, 100% { opacity: 0.9; }
+    33.33% { opacity: 0.55; animation-timing-function: ease-in-out; }
+    66.67% { opacity: 0.75; animation-timing-function: ease-in-out; }
+    100% { opacity: 0.9; }
   }
 
   /* Loader (149:439): each dot travels up and back inside its 8 x 20 frame */

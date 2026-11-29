@@ -24,11 +24,12 @@ import { MAIN_NAV_PATHS, activeMainNav, projectPath } from "./paths";
   Each fills the screen (h-screen) and fades the new screen in (animate-dissolve, Guidelines 7)
 */
 
-/** fades a screen in when the route changes */
+/** fades a screen in when the route changes | onboarding steps stay one screen, so the bento never flashes between steps */
 function ScreenFade() {
   const { pathname } = useLocation();
+  const key = pathname.startsWith("/onboarding") ? "/onboarding" : pathname;
   return (
-    <div key={pathname} className="animate-dissolve motion-reduce:animate-none">
+    <div key={key} className="animate-dissolve motion-reduce:animate-none">
       <Outlet />
     </div>
   );

@@ -1,0 +1,48 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cn } from "../../lib/cn";
+
+/*
+  Sign-in buttons from the Figma Components section (Guidelines 4: "Button, Button 2 (auth buttons)")
+  They sit outside the app's button hierarchy because they only live on Welcome and Login, before the app
+
+  Button (215:3397) | OutlineButton
+    0.8px grey-200 border, px 13, py 10, radius 10, 7px gap, 20px icon, Label M grey-200
+    Figma has no hover frame: hover fills grey-900 and lifts the label to grey-000
+  Button 2 (237:2695) | ProviderButton
+    grey-950 fill, 274 wide, px 13, py 10, radius 10, 7px gap, 26px logo, Label M grey-200, centered
+    Figma has no hover frame: hover fills grey-900
+*/
+
+type Base = ButtonHTMLAttributes<HTMLButtonElement> & { icon?: ReactNode };
+
+export function OutlineButton({ icon, className, children, type = "button", ...rest }: Base) {
+  return (
+    <button
+      type={type}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-[7px] overflow-hidden whitespace-nowrap rounded-field border-[0.8px] border-grey-200 px-[13px] py-2.5 text-label-m text-grey-200 cursor-pointer transition-colors duration-hover ease-out hover:bg-grey-900 hover:text-grey-000 [&_svg]:size-5 [&_svg]:shrink-0",
+        className,
+      )}
+      {...rest}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+export function ProviderButton({ icon, className, children, type = "button", ...rest }: Base) {
+  return (
+    <button
+      type={type}
+      className={cn(
+        "flex w-[274px] max-w-full items-center justify-center gap-[7px] overflow-hidden whitespace-nowrap rounded-field bg-grey-950 px-[13px] py-2.5 text-label-m text-grey-200 cursor-pointer transition-colors duration-hover ease-out hover:bg-grey-900 hover:text-grey-000",
+        className,
+      )}
+      {...rest}
+    >
+      {icon && <span className="flex size-[26px] shrink-0 items-center justify-center">{icon}</span>}
+      {children}
+    </button>
+  );
+}

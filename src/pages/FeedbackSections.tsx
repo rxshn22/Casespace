@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Trash2 } from "lucide-react";
+import { SquareArrowOutUpRight, Trash2 } from "lucide-react";
 import {
   AddTeammate,
   CaptionCard,
@@ -35,7 +35,10 @@ import {
   type Ownership,
 } from "../components/content";
 import { Button, Modal, ModalPanel, TextField } from "../components/ui";
-import { FigmaLogo, GoogleDriveLogo } from "../components/icons/BrandIcons";
+import { FigmaLogo, GoogleDriveLogo, GoogleLogo, OutlookLogo } from "../components/icons/BrandIcons";
+import { OutlineButton, ProviderButton } from "../components/ui/AuthButtons";
+import { PromptGlow, PromptInput } from "../components/content/Prompt";
+import { DotBackground } from "../components/brand/DotBackground";
 import { Section, Spec } from "./LayoutSections";
 
 /* ---------- helpers ---------- */
@@ -161,6 +164,7 @@ export const FEEDBACK_SECTIONS = [
   { id: "story", title: "Story building" },
   { id: "publish", title: "Publish" },
   { id: "team", title: "Team and modals" },
+  { id: "welcome", title: "Welcome and login" },
 ] as const;
 
 export function FeedbackSections() {
@@ -203,6 +207,7 @@ export function FeedbackSections() {
     const count = (o: Ownership) => values.filter((v) => v === o).length;
     return { mine: count("Mine"), shared: count("Shared"), theirs: count("Teammate’s"), total: values.length };
   }, [owners]);
+  const [promptSent, setPromptSent] = useState<string | null>(null);
   const parts = (n: number) => `${n} ${n === 1 ? "part" : "parts"}`;
 
   return (
@@ -548,6 +553,34 @@ export function FeedbackSections() {
               <TextField label="Email (optional)" icon={false} placeholder="We’ll send them a link to the case study" containerClassName="w-full" />
             </div>
           </ModalPanel>
+        </Spec>
+      </Section>
+
+      {/* ---------- Welcome and login ---------- */}
+      <Section id="welcome" title="Welcome and login">
+        <Spec name="Button | Sign in" node="215:3397" note="0.8px grey-200 border, 20px icon | hover fills grey-900 (no Figma hover frame)">
+          <OutlineButton icon={<SquareArrowOutUpRight strokeWidth={1.5} />} className="self-start">
+            Sign in / Sign up
+          </OutlineButton>
+        </Spec>
+
+        <Spec name="Button 2 | Sign in providers" node="237:2695" note="grey-950 fill, 274 wide, 26px logo | hover fills grey-900">
+          <div className="flex flex-col gap-3">
+            <ProviderButton icon={<GoogleLogo size={20} />}>Continue with Google</ProviderButton>
+            <ProviderButton icon={<OutlookLogo size={22} />}>Continue with Outlook</ProviderButton>
+          </div>
+        </Spec>
+
+        <Spec name="Prompt Input with Prompt Glow" node="182:776 | 198:2166" note="Enter sends, Shift+Enter adds a line | pink and blue lights drift on a 24s loop">
+          <div className="relative h-[201px] w-[364px] max-w-full overflow-hidden rounded-control bg-grey-975">
+            <PromptGlow className="absolute inset-x-0 bottom-0 h-[148px]" />
+            <PromptInput className="absolute inset-x-3.5 bottom-4" onSubmit={(t) => setPromptSent(t || "(empty)")} />
+          </div>
+          {promptSent && <span className="text-body-s text-grey-300">Sent | {promptSent}</span>}
+        </Spec>
+
+        <Spec name="Dot Background" node="244:1049" note="10px grey dot grid | rings of primary-400 dots blink on a 12s loop">
+          <DotBackground className="h-[260px] w-full rounded-field" />
         </Spec>
       </Section>
 

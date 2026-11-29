@@ -206,8 +206,8 @@ Outline Sidebar (735:7913): logo, "← Student commute app", OUTLINE overline, o
 Used by AI conversation, Recover decisions, Contribution, Decision log, Connections, Visuals ready: sidebar | main (flex) | right rail 300 to 380 wide on grey-950 with its own sticky footer action.
 
 ### 3e. Full-bleed screens (no sidebar)
-Welcome: left column 260 (logo, headline, Sign in / Sign up, prompt box with glow) + right bento grid of portfolio examples.
-Login: centered card on dotted background, Google and Outlook buttons.
+Welcome (182:805, built): left column 372 (logo, headline "Your case studies deserve a better story!", two paragraphs, Sign in / Sign up, prompt box with the pink to blue glow) + right bento grid of portfolio examples scrolling on a 24s loop. Sign in / Sign up goes to Login. The prompt and its + also go to Login, and the typed text is kept for after sign in (`src/services/pendingPrompt.ts`, sessionStorage).
+Login (225:2014, built): centered card on the Dot Background, Continue with Google and Continue with Outlook, both go to Onboarding step 1. No real sign in yet (a static site has no server for Google or Microsoft sign in), so nothing about the user is saved there.
 Onboarding: left column 260 (progress bars, title, question, Onboarding Prompt box with glow) + right bento that fills in as the user answers.
 Preview: top bar only ("Preview: short version", Back to editing, Publish), centered 540 article.
 
@@ -229,6 +229,10 @@ Built so far are shown on `/#/components`:
 - `src/components/content/Publish.tsx`: ConnectionCard, CaptionCard, DeviceMockup, PageRow, ReadinessRow, DestinationOption, SiteTemplateCard, PreviewCard
 - `src/components/content/Team.tsx`: AddTeammate, ContributionRow, ShareMeter, RoleLine, TeammateModal | `src/components/ui/Modal.tsx`: Modal, ModalPanel
 - `src/components/ai/AiSettingsDialog.tsx`: AI settings (token and model), opened from the avatar menu in the Main Sidebar
+- `src/components/ui/AuthButtons.tsx`: OutlineButton (Figma "Button" 215:3397, Sign in / Sign up), ProviderButton (Figma "Button 2" 237:2695, Continue with Google or Outlook). Only for Welcome and Login, outside the button hierarchy
+- `src/components/content/Prompt.tsx`: PromptInput (182:776, Enter sends, Shift+Enter adds a line), PromptGlow (198:2166, pink and blue lights on a 24s loop)
+- `src/components/brand/`: PortfolioBento (Portfolio Grid 225:1270, scrolling bento), DotBackground (244:1049, dot grid with blinking primary rings)
+- `src/components/icons/BrandIcons.tsx` also has GoogleLogo and OutlookLogo
 - Showcase sections pass sample content as props. Components never default to sample content: the Main Sidebar shows "Guest | Signed out" until the app passes the signed-in user
 - Shells fill their parent's height: wrap a route in `h-screen`
 
@@ -245,6 +249,8 @@ Where the Figma Components section differs from the notes below, the Figma build
 - Modal: radius 14, grey-700 border, shadow-modal, subtitle Label M grey-000 at 60% (Teammate Modal 709:7386)
 - Preview Card is a light card (grey-000 fill, yellow-400 avatar and CTA) because it shows the published site, not the app
 - "AI suggestion" tags are grey-700 fill with secondary-300 text (`AiTag`)
+- Welcome and Login assets (dot PNG, glow SVGs, Outlook icon) are rebuilt in CSS and inline SVG because Figma asset downloads are blocked. The bento loop moves exactly one grid per cycle so it never jumps (Figma moves 866.9 of 986)
+- Decorative loops (bento scroll, glow, dot rings, loader) stop when the user prefers reduced motion
 - Hover looks with no Figma frame: Decision Row grey-900, Add Teammate full grey-000 label, card borders step up to grey-700 or grey-600
 
 Brand and icons

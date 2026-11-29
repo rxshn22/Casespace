@@ -33,7 +33,7 @@ export function SystemLogo({ className, collapsed, size = "md" }: SystemLogoProp
   return (
     <span role="img" aria-label="casespace" className={cn("flex w-fit shrink-0 items-start", lg ? "h-[25px] gap-[9px]" : "h-[22px] gap-2", className)}>
       <LogoMark size={lg ? 25 : 22} />
-      {!collapsed && <WordLogo className={lg ? "mt-px" : undefined} />}
+      {!collapsed && <WordLogo className="mt-px" />}
     </span>
   );
 }

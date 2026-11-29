@@ -231,7 +231,7 @@ Built so far are shown on `/#/components`:
 - `src/components/content/Team.tsx`: AddTeammate, ContributionRow, ShareMeter, RoleLine, TeammateModal | `src/components/ui/Modal.tsx`: Modal, ModalPanel
 - `src/components/ai/AiSettingsDialog.tsx`: AI settings (token and model), opened from the avatar menu in the Main Sidebar
 - `src/components/ui/AuthButtons.tsx`: OutlineButton (Figma "Button" 215:3397, Sign in / Sign up), ProviderButton (Figma "Button 2" 237:2695, Continue with Google or Outlook). Only for Welcome and Login, outside the button hierarchy
-- `src/components/content/Prompt.tsx`: PromptInput (182:776 with its Default, Hover, Text Enter and File enter states | + or drop attaches files as File Chips, up to 10 files of 25 MB | Send turns primary-400 once there is text or a file and does nothing while empty | Enter sends, Shift+Enter adds a line), PromptGlow (198:2166, pink and blue lights on a 24s loop)
+- `src/components/content/Prompt.tsx`: PromptInput (182:776 with its Default, Hover, Text Enter and File enter states | + or drop attaches files as File Chips, up to 10 files of 25 MB | Send turns primary-400 once there is text or a file and does nothing while empty | Enter sends, Shift+Enter adds a line), PromptGlow (198:2166, pink and blue lights on a continuous 12s loop)
 - `src/components/brand/Logo.tsx`: LogoMark (the exact Figma path of 182:755, grey-200), WordLogo, SystemLogo (`size="lg"` is the 25px version on Login)
 - `src/components/brand/`: PortfolioBento (Portfolio Grid 225:1270, scrolling bento), DotBackground (244:1049, dot grid with blinking primary rings)
 - `src/components/icons/BrandIcons.tsx` also has GoogleLogo and OutlookLogo
@@ -253,6 +253,7 @@ Where the Figma Components section differs from the notes below, the Figma build
 - "AI suggestion" tags are grey-700 fill with secondary-300 text (`AiTag`)
 - Welcome and Login assets (dot PNG, glow SVGs, Outlook icon) are rebuilt in CSS and inline SVG because Figma asset downloads are blocked. The bento loop moves exactly one grid per cycle so it never jumps (Figma moves 866.9 of 986)
 - Bento tiles (225:643) match the side panel: grey-975 fill, Grey/300 dashed stroke 6/6 centred on the edge, radius 10. The stroke is an SVG rect because CSS dashed borders can't set dash length, drawn 1px at 20% to stand in for Figma's 0.2px. Empty example tiles stay grey-975, an image only renders when there's a src
+- The prompt glow loops continuously on 12s: Figma's motion runs 12s then holds for 12s, the hold is removed so the lights never stop
 - Decorative loops (bento scroll, glow, dot rings, loader) stop when the user prefers reduced motion
 - Welcome second paragraph is Body XL 16 (the frame has Body S 13), Sign in / Sign up hovers to a primary-400 fill with a white label, and the prompt's Send turns primary-400 once filled (Figma keeps it grey)
 - Hover looks with no Figma frame: Decision Row grey-900, Add Teammate full grey-000 label, card borders step up to grey-700 or grey-600

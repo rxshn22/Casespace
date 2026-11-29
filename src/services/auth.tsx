@@ -4,8 +4,10 @@ import type { Provider } from "./firebase";
 
 /*
   Who is signed in (Guidelines.md section 6)
-  Real Google and Outlook sign in through Firebase Auth (services/firebase.ts, loaded on demand)
+  Google signs in for real through Firebase Auth (services/firebase.ts, loaded on demand)
   Firebase keeps the account in this browser, so a reload stays signed in until Log out
+  Outlook is a guest pass for now (Microsoft sign in is parked): no account, nothing saved, so it goes
+  through Onboarding every time | it lasts for this tab (sessionStorage) and ends on Log out
   status: "loading" until Firebase reports the saved account | "signedOut" | "signedIn"
   Each account gets its own store (main.tsx keys the AppStore by uid), so two people on one browser
   never see each other's projects
@@ -37,9 +39,26 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 const load = () => import("./firebase");
 
+const GUEST_KEY = "casespace:guest";
+const GUEST: Account = { uid: "guest", provider: "outlook", name: null, email: null, photoUrl: null };
+const guestActive = () => {
+  try {
+    return sessionStorage.getItem(GUEST_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const setGuest = (on: boolean) => {
+  try {
+    if (on) sessionStorage.setItem(GUEST_KEY, "1");
+    else sessionStorage.removeItem(GUEST_KEY);
+  } catch {
+    // storage blocked: the guest pass lasts until the page reloads
+  }
+};
+
 /* Firebase error codes to a line the user can act on | null means say nothing (they closed the window themselves) */
 function messageFor(code: string | undefined, provider: Provider): string | null {
-  const other = provider === "google" ? "Outlook" : "Google";
   switch (code) {
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
@@ -47,8 +66,6 @@ function messageFor(code: string | undefined, provider: Provider): string | null
       return null;
     case "auth/popup-blocked":
       return "Your browser blocked the sign in window | allow pop ups for this site and try again";
-    case "auth/account-exists-with-different-credential":
-      return `This email already signs in with ${other} | use Continue with ${other}`;
     case "auth/network-request-failed":
       return "Couldn't reach the sign in service | check your connection and try again";
     case "auth/unauthorized-domain":
@@ -63,11 +80,12 @@ function messageFor(code: string | undefined, provider: Provider): string | null
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [guest, setGuestState] = useState(guestActive);
   const [status, setStatus] = useState<AuthStatus>(authConfigured ? "loading" : "signedOut");
   const [account, setAccount] = useState<Account | null>(null);
 
   useEffect(() => {
-    if (!authConfigured) return;
+    if (!authConfigured || guest) return;
     let stop: (() => void) | undefined;
     let cancelled = false;
     load()
@@ -98,9 +116,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       stop?.();
     };
-  }, []);
+  }, [guest]);
 
   const signIn = useCallback(async (provider: Provider): Promise<SignInResult> => {
+    if (provider === "outlook") {
+      setGuest(true);
+      setGuestState(true);
+      return { ok: true };
+    }
     if (!authConfigured) return { ok: false, message: "Sign in isn't set up yet | add the Firebase settings to this build" };
     try {
       const { popupSignIn } = await load();
@@ -113,12 +136,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    if (guest) {
+      setGuest(false);
+      setGuestState(false);
+      return;
+    }
     if (!authConfigured) return;
     const { endSession } = await load();
     await endSession();
   }, []);
 
-  const value = useMemo(() => ({ status, account, configured: authConfigured, signIn, signOut }), [status, account, signIn, signOut]);
+  const value = useMemo(
+    () => (guest ? { status: "signedIn" as const, account: GUEST, configured: authConfigured, signIn, signOut } : { status, account, configured: authConfigured, signIn, signOut }),
+    [guest, status, account, signIn, signOut],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

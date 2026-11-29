@@ -13,7 +13,8 @@ import { useStore } from "../../store/AppStore";
   Card: grey-950 (asked for, Figma has grey-975, the same as the page) so it stands off the background,
   dashed grey-900 border, radius 16, pt 56, px 25, pb 40 | 322 wide content
   Heading H1 (asked for, one step up from Figma's H2) | "For creators" from the frame is removed (asked for)
-  Continue with Google | Continue with Outlook sign in for real through Firebase Auth (services/auth.tsx), in a popup
+  Continue with Google signs in for real through Firebase Auth (services/auth.tsx), in a popup
+  Continue with Outlook is a guest pass for now (Microsoft sign in is parked): straight to Onboarding, nothing saved
   Once signed in, the account's own store loads: no profile yet goes to Onboarding step 1, a finished profile goes Home
   Someone already signed in who opens /login goes the same way | while a popup is open both buttons wait,
   and a failed sign in shows one line under the buttons with what to do (closing the popup shows nothing)

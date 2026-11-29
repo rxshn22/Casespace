@@ -558,7 +558,7 @@ export function FeedbackSections() {
 
       {/* ---------- Welcome and login ---------- */}
       <Section id="welcome" title="Welcome and login">
-        <Spec name="Button | Sign in" node="215:3397" note="0.8px grey-200 border, 20px icon | hover fills grey-900 (no Figma hover frame)">
+        <Spec name="Button | Sign in" node="215:3397" note="0.8px grey-200 border, 20px icon | hover: primary-400 fill, white label">
           <OutlineButton icon={<SquareArrowOutUpRight strokeWidth={1.5} />} className="self-start">
             Sign in / Sign up
           </OutlineButton>
@@ -571,10 +571,13 @@ export function FeedbackSections() {
           </div>
         </Spec>
 
-        <Spec name="Prompt Input with Prompt Glow" node="182:776 | 198:2166" note="Enter sends, Shift+Enter adds a line | pink and blue lights drift on a 24s loop">
+        <Spec name="Prompt Input with Prompt Glow" node="182:776 | 198:2166" note="Border on hover and once filled | Enter turns blue with text or a file | + or drop to attach files | Shift+Enter adds a line">
           <div className="relative h-[201px] w-[364px] max-w-full overflow-hidden rounded-control bg-grey-975">
             <PromptGlow className="absolute inset-x-0 bottom-0 h-[148px]" />
-            <PromptInput className="absolute inset-x-3.5 bottom-4" onSubmit={(t) => setPromptSent(t || "(empty)")} />
+            <PromptInput
+              className="absolute inset-x-3.5 bottom-4"
+              onSubmit={({ text, files }) => setPromptSent([text, ...files.map((f) => f.name)].filter(Boolean).join(" | "))}
+            />
           </div>
           {promptSent && <span className="text-body-s text-grey-300">Sent | {promptSent}</span>}
         </Spec>

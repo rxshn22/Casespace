@@ -106,12 +106,12 @@ export function ChatComposer({
 */
 export function FileChip({ name, onRemove, className }: { name: string; onRemove?: () => void; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2 rounded-field bg-grey-700 px-2 py-1 text-body-l text-grey-000", className)}>
-      <FileText size={16} className="shrink-0 text-grey-300" />
-      <span className="whitespace-nowrap">{name}</span>
+    <span className={cn("inline-flex max-w-full items-center gap-[7.5px] rounded-field bg-grey-700 px-[7.5px] py-[5px] text-body-l text-grey-000", className)}>
+      <FileText size={17.5} strokeWidth={1.5} className="shrink-0 text-grey-200" />
+      <span className="truncate whitespace-nowrap">{name}</span>
       {onRemove && (
         <button type="button" aria-label={`Remove ${name}`} onClick={onRemove} className="flex shrink-0 text-grey-400 cursor-pointer transition-colors duration-hover ease-out hover:text-grey-000">
-          <X size={14} />
+          <X size={15} />
         </button>
       )}
     </span>

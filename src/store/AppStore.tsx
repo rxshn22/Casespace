@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNo
 import { INTEGRATIONS, NEW_PROJECT_STAGES } from "../data/integrations";
 import type {
   CaseStudy,
+  ProjectVisuals,
   CaseStudyVersion,
   ChatTurn,
   Connection,
@@ -55,6 +56,8 @@ export type AppState = {
   conversations: Conversation[];
   /** the case study the writer made for each project, Short and Long */
   caseStudies: Record<string, CaseStudy>;
+  /** picked screens, mockup style and captions per project */
+  visuals: Record<string, ProjectVisuals>;
 };
 
 export function initialState(): AppState {
@@ -73,8 +76,11 @@ export function initialState(): AppState {
     reviews: [],
     conversations: [],
     caseStudies: {},
+    visuals: {},
   };
 }
+
+export const DEFAULT_VISUALS: ProjectVisuals = { picked: [], style: "Laptop and phone", generated: false, exportSize: "Web | 1600 px", captions: {} };
 
 export const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
 const now = () => new Date().toISOString();
@@ -109,6 +115,7 @@ export type Action =
   | { type: "conversation/add"; conversation: Conversation }
   | { type: "conversation/append"; id: string; turn: ChatTurn }
   | { type: "caseStudy/set"; projectId: string; length: "Short" | "Long"; version: CaseStudyVersion }
+  | { type: "visuals/set"; projectId: string; patch: Partial<ProjectVisuals> }
   | { type: "reset" }
   | { type: "hydrate"; state: AppState };
 
@@ -144,6 +151,7 @@ export function reducer(s: AppState, a: Action): AppState {
         roleLines: omit(s.roleLines, a.id),
         conversations: s.conversations.filter((c) => c.projectId !== a.id),
         caseStudies: omit(s.caseStudies, a.id),
+        visuals: omit(s.visuals, a.id),
       };
     case "project/publish":
       return {
@@ -244,6 +252,9 @@ export function reducer(s: AppState, a: Action): AppState {
         projects: touch(s.projects, a.projectId),
         caseStudies: { ...s.caseStudies, [a.projectId]: { ...s.caseStudies[a.projectId], [a.length]: a.version } },
       };
+
+    case "visuals/set":
+      return { ...s, visuals: { ...s.visuals, [a.projectId]: { ...DEFAULT_VISUALS, ...s.visuals[a.projectId], ...a.patch } } };
 
     case "reset":
       return initialState();

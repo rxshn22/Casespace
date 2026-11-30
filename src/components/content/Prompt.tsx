@@ -1,7 +1,8 @@
-import { useId, useLayoutEffect, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
 import { CornerDownLeft, Plus } from "lucide-react";
 import { cn } from "../../lib/cn";
-import { FileChip } from "./Chat";
+import { FileChip, chipKind } from "./Chat";
+import { figmaFileName, figmaNameFromUrl, findLinks } from "../../services/linkReader";
 
 /*
   Prompt Glow (198:2166) | the pink to blue glow under a prompt box (Welcome, Onboarding)
@@ -68,6 +69,8 @@ export function PromptInput({
 }: PromptInputProps) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  /* pasted Figma links become chips (asked for) | name from the link first, then Figma's own name when it can be read */
+  const [links, setLinks] = useState<{ url: string; key: string; name: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -84,7 +87,26 @@ export function PromptInput({
     el.style.height = `${Math.min(el.scrollHeight, cap)}px`;
     el.style.overflowY = el.scrollHeight > cap ? "auto" : "hidden";
   }, [text]);
-  const ready = text.trim().length > 0 || files.length > 0;
+  const ready = text.trim().length > 0 || files.length > 0 || links.length > 0;
+
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = e.clipboardData.getData("text");
+    const found = findLinks(pasted).filter((l) => l.kind === "figma");
+    if (!found.length) return;
+    e.preventDefault();
+    let rest = pasted;
+    found.forEach((l) => (rest = rest.replace(l.url, " ")));
+    rest = rest.replace(/[ \t]{2,}/g, " ").trim();
+    const el = e.currentTarget;
+    const next = text.slice(0, el.selectionStart) + rest + text.slice(el.selectionEnd);
+    setText(next);
+    const fresh = found.filter((l) => !links.some((x) => x.key === l.id));
+    setLinks((list) => [...list, ...fresh.map((l) => ({ url: l.url, key: l.id, name: figmaNameFromUrl(l.url) }))]);
+    fresh.forEach(async (l) => {
+      const real = await figmaFileName(l.id);
+      if (real) setLinks((list) => list.map((x) => (x.key === l.id ? { ...x, name: real } : x)));
+    });
+  };
 
   const addFiles = (list: FileList | File[] | null) => {
     if (!list) return;
@@ -102,7 +124,8 @@ export function PromptInput({
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     if (!ready) return;
-    onSubmit({ text: text.trim(), files });
+    // links travel in the text, so the AI conversation reads them like any pasted link
+    onSubmit({ text: [text.trim(), ...links.map((l) => l.url)].filter(Boolean).join("\n"), files });
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -134,11 +157,16 @@ export function PromptInput({
         className,
       )}
     >
-      {files.length > 0 && (
-        <ul aria-label="Attached files" className="flex flex-wrap gap-1.5">
+      {files.length + links.length > 0 && (
+        <ul aria-label="Attached files and links" className="flex flex-wrap gap-1.5">
+          {links.map((l) => (
+            <li key={l.key} className="max-w-full">
+              <FileChip name={l.name} kind="figma" onRemove={() => setLinks((list) => list.filter((x) => x.key !== l.key))} />
+            </li>
+          ))}
           {files.map((f, i) => (
-            <li key={`${f.name}:${f.size}`}>
-              <FileChip name={f.name} onRemove={() => setFiles((list) => list.filter((_, j) => j !== i))} />
+            <li key={`${f.name}:${f.size}`} className="max-w-full">
+              <FileChip name={f.name} kind={chipKind(f.name, f.type)} onRemove={() => setFiles((list) => list.filter((_, j) => j !== i))} />
             </li>
           ))}
         </ul>
@@ -152,6 +180,7 @@ export function PromptInput({
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
+        onPaste={onPaste}
         placeholder={placeholder}
         rows={2}
         className="min-h-11 max-h-[max(44px,calc(100dvh-620px))] w-full resize-none bg-transparent text-body-l text-white outline-none placeholder:text-grey-400"

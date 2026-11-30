@@ -1,7 +1,8 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { Check, ChevronDown, CircleAlert, FileText, Frame, LoaderCircle, Paperclip, X } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, FileText, Frame, Image as ImageIcon, LoaderCircle, Paperclip, X } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { LogoMark } from "../brand/Logo";
+import { FigmaLogo } from "../icons/BrandIcons";
 import { Button } from "../ui/Button";
 import { IconButton, SendButton } from "../ui/ActionButtons";
 import { ContextPill } from "../ui/ContextPill";
@@ -111,12 +112,39 @@ export function ChatComposer({
 
 /*
   File Chip (215:3472) | grey-700 fill, radius 10, file icon, Body L grey-000, remove x
+  The icon follows what it is (asked for): a Figma link shows the Figma logo, an image the image icon,
+  a PDF a page with PDF written in it, anything else the file icon
 */
-export function FileChip({ name, onRemove, className }: { name: string; onRemove?: () => void; className?: string }) {
+export type ChipKind = "figma" | "image" | "pdf" | "file";
+
+export const chipKind = (name: string, type = ""): ChipKind =>
+  type.startsWith("image/") || /\.(png|jpe?g|gif|webp|avif|svg|heic)$/i.test(name) ? "image" : type === "application/pdf" || /\.pdf$/i.test(name) ? "pdf" : "file";
+
+/* a page with its corner folded and PDF inside, drawn for this chip */
+export function PdfIcon({ size = 17.5, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 18 18" fill="none" aria-hidden className={className}>
+      <path d="M4 1.75h6.4L14.25 5.6V15a1.25 1.25 0 0 1-1.25 1.25H4A1.25 1.25 0 0 1 2.75 15V3A1.25 1.25 0 0 1 4 1.75Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+      <path d="M10.25 1.75V5a.75.75 0 0 0 .75.75h3.25" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round" />
+      <text x="8.5" y="12.9" textAnchor="middle" fontSize="4.6" fontWeight="700" fill="currentColor" style={{ fontFamily: "inherit", letterSpacing: "0.02em" }}>
+        PDF
+      </text>
+    </svg>
+  );
+}
+
+function ChipIcon({ kind }: { kind: ChipKind }) {
+  if (kind === "figma") return <FigmaLogo size={15} className="mx-[1.25px] shrink-0" />;
+  if (kind === "image") return <ImageIcon size={17.5} strokeWidth={1.5} className="shrink-0 text-grey-200" />;
+  if (kind === "pdf") return <PdfIcon className="shrink-0 text-grey-200" />;
+  return <FileText size={17.5} strokeWidth={1.5} className="shrink-0 text-grey-200" />;
+}
+
+export function FileChip({ name, kind, onRemove, className }: { name: string; kind?: ChipKind; onRemove?: () => void; className?: string }) {
   return (
     <span className={cn("inline-flex max-w-full items-center gap-[7.5px] rounded-field bg-grey-700 px-[7.5px] py-[5px] text-body-l text-grey-000", className)}>
-      <FileText size={17.5} strokeWidth={1.5} className="shrink-0 text-grey-200" />
-      <span className="truncate whitespace-nowrap">{name}</span>
+      <ChipIcon kind={kind ?? chipKind(name)} />
+      <span title={name} className="truncate whitespace-nowrap">{name}</span>
       {onRemove && (
         <button type="button" aria-label={`Remove ${name}`} onClick={onRemove} className="flex shrink-0 text-grey-400 cursor-pointer transition-colors duration-hover ease-out hover:text-grey-000">
           <X size={15} />

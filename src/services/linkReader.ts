@@ -74,6 +74,34 @@ export function findLinks(text: string): FoundLink[] {
   return out.filter((l, i) => out.findIndex((o) => o.kind === l.kind && o.id === l.id) === i);
 }
 
+/** a readable name from a Figma link's slug, "ARTGR-5300-1--2026----User-Engagement" → "ARTGR 5300 1 2026 User Engagement" */
+export function figmaNameFromUrl(url: string) {
+  const slug = url.match(/figma\.com\/(?:design|file|proto|board)\/[A-Za-z0-9]+\/([^/?#\s]+)/)?.[1];
+  if (!slug) return "Figma file";
+  let name = slug;
+  try {
+    name = decodeURIComponent(slug);
+  } catch {
+    // keep the raw slug
+  }
+  return name.replace(/-+/g, " ").trim() || "Figma file";
+}
+
+/** the file's real name from Figma (through the Worker, a light depth=1 read) | null when it can't be read */
+export async function figmaFileName(fileKey: string): Promise<string | null> {
+  const token = getFigmaToken();
+  const viaWorker = !token && AI_PROXY.length > 0;
+  if (!token && !viaWorker) return null;
+  try {
+    const res = await fetch(`${viaWorker ? `${AI_PROXY}/figma` : "https://api.figma.com/v1"}/files/${fileKey}?depth=1`, { headers: viaWorker ? {} : { "X-Figma-Token": token } });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { name?: string };
+    return json.name?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 /* ---------- reading ---------- */
 
 const failed = (link: FoundLink, error: LinkError, message: string): LinkRead => ({ ok: false, kind: link.kind, url: link.url, error, message });

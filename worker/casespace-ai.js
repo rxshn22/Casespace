@@ -1,0 +1,76 @@
+/*
+  Casespace AI Worker (Cloudflare)
+  Holds the secrets so pilot users never need a token. The app sends requests here and this adds the keys.
+  Secrets (Cloudflare > this Worker > Settings > Variables and secrets, type Secret):
+    GEMINI_KEY    your Google AI Studio key
+    FIGMA_TOKEN   your Figma personal access token
+  Optional variable (type Text):
+    MODEL         Gemini model id, default gemini-flash-latest
+  It only answers the Casespace site, and passes data straight through so it stays inside the free plan's CPU limit.
+*/
+const ALLOWED = ["https://rxshn22.github.io", "http://localhost:5173", "http://localhost:4173"];
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    const cors = {
+      "Access-Control-Allow-Origin": ALLOWED.includes(origin) ? origin : ALLOWED[0],
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Max-Age": "86400",
+      Vary: "Origin",
+    };
+    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+
+    const url = new URL(request.url);
+    if (url.pathname === "/" && request.method === "GET") {
+      return reply({ ok: true, gemini: Boolean(env.GEMINI_KEY), figma: Boolean(env.FIGMA_TOKEN), model: env.MODEL || "gemini-flash-latest" }, 200, cors);
+    }
+    if (!ALLOWED.includes(origin)) return reply({ error: "not-allowed" }, 403, cors);
+
+    // AI: the app sends a Gemini request body, the answer streams back as server-sent events
+    if (url.pathname === "/ai" && request.method === "POST") {
+      const model = env.MODEL || "gemini-flash-latest";
+      const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+        body: request.body,
+      });
+      return pass(upstream, cors);
+    }
+
+    // Figma file, frames and image exports: /figma/files/KEY, /figma/files/KEY/nodes?ids=, /figma/images/KEY?ids=
+    if (url.pathname.startsWith("/figma/") && request.method === "GET") {
+      const rest = url.pathname.slice("/figma/".length);
+      if (!/^(files\/[A-Za-z0-9]+(\/nodes)?|images\/[A-Za-z0-9]+)$/.test(rest)) return reply({ error: "bad-path" }, 400, cors);
+      const upstream = await fetch(`https://api.figma.com/v1/${rest}${url.search}`, { headers: { "X-Figma-Token": env.FIGMA_TOKEN } });
+      return pass(upstream, cors);
+    }
+
+    // the rendered screen images Figma hands back live on its storage, fetched here so the browser can read them
+    if (url.pathname === "/figma-render" && request.method === "GET") {
+      let target;
+      try {
+        target = new URL(url.searchParams.get("url") || "");
+      } catch {
+        return reply({ error: "bad-url" }, 400, cors);
+      }
+      const host = target.hostname;
+      if (target.protocol !== "https:" || !(host.endsWith(".amazonaws.com") || host.endsWith(".figma.com"))) return reply({ error: "bad-url" }, 400, cors);
+      return pass(await fetch(target.toString()), cors);
+    }
+
+    return reply({ error: "not-found" }, 404, cors);
+  },
+};
+
+function pass(res, cors) {
+  const headers = new Headers(cors);
+  headers.set("Content-Type", res.headers.get("Content-Type") || "application/octet-stream");
+  headers.set("Cache-Control", "no-store");
+  return new Response(res.body, { status: res.status, headers });
+}
+
+function reply(body, status, cors) {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+}

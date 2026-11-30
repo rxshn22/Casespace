@@ -7,9 +7,11 @@
   When AI is not connected or a call fails, the result says so ({ ok: false, error, message })
   and the screen shows that state with a way to fix it (open AI settings, try again). It never fakes an answer.
 
-  Live AI: Hugging Face Inference Providers, OpenAI compatible chat completions at
-  https://router.huggingface.co/v1/chat/completions with the user's own token
-  The token is pasted by the user in the AI settings dialog and kept in this browser's localStorage only
+  Live AI, two ways
+  1. Casespace AI Worker (default, AI_PROXY): a Cloudflare Worker (worker/casespace-ai.js) holds the Gemini key, so
+     signed in users need no token | the app sends a native Gemini request body, the Worker adds the key
+  2. The user's own Hugging Face token (AI settings, optional override): OpenAI compatible chat completions at
+     https://router.huggingface.co/v1/chat/completions
   NEVER hard-code a token: GitHub Pages sites are public and anyone can read the bundled code
 */
 import type { ReadLevel, ReviewScore, ReviewSuggestion } from "../data/types";
@@ -22,7 +24,11 @@ const SETTINGS_KEY = "casespace:ai";
 export const HF_ENDPOINT = "https://router.huggingface.co/v1/chat/completions";
 /* listed for Hugging Face Inference Providers in their docs | append ":provider" to pin one, for example ":cerebras" */
 export const DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct";
-const TIMEOUT_MS = 45_000;
+const TIMEOUT_MS = 60_000;
+
+/** the Casespace AI Worker | not a secret, it only answers the Casespace site | VITE_AI_PROXY overrides it */
+export const AI_PROXY = ((import.meta.env.VITE_AI_PROXY as string | undefined) ?? "https://casespace-ai.roshanrv22.workers.dev").replace(/\/$/, "");
+const useProxy = (s: AiSettings) => !s.token && AI_PROXY.length > 0;
 
 export function getAiSettings(): AiSettings {
   try {
@@ -48,8 +54,8 @@ export function saveAiSettings(next: Partial<AiSettings>) {
 
 export const clearAiToken = () => saveAiSettings({ token: "" });
 
-/** true when a token is saved, so AI calls can run */
-export const isConnected = (s = getAiSettings()) => s.token.length > 0;
+/** true when AI calls can run: the Casespace AI Worker is set up, or the user saved their own token */
+export const isConnected = (s = getAiSettings()) => s.token.length > 0 || AI_PROXY.length > 0;
 
 type Listener = (s: AiSettings) => void;
 const listeners = new Set<Listener>();
@@ -67,12 +73,12 @@ export type AiResult<T> = { ok: true; text: string; data: T } | { ok: false; err
 
 /** UI copy for each error | Guidelines: no periods, " | " between facts */
 export const AI_ERROR_COPY: Record<AiError, string> = {
-  "not-connected": "AI is not connected | Add your Hugging Face token in AI settings",
+  "not-connected": "AI is not set up yet | Ask the Casespace team, or add your own Hugging Face token in AI settings",
   unauthorized: "Hugging Face did not accept your token | Check it in AI settings",
   "model-unavailable": "This model is not available right now | Pick another model in AI settings",
-  "rate-limited": "Out of free credits or too many requests | Try again in a minute",
+  "rate-limited": "The AI is busy or out of free requests for today | Try again in a minute",
   timeout: "The AI took too long to answer | Try again",
-  network: "Could not reach Hugging Face | Check your connection and try again",
+  network: "Could not reach the AI | Check your connection and try again",
   "bad-response": "The AI answer came back in a shape we could not read | Try again",
 };
 
@@ -102,17 +108,18 @@ export function cleanText(text: string) {
 
 /* ---------- transport ---------- */
 
-type Msg = { role: "system" | "user" | "assistant"; content: string };
+export type Msg = { role: "system" | "user" | "assistant"; content: string; /** data URIs, sent only to Gemini */ images?: string[] };
 
 async function complete(messages: Msg[], maxTokens: number, settings = getAiSettings()): Promise<AiResult<string>> {
   if (!isConnected(settings)) return fail("not-connected");
+  if (useProxy(settings)) return streamMessages(messages, () => undefined, { maxTokens }, settings);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const res = await fetch(HF_ENDPOINT, {
       method: "POST",
       headers: { Authorization: `Bearer ${settings.token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: settings.model, messages, max_tokens: maxTokens, temperature: 0.3, stream: false }),
+      body: JSON.stringify({ model: settings.model, messages: messages.map(({ role, content }) => ({ role, content })), max_tokens: maxTokens, temperature: 0.3, stream: false }),
       signal: controller.signal,
     });
     if (res.status === 401 || res.status === 403) return fail("unauthorized");
@@ -129,6 +136,182 @@ async function complete(messages: Msg[], maxTokens: number, settings = getAiSett
     clearTimeout(timer);
   }
 }
+
+/**
+  Streams an answer token by token (OpenAI compatible SSE, stream: true)
+  onText gets the whole answer so far after every chunk | falls back to one JSON answer when the provider does not stream
+*/
+export async function streamMessages(
+  messages: Msg[],
+  onText: (soFar: string) => void,
+  { maxTokens = 900, signal, temperature = 0.3 }: { maxTokens?: number; signal?: AbortSignal; temperature?: number } = {},
+  settings = getAiSettings(),
+): Promise<AiResult<string>> {
+  if (!isConnected(settings)) return fail("not-connected");
+  if (useProxy(settings)) return streamGemini(messages, onText, { maxTokens, signal, temperature });
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort);
+  // the timer covers the wait for the first byte and every pause between chunks
+  let timer = setTimeout(abort, TIMEOUT_MS);
+  const bump = () => {
+    clearTimeout(timer);
+    timer = setTimeout(abort, TIMEOUT_MS);
+  };
+  try {
+    const res = await fetch(HF_ENDPOINT, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${settings.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: settings.model, messages: messages.map(({ role, content }) => ({ role, content })), max_tokens: maxTokens, temperature, stream: true }),
+      signal: controller.signal,
+    });
+    if (res.status === 401 || res.status === 403) return fail("unauthorized");
+    if (res.status === 400 || res.status === 404 || res.status === 422) return fail("model-unavailable");
+    if (res.status === 402 || res.status === 429) return fail("rate-limited");
+    if (!res.ok) return fail(res.status >= 500 ? "model-unavailable" : "bad-response");
+
+    let full = "";
+    if (!res.body || !(res.headers.get("content-type") ?? "").includes("event-stream")) {
+      const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      full = json.choices?.[0]?.message?.content ?? "";
+      onText(full);
+    } else {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bump();
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          const data = line.replace(/^data:\s?/, "").trim();
+          if (!line.startsWith("data:") || !data || data === "[DONE]") continue;
+          try {
+            const chunk = JSON.parse(data) as { choices?: { delta?: { content?: string } }[] };
+            const delta = chunk.choices?.[0]?.delta?.content;
+            if (delta) {
+              full += delta;
+              onText(full);
+            }
+          } catch {
+            // a keep-alive or partial line, skip it
+          }
+        }
+      }
+    }
+    full = full.trim();
+    if (!full) return fail("bad-response");
+    return { ok: true, text: full, data: full };
+  } catch (err) {
+    if (signal?.aborted) return fail("timeout");
+    return fail(err instanceof DOMException && err.name === "AbortError" ? "timeout" : "network");
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
+/* ---------- Gemini through the Casespace AI Worker ---------- */
+
+type GeminiPart = { text?: string; thought?: boolean; inline_data?: { mime_type: string; data: string } };
+
+function geminiBody(messages: Msg[], maxTokens: number, temperature: number) {
+  const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+  const contents: { role: "user" | "model"; parts: GeminiPart[] }[] = [];
+  for (const m of messages) {
+    if (m.role === "system") continue;
+    const parts: GeminiPart[] = [{ text: m.content || " " }];
+    for (const uri of m.images ?? []) {
+      const match = uri.match(/^data:([^;]+);base64,(.+)$/);
+      if (match) parts.push({ inline_data: { mime_type: match[1], data: match[2] } });
+    }
+    const role = m.role === "assistant" ? "model" : "user";
+    const last = contents[contents.length - 1];
+    // Gemini wants user and model turns to alternate
+    if (last && last.role === role) last.parts.push(...parts);
+    else contents.push({ role, parts });
+  }
+  return {
+    ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+    contents,
+    // room for the model's own thinking on top of the answer
+    generationConfig: { temperature, maxOutputTokens: Math.max(2048, maxTokens * 3) },
+  };
+}
+
+async function streamGemini(
+  messages: Msg[],
+  onText: (soFar: string) => void,
+  { maxTokens, signal, temperature }: { maxTokens: number; signal?: AbortSignal; temperature: number },
+): Promise<AiResult<string>> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort);
+  let timer = setTimeout(abort, TIMEOUT_MS);
+  const bump = () => {
+    clearTimeout(timer);
+    timer = setTimeout(abort, TIMEOUT_MS);
+  };
+  try {
+    const res = await fetch(`${AI_PROXY}/ai`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(geminiBody(messages, maxTokens, temperature)),
+      signal: controller.signal,
+    });
+    if (res.status === 401 || res.status === 403) return fail("unauthorized");
+    if (res.status === 400 || res.status === 404) return fail("model-unavailable");
+    if (res.status === 429) return fail("rate-limited");
+    if (!res.ok || !res.body) return fail(res.status >= 500 ? "model-unavailable" : "bad-response");
+
+    let full = "";
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bump();
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        try {
+          const chunk = JSON.parse(line.slice(5)) as { candidates?: { content?: { parts?: GeminiPart[] } }[] };
+          const text = (chunk.candidates?.[0]?.content?.parts ?? [])
+            .filter((p) => !p.thought && p.text)
+            .map((p) => p.text)
+            .join("");
+          if (text) {
+            full += text;
+            onText(full);
+          }
+        } catch {
+          // partial line, skip it
+        }
+      }
+    }
+    full = full.trim();
+    if (!full) return fail("bad-response");
+    return { ok: true, text: full, data: full };
+  } catch (err) {
+    if (signal?.aborted) return fail("timeout");
+    return fail(err instanceof DOMException && err.name === "AbortError" ? "timeout" : "network");
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
+/** true when answers come from Gemini through the Worker, so screen images can be sent */
+export const canSeeImages = (s = getAiSettings()) => useProxy(s);
+
+/** the shared rules, the screen's own instructions and the student's context, as one system message */
+export const systemPrompt = (context: string, extra?: string) => system(context, extra);
 
 /** one question with the context as the system message */
 async function ask(context: string, prompt: string, maxTokens: number, extra?: string) {

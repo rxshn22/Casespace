@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   AppShell,
@@ -10,6 +10,7 @@ import {
   type ProjectNavKey,
 } from "../components/layout";
 import { AiSettingsDialog } from "../components/ai/AiSettingsDialog";
+import { RailContext } from "./rail";
 import { useAuth } from "../services/auth";
 import { useProject, useStore } from "../store/AppStore";
 import { MAIN_NAV_PATHS, activeMainNav, projectPath } from "./paths";
@@ -24,12 +25,15 @@ import { MAIN_NAV_PATHS, activeMainNav, projectPath } from "./paths";
   Each fills the screen (h-screen) and fades the new screen in (animate-dissolve, Guidelines 7)
 */
 
+/** onboarding steps and AI conversation modes stay one screen, so their state survives the URL change */
+const screenKey = (pathname: string) => (pathname.startsWith("/onboarding") ? "/onboarding" : pathname.startsWith("/ai/") ? "/ai" : pathname);
+
 /** fades a screen in when the route changes | onboarding steps stay one screen, so the bento never flashes between steps */
 function ScreenFade() {
   const { pathname } = useLocation();
-  const key = pathname.startsWith("/onboarding") ? "/onboarding" : pathname;
+  const key = screenKey(pathname);
   return (
-    <div key={key} className="animate-dissolve motion-reduce:animate-none">
+    <div key={key} className={key === "/ai" ? "h-full animate-dissolve motion-reduce:animate-none" : "animate-dissolve motion-reduce:animate-none"}>
       <Outlet />
     </div>
   );
@@ -49,9 +53,20 @@ export function AppLayout() {
   const { state } = useStore();
   const { signOut } = useAuth();
   const [aiOpen, setAiOpen] = useState(false);
+  const [railEl, setRailEl] = useState<HTMLElement | null>(null);
+  const withRail = pathname.startsWith("/ai/");
+  useEffect(() => {
+    // screens open AI settings with window.dispatchEvent(new Event("casespace:ai-settings"))
+    const open = () => setAiOpen(true);
+    window.addEventListener("casespace:ai-settings", open);
+    return () => window.removeEventListener("casespace:ai-settings", open);
+  }, []);
   return (
     <div className="h-screen w-full">
+      <RailContext.Provider value={withRail ? railEl : null}>
       <AppShell
+        padded={!withRail}
+        rail={withRail ? <aside ref={setRailEl} aria-label="About this conversation" className="hidden w-[312px] shrink-0 flex-col overflow-y-auto pb-6 pl-5 pr-6 pt-9 lg:flex" /> : undefined}
         active={activeMainNav(pathname)}
         user={state.user ? { name: state.user.name, plan: state.user.plan, avatarSrc: state.user.avatarSrc } : undefined}
         onNavigate={(key) => navigate(MAIN_NAV_PATHS[key])}
@@ -62,10 +77,11 @@ export function AppLayout() {
           navigate("/welcome", { replace: true });
         }}
         onOpenAiSettings={() => setAiOpen(true)}
-        contentKey={pathname}
+        contentKey={screenKey(pathname)}
       >
         <ScreenFade />
       </AppShell>
+      </RailContext.Provider>
       <AiSettingsDialog open={aiOpen} onClose={() => setAiOpen(false)} />
     </div>
   );
@@ -105,7 +121,7 @@ export function ProjectLayout() {
         active={active}
         onNavigate={(key) => navigate(projectPath(id, key))}
         onBack={() => navigate("/projects")}
-        contentKey={pathname}
+        contentKey={screenKey(pathname)}
       >
         <ScreenFade />
       </ProjectShell>

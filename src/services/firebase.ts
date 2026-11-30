@@ -63,3 +63,4 @@ export function endSession() {
 export function watchAccount(cb: (user: FirebaseUser | null) => void) {
   return onAuthStateChanged(auth, cb);
 }
+

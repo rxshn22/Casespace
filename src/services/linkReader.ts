@@ -1,0 +1,163 @@
+import { AI_PROXY, canSeeImages } from "./aiService";
+
+/*
+  linkReader | reads the Figma files and Google Drive files a student pastes into the AI conversation
+  so the AI answers from what is really in them, never from the link text alone
+
+  Figma: through the Casespace AI Worker, which holds the team's Figma token (the file must be shared with that
+  Figma account, "Anyone with the link can view" or invited) | a token saved in AI settings is used instead when present
+  Pulls the file name, pages, frames (screens) and every text layer, and through the Worker renders up to
+  MAX_SCREENS screens as small JPGs so Gemini can see the design itself
+  Google Drive and Docs links are not read: the student attaches the PDF instead (asked for), the AI says so
+*/
+
+export type LinkKind = "figma" | "drive";
+export type FoundLink = { kind: LinkKind; url: string; id: string; nodeId?: string };
+
+export type LinkRead =
+  | { ok: true; kind: LinkKind; url: string; name: string; text: string; pages?: number; frames?: string[]; images?: { name: string; uri: string }[] }
+  | { ok: false; kind: LinkKind; url: string; error: LinkError; message: string };
+
+export type LinkError = "needs-figma-token" | "upload-instead" | "no-access" | "not-found" | "unreadable" | "network";
+
+const FIGMA_KEY = "casespace:figma";
+const MAX_CHARS = 60_000;
+/** screens rendered as images per Figma file | each costs model input, keep the pilot inside the free tier */
+export const MAX_SCREENS = 10;
+
+/* ---------- tokens ---------- */
+
+export function getFigmaToken() {
+  try {
+    return localStorage.getItem(FIGMA_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveFigmaToken(token: string) {
+  try {
+    if (token.trim()) localStorage.setItem(FIGMA_KEY, token.trim());
+    else localStorage.removeItem(FIGMA_KEY);
+  } catch {
+    // storage blocked: the token works for this visit only
+  }
+}
+
+/* ---------- finding links ---------- */
+
+const FIGMA_RE = /https?:\/\/(?:www\.)?figma\.com\/(?:design|file|proto|board)\/([A-Za-z0-9]{10,})[^\s)]*/g;
+const DRIVE_RE = /https?:\/\/(?:docs|drive)\.google\.com\/[^\s)]+/g;
+
+export function findLinks(text: string): FoundLink[] {
+  const out: FoundLink[] = [];
+  for (const m of text.matchAll(FIGMA_RE)) {
+    const node = m[0].match(/node-id=([0-9]+[-:][0-9]+)/)?.[1]?.replace("-", ":");
+    out.push({ kind: "figma", url: m[0], id: m[1], nodeId: node });
+  }
+  for (const m of text.matchAll(DRIVE_RE)) {
+    const id = m[0].match(/\/d\/([A-Za-z0-9_-]{10,})/)?.[1] ?? m[0].match(/[?&]id=([A-Za-z0-9_-]{10,})/)?.[1];
+    if (id) out.push({ kind: "drive", url: m[0], id });
+  }
+  return out.filter((l, i) => out.findIndex((o) => o.kind === l.kind && o.id === l.id) === i);
+}
+
+/* ---------- reading ---------- */
+
+const failed = (link: FoundLink, error: LinkError, message: string): LinkRead => ({ ok: false, kind: link.kind, url: link.url, error, message });
+
+export async function readLink(link: FoundLink): Promise<LinkRead> {
+  if (link.kind === "drive") return failed(link, "upload-instead", "Casespace does not open Google links | Download it as a PDF and attach it here");
+  return readFigma(link);
+}
+
+type FigmaNode = { id?: string; name?: string; type?: string; characters?: string; children?: FigmaNode[] };
+
+async function readFigma(link: FoundLink): Promise<LinkRead> {
+  const token = getFigmaToken();
+  const viaWorker = !token && AI_PROXY.length > 0;
+  if (!token && !viaWorker) return failed(link, "needs-figma-token", "Add your Figma token so Casespace can read this file");
+  const base = viaWorker ? `${AI_PROXY}/figma` : "https://api.figma.com/v1";
+  const headers: Record<string, string> = viaWorker ? {} : { "X-Figma-Token": token };
+  try {
+    const url = link.nodeId ? `${base}/files/${link.id}/nodes?ids=${encodeURIComponent(link.nodeId)}` : `${base}/files/${link.id}`;
+    const res = await fetch(url, { headers });
+    if (res.status === 403 || res.status === 401)
+      return failed(link, "no-access", viaWorker ? "Casespace cannot open this Figma file | In Figma, Share and set Anyone with the link can view" : "Figma did not accept the token for this file | Check the token or ask for access");
+    if (res.status === 404) return failed(link, "not-found", "Figma could not find this file");
+    if (!res.ok) return failed(link, "unreadable", "Figma did not send this file back | Try again");
+    const json = (await res.json()) as { name?: string; document?: FigmaNode; nodes?: Record<string, { document?: FigmaNode }> };
+
+    const roots: FigmaNode[] = json.document ? [json.document] : Object.values(json.nodes ?? {}).map((n) => n.document).filter((d) => d !== undefined);
+    const lines: string[] = [];
+    const frames: string[] = [];
+    const frameIds: { id: string; name: string }[] = [];
+    let pages = 0;
+    let size = 0;
+
+    const walk = (node: FigmaNode, depth: number, page?: string) => {
+      if (size > MAX_CHARS) return;
+      if (node.type === "CANVAS") {
+        pages += 1;
+        lines.push(`PAGE | ${node.name}`);
+        node.children?.forEach((c) => walk(c, 0, node.name));
+        return;
+      }
+      // top level frames on a page are the screens
+      if (depth === 0 && (node.type === "FRAME" || node.type === "COMPONENT" || node.type === "SECTION")) {
+        frames.push(node.name ?? "Untitled");
+        if (node.id) frameIds.push({ id: node.id, name: node.name ?? "Untitled" });
+        lines.push(`SCREEN | ${node.name}${page ? ` | page ${page}` : ""}`);
+      }
+      if (node.type === "TEXT" && node.characters?.trim()) {
+        const t = node.characters.replace(/\s+/g, " ").trim();
+        lines.push(`  ${t}`);
+        size += t.length;
+      }
+      node.children?.forEach((c) => walk(c, depth + 1, page));
+    };
+    for (const r of roots) {
+      if (r.type === "DOCUMENT") r.children?.forEach((c) => walk(c, 0));
+      else walk(r, 0);
+    }
+    // a link to one frame: that frame is the screen
+    if (!frameIds.length && link.nodeId && roots[0]) frameIds.push({ id: link.nodeId, name: roots[0].name ?? "Screen" });
+    const name = json.name ?? roots[0]?.name ?? "Figma file";
+    const images = viaWorker && canSeeImages() ? await renderScreens(link.id, frameIds.slice(0, MAX_SCREENS)) : [];
+    return { ok: true, kind: "figma", url: link.url, name, text: lines.join("\n").slice(0, MAX_CHARS), pages, frames, images };
+  } catch {
+    return failed(link, "network", "Could not reach Figma from this browser | Try again");
+  }
+}
+
+/** renders screens as small JPGs through the Worker | a screen that fails is skipped, the text is still there */
+async function renderScreens(fileKey: string, screens: { id: string; name: string }[]) {
+  if (!screens.length) return [];
+  try {
+    const ids = screens.map((s) => s.id).join(",");
+    const res = await fetch(`${AI_PROXY}/figma/images/${fileKey}?ids=${encodeURIComponent(ids)}&format=jpg&scale=0.5`);
+    if (!res.ok) return [];
+    const { images } = (await res.json()) as { images?: Record<string, string | null> };
+    const out = await Promise.all(
+      screens.map(async (s) => {
+        const src = images?.[s.id];
+        if (!src) return null;
+        const img = await fetch(`${AI_PROXY}/figma-render?url=${encodeURIComponent(src)}`).catch(() => null);
+        if (!img?.ok) return null;
+        return { name: s.name, uri: await toDataUri(await img.blob()) };
+      }),
+    );
+    return out.filter((x) => x !== null);
+  } catch {
+    return [];
+  }
+}
+
+function toDataUri(blob: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Button } from "../ui/Button";
 import { TextField } from "../ui/Fields";
 import { Modal } from "../ui/Modal";
-import { DEFAULT_MODEL, clearAiToken, getAiSettings, saveAiSettings, testConnection } from "../../services/aiService";
+import { getFigmaToken, saveFigmaToken } from "../../services/linkReader";
+import { AI_PROXY, DEFAULT_MODEL, clearAiToken, getAiSettings, saveAiSettings, testConnection } from "../../services/aiService";
 
 /*
   AI settings (Guidelines.md section 6) | opened from the avatar menu in the Main Sidebar
@@ -18,6 +19,7 @@ function AiSettingsForm({ onClose }: { onClose: () => void }) {
   const initial = getAiSettings();
   const [token, setToken] = useState(initial.token);
   const [model, setModel] = useState(initial.model);
+  const [figma, setFigma] = useState(getFigmaToken);
   const [status, setStatus] = useState<{ ok: boolean; message: string } | null>(null);
   const [testing, setTesting] = useState(false);
   const hasToken = token.trim().length > 0;
@@ -31,6 +33,7 @@ function AiSettingsForm({ onClose }: { onClose: () => void }) {
 
   const save = () => {
     saveAiSettings({ token, model: model || DEFAULT_MODEL });
+    saveFigmaToken(figma);
     onClose();
   };
 
@@ -39,7 +42,7 @@ function AiSettingsForm({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="AI settings"
-      subtitle="Casespace answers from your own files using your Hugging Face token"
+      subtitle={AI_PROXY ? "AI is on for your account | Add your own tokens only if you want to use them instead" : "Casespace answers from your own files using your Hugging Face token"}
       width={480}
       actions={
         <>
@@ -55,7 +58,7 @@ function AiSettingsForm({ onClose }: { onClose: () => void }) {
       <div className="flex w-full flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <TextField
-            label="Hugging Face token"
+            label={AI_PROXY ? "Your own Hugging Face token (optional)" : "Hugging Face token"}
             type="password"
             autoComplete="off"
             spellCheck={false}
@@ -84,6 +87,22 @@ function AiSettingsForm({ onClose }: { onClose: () => void }) {
           }}
           containerClassName="w-full"
         />
+        <div className="flex flex-col gap-1.5">
+          <TextField
+            label={AI_PROXY ? "Your own Figma token (optional)" : "Figma token"}
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            icon={false}
+            placeholder="figd_ followed by your token"
+            value={figma}
+            onChange={(e) => setFigma(e.target.value)}
+            containerClassName="w-full"
+          />
+          <span className="text-label-xs text-grey-400">
+            Lets the AI read Figma links you paste | Figma settings | Security | Personal access tokens, with File content read access
+          </span>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="neutral" onClick={test} disabled={!hasToken || testing}>
             {testing ? "Testing" : "Test connection"}

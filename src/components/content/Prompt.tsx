@@ -57,7 +57,7 @@ type PromptInputProps = {
 };
 
 export function PromptInput({
-  placeholder = "Start describing your problem statement",
+  placeholder = "Start describing your problem statement...",
   label = "Describe your case study",
   onSubmit,
   accept,

@@ -15,7 +15,7 @@ Read this file before every change. When a screen and this file disagree, the Fi
 2. UI text has NO periods or dots. No trailing periods, no middle dots, no ellipses in placeholders.
    Join metadata with " | " (pipe with spaces). Example: "Figma | 4 versions | Last edited Oct 12"
    File names and URLs keep their dots (Final report.pdf, casespace.site/aaron).
-   Exception, asked for: the two Welcome paragraphs end with a period.
+   Exceptions, asked for: the two Welcome paragraphs end with a period, the Prompt Input placeholder ends with "...".
 3. Dark theme only. Never use pure white backgrounds for screens or cards.
 4. Use the tokens below. No raw hex in components.
 5. Every screen sits inside the App Shell (section 3) except Welcome, Login, Onboarding and Preview.

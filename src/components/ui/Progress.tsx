@@ -3,7 +3,7 @@ import { cn } from "../../lib/cn";
 
 /*
   Loader (149:439) | three outlined ellipses that blink one after another (Figma .animation 149:445, prototype data)
-  Each eye: 8 x 3 in Figma, drawn here at 1.5x (12 x 4.5) in white, as asked
+  Each eye: 8 x 3 in Figma, drawn here at 1.5x (12 x 4.5) in grey-200, the Welcome paragraph colour, as asked
   Blink: smart animate to 25% size in 150ms linear, back in 150ms, hold 1s | loop 1.3s
   Start offsets from the instances' first step: left 250ms, middle 500ms, right 750ms
 */
@@ -11,11 +11,19 @@ export function Loader({ className, label = "Loading" }: { className?: string; l
   return (
     <span role="status" aria-label={label || undefined} className={cn("inline-flex size-14 items-end justify-center gap-[5px] pb-[18px]", className)}>
       {[250, 500, 750].map((delay) => (
-        <span
+        // a true ellipse like the Figma layer (CSS rounded corners on a 12 x 4.5 box draw a pill instead)
+        <svg
           key={delay}
-          className="block h-[4.5px] w-3 rounded-full border-[1.5px] border-white animate-loader-blink motion-reduce:animate-none"
+          width="12"
+          height="4.5"
+          viewBox="0 0 12 4.5"
+          fill="none"
+          aria-hidden
+          className="block overflow-visible text-grey-200 animate-loader-blink motion-reduce:animate-none"
           style={{ animationDelay: `${delay}ms` }}
-        />
+        >
+          <ellipse cx="6" cy="2.25" rx="5.4" ry="1.65" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
       ))}
     </span>
   );

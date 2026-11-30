@@ -15,7 +15,19 @@ export type LinkKind = "figma" | "drive";
 export type FoundLink = { kind: LinkKind; url: string; id: string; nodeId?: string };
 
 export type LinkRead =
-  | { ok: true; kind: LinkKind; url: string; name: string; text: string; pages?: number; frames?: string[]; images?: { name: string; uri: string }[] }
+  | {
+      ok: true;
+      kind: LinkKind;
+      url: string;
+      name: string;
+      text: string;
+      pages?: number;
+      frames?: string[];
+      images?: { name: string; uri: string }[];
+      /** Figma: every top level frame with its own text, so a project can keep only the frames picked */
+      screens?: FigmaScreen[];
+      fileKey?: string;
+    }
   | { ok: false; kind: LinkKind; url: string; error: LinkError; message: string };
 
 export type LinkError = "needs-figma-token" | "upload-instead" | "no-access" | "not-found" | "unreadable" | "network";
@@ -71,6 +83,8 @@ export async function readLink(link: FoundLink): Promise<LinkRead> {
   return readFigma(link);
 }
 
+export type FigmaScreen = { id: string; name: string; page?: string; text: string };
+
 type FigmaNode = { id?: string; name?: string; type?: string; characters?: string; children?: FigmaNode[] };
 
 async function readFigma(link: FoundLink): Promise<LinkRead> {
@@ -92,6 +106,8 @@ async function readFigma(link: FoundLink): Promise<LinkRead> {
     const lines: string[] = [];
     const frames: string[] = [];
     const frameIds: { id: string; name: string }[] = [];
+    const screens: FigmaScreen[] = [];
+    let current: FigmaScreen | null = null;
     let pages = 0;
     let size = 0;
 
@@ -107,14 +123,18 @@ async function readFigma(link: FoundLink): Promise<LinkRead> {
       if (depth === 0 && (node.type === "FRAME" || node.type === "COMPONENT" || node.type === "SECTION")) {
         frames.push(node.name ?? "Untitled");
         if (node.id) frameIds.push({ id: node.id, name: node.name ?? "Untitled" });
+        current = { id: node.id ?? `${screens.length}`, name: node.name ?? "Untitled", page, text: "" };
+        screens.push(current);
         lines.push(`SCREEN | ${node.name}${page ? ` | page ${page}` : ""}`);
       }
       if (node.type === "TEXT" && node.characters?.trim()) {
         const t = node.characters.replace(/\s+/g, " ").trim();
         lines.push(`  ${t}`);
         size += t.length;
+        if (current) current.text += `${t}\n`;
       }
       node.children?.forEach((c) => walk(c, depth + 1, page));
+      if (depth === 0) current = null;
     };
     for (const r of roots) {
       if (r.type === "DOCUMENT") r.children?.forEach((c) => walk(c, 0));
@@ -124,18 +144,24 @@ async function readFigma(link: FoundLink): Promise<LinkRead> {
     if (!frameIds.length && link.nodeId && roots[0]) frameIds.push({ id: link.nodeId, name: roots[0].name ?? "Screen" });
     const name = json.name ?? roots[0]?.name ?? "Figma file";
     const images = viaWorker && canSeeImages() ? await renderScreens(link.id, frameIds.slice(0, MAX_SCREENS)) : [];
-    return { ok: true, kind: "figma", url: link.url, name, text: lines.join("\n").slice(0, MAX_CHARS), pages, frames, images };
+    return { ok: true, kind: "figma", url: link.url, name, text: lines.join("\n").slice(0, MAX_CHARS), pages, frames, images, screens, fileKey: link.id };
   } catch {
     return failed(link, "network", "Could not reach Figma from this browser | Try again");
   }
 }
 
+/** small thumbnails for picking frames (Start from Figma) | through the Worker only, an empty list otherwise */
+export async function frameThumbnails(fileKey: string, screens: { id: string; name: string }[]) {
+  if (!AI_PROXY || getFigmaToken()) return [];
+  return renderScreens(fileKey, screens, 0.25);
+}
+
 /** renders screens as small JPGs through the Worker | a screen that fails is skipped, the text is still there */
-async function renderScreens(fileKey: string, screens: { id: string; name: string }[]) {
+async function renderScreens(fileKey: string, screens: { id: string; name: string }[], scale = 0.5) {
   if (!screens.length) return [];
   try {
     const ids = screens.map((s) => s.id).join(",");
-    const res = await fetch(`${AI_PROXY}/figma/images/${fileKey}?ids=${encodeURIComponent(ids)}&format=jpg&scale=0.5`);
+    const res = await fetch(`${AI_PROXY}/figma/images/${fileKey}?ids=${encodeURIComponent(ids)}&format=jpg&scale=${scale}`);
     if (!res.ok) return [];
     const { images } = (await res.json()) as { images?: Record<string, string | null> };
     const out = await Promise.all(
@@ -144,7 +170,7 @@ async function renderScreens(fileKey: string, screens: { id: string; name: strin
         if (!src) return null;
         const img = await fetch(`${AI_PROXY}/figma-render?url=${encodeURIComponent(src)}`).catch(() => null);
         if (!img?.ok) return null;
-        return { name: s.name, uri: await toDataUri(await img.blob()) };
+        return { id: s.id, name: s.name, uri: await toDataUri(await img.blob()) };
       }),
     );
     return out.filter((x) => x !== null);

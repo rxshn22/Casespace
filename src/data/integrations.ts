@@ -39,3 +39,6 @@ export const NEW_PROJECT_STAGES = [
   { label: "Write", state: "To do" },
   { label: "Publish", state: "To do" },
 ] as const;
+
+/** the usual parts of a design project, the starting list on Contribution | the user adds their own */
+export const DEFAULT_CONTRIBUTION_PARTS = ["Research plan", "User interviews", "Affinity mapping", "Wireframes", "Visual design", "Prototype", "Usability testing"] as const;

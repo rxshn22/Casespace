@@ -245,7 +245,7 @@
   --default-transition-duration: var(--motion-hover);
   --default-transition-timing-function: var(--motion-easing);
   --animate-dissolve: dissolve var(--motion-state) var(--motion-easing);
-  --animate-loader-bounce: loader-bounce 900ms ease-in-out infinite;
+  --animate-loader-blink: loader-blink 1300ms linear infinite;
   /* Welcome (182:805) loops from Figma motion data | bento 24s | glow: Figma's 12s of movement with the 12s hold removed, so it never stops */
   --animate-bento-scroll: bento-scroll 24s linear infinite;
   --animate-glow-drift-left: glow-drift-left 12s infinite;
@@ -295,10 +295,12 @@
     100% { opacity: 0.9; }
   }
 
-  /* Loader (149:439): each dot travels up and back inside its 8 x 20 frame */
-  @keyframes loader-bounce {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-8px); }
+  /* Loader (149:439): Figma steps 04 → 05 → 06 | shrink to 25% in 150ms, back in 150ms, hold 1s, linear */
+  @keyframes loader-blink {
+    0% { transform: scale(1); }
+    11.538% { transform: scale(0.25); }
+    23.077% { transform: scale(1); }
+    100% { transform: scale(1); }
   }
 }
 

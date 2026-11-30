@@ -6,6 +6,7 @@ import { projectPath } from "../../app/paths";
 import { useProject, useProjectDecisions, useProjectFiles, useStore } from "../../store/AppStore";
 import { CaseStudyArticle, PublishModal } from "./caseStudyParts";
 import { useFileUrl, useScreenImages } from "./useScreenImages";
+import { kitStyle } from "../../lib/styleKit";
 
 /*
   /#/projects/:id/preview | Preview (805:8166): top bar only, the case study as readers see it in a centered column (about 760 wide in the frame)
@@ -32,9 +33,9 @@ export default function Preview() {
     <div className="flex h-screen w-full flex-col bg-grey-975">
       <PreviewTopBar title={`Preview: ${long ? "long" : "short"} version`} onBack={back} onPublish={() => setPublishOpen(true)} />
       <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-[812px] px-6 py-10">
+        <div style={kitStyle(state.styleKit)} className="mx-auto w-full max-w-[812px] px-6 py-10">
           {version ? (
-            <CaseStudyArticle version={version} screens={screens} coverSrc={coverSrc} mode="preview" />
+            <CaseStudyArticle version={version} screens={screens} coverSrc={coverSrc} layout={project.layout} mode="preview" />
           ) : (
             <div className="flex flex-col items-start gap-3">
               <h1 className="text-h4 text-grey-200">Nothing to preview yet</h1>

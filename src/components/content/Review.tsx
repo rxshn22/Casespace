@@ -61,12 +61,17 @@ type FeedbackItemProps = {
   title: string;
   body: string;
   applied?: boolean;
+  /** Apply suggestion is running */
+  busy?: boolean;
+  tagTone?: TagTone;
+  /** a line under the actions, for errors */
+  note?: string;
   onApply?: () => void;
   onDismiss?: () => void;
   className?: string;
 };
 
-export function FeedbackItem({ number, category, title, body, applied, onApply, onDismiss, className }: FeedbackItemProps) {
+export function FeedbackItem({ number, category, title, body, applied, busy, tagTone = "Warning", note, onApply, onDismiss, className }: FeedbackItemProps) {
   return (
     <div className={cn("flex w-[460px] max-w-full flex-col gap-2.5 rounded-card border border-grey-700 bg-grey-950 p-4", className)}>
       <div className="flex items-center gap-2">
@@ -78,19 +83,24 @@ export function FeedbackItem({ number, category, title, body, applied, onApply, 
         >
           {number}
         </span>
-        {applied ? <Tag tone="Success">Applied</Tag> : <Tag tone="Warning">{category}</Tag>}
+        {applied ? <Tag tone="Success">Applied</Tag> : <Tag tone={tagTone}>{category}</Tag>}
       </div>
       <h4 className={cn("text-label-l font-semibold", applied ? "text-grey-400" : "text-grey-000")}>{title}</h4>
       <p className={cn("text-body-m", applied ? "text-grey-500" : "text-grey-400")}>{body}</p>
       {!applied && (
         <div className="flex items-center gap-3">
-          <Button variant="accent" onClick={onApply}>
-            Apply suggestion
+          <Button variant="accent" onClick={onApply} disabled={busy} aria-busy={busy}>
+            {busy ? "Applying" : "Apply suggestion"}
           </Button>
-          <button type="button" onClick={onDismiss} className="py-2.5 text-label-m text-grey-400 cursor-pointer transition-colors duration-hover ease-out hover:text-grey-000">
+          <button type="button" onClick={onDismiss} disabled={busy} className="py-2.5 text-label-m text-grey-400 cursor-pointer transition-colors duration-hover ease-out hover:text-grey-000">
             Dismiss
           </button>
         </div>
+      )}
+      {note && (
+        <p role="alert" className="text-label-s text-red-300">
+          {note}
+        </p>
       )}
     </div>
   );

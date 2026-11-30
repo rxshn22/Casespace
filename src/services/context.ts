@@ -15,6 +15,8 @@ export type ContextOptions = {
   onlyFiles?: boolean;
   /** total characters of file text to include | an 8B model has a big window but long prompts get slow */
   budget?: number;
+  /** add the case study the student already wrote (Long, else Short), for short versions */
+  caseStudy?: boolean;
 };
 
 export type BuiltContext = {
@@ -62,6 +64,16 @@ export async function buildContext(state: AppState, opts: ContextOptions = {}): 
             .map((d) => `#${d.number} ${d.screen} | ${d.decision} | reason: ${d.reason || "none yet"} | evidence: ${d.evidence || "none"} | ${d.status}`)
             .join("\n"),
       );
+    }
+  }
+
+  if (project && opts.caseStudy) {
+    const v = state.caseStudies[project.id]?.Long ?? state.caseStudies[project.id]?.Short;
+    if (v) {
+      const body = v.sections
+        .map((s) => [s.name, ...s.sentences.map((x) => x.text).filter((t) => !/^to add:/i.test(t))].join("\n"))
+        .join("\n\n");
+      parts.push(`CASE STUDY THE STUDENT WROTE | ${v.title}${v.subtitle ? ` | ${v.subtitle}` : ""}\n${body.slice(0, 8000)}`);
     }
   }
 

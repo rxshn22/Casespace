@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { findCommunity } from "../../data/community";
 import { SortingCard } from "../../components/content/Files";
 import { projectPath } from "../../app/paths";
 import { newId, useStore, useStoreActions } from "../../store/AppStore";
@@ -91,6 +92,8 @@ function stepsFor(items: SetupItem[]) {
 
 export function useSortProject() {
   const navigate = useNavigate();
+  // Community → Use template → Start a new project lands here with ?template=<id>
+  const template = findCommunity(useSearchParams()[0].get("template") ?? undefined);
   const { dispatch } = useStore();
   const actions = useStoreActions();
   const [sorting, setSorting] = useState<{ step: number; progress: number; steps: string[]; count: number } | null>(null);
@@ -136,7 +139,11 @@ export function useSortProject() {
     dispatch({
       type: "project/update",
       id: project.id,
-      patch: { stages: project.stages.map((s) => ({ ...s, state: s.label === "Import" ? "Done" : s.label === "Decisions" ? "Current" : s.state })) },
+      patch: {
+        stages: project.stages.map((s) => ({ ...s, state: s.label === "Import" ? "Done" : s.label === "Decisions" ? "Current" : s.state })),
+        ...(template?.kind === "Template" ? { template: { id: template.id, name: template.name, sections: template.sections } } : {}),
+        ...(template?.kind === "Layout" ? { layout: template.layout } : {}),
+      },
     });
     navigate(projectPath(project.id, "timeline"));
   }

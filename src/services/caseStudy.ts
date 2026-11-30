@@ -31,8 +31,12 @@ sources: up to 2 per sentence, [] when no single source backs it
 - a file: {"source":"file name, page N","quote":"8 to 40 words copied exactly from that file"}
 - a decision: {"source":"Decision log #N","quote":"the decision or its reason exactly as written in DECISIONS"}`;
 
-const writerFormat = (sections: string[], length: Length, screens: string[]) => `Write the student's portfolio case study
-Sections, in this order: ${sections.join(" | ")}
+const writerFormat = (sections: string[], length: Length, screens: string[], guide?: Record<string, string>) => `Write the student's portfolio case study
+Sections, in this order: ${sections.join(" | ")}${
+  guide && Object.keys(guide).length
+    ? `\nWhat each section covers, from the template the student picked:\n${sections.map((n) => (guide[n] ? `${n} | ${guide[n]}` : "")).filter(Boolean).join("\n")}`
+    : ""
+}
 ${LENGTH_RULE[length]}
 Reply with one JSON object and nothing else, no code fence:
 {"title":"the outcome in under 9 words, for example Getting students to their stop on time","subtitle":"what they did, team size and term, for example UX research and design, team of 3, Fall 2025","sections":[{"name":"Overview","sentences":[{"text":"...","sources":[]}],"visuals":[]}]}
@@ -107,16 +111,16 @@ export const sectionsSoFar = (raw: string) => (raw.match(/"name"\s*:/g) ?? []).l
 
 /* ---------- writer ---------- */
 
-type WriteInput = { sections: string[]; length: Length; context: string; decisions: Decision[]; screens: string[] };
+type WriteInput = { sections: string[]; length: Length; context: string; decisions: Decision[]; screens: string[]; guide?: Record<string, string> };
 
 export async function writeCaseStudy(
-  { sections, length, context, decisions, screens }: WriteInput,
+  { sections, length, context, decisions, screens, guide }: WriteInput,
   onProgress: (sectionsStarted: number) => void,
   signal?: AbortSignal,
 ): Promise<AiResult<CaseStudyVersion>> {
   const r = await streamMessages(
     [
-      { role: "system", content: systemPrompt(context, writerFormat(sections, length, screens)) },
+      { role: "system", content: systemPrompt(context, writerFormat(sections, length, screens, guide)) },
       { role: "user", content: `Write the ${length.toLowerCase()} version now` },
     ],
     (soFar) => onProgress(sectionsSoFar(soFar)),

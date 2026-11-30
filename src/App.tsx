@@ -50,6 +50,7 @@ const s = {
   PortfolioTemplates: lazy(() => import("./pages/screens/PortfolioTemplates")),
   PortfolioSite: lazy(() => import("./pages/screens/PortfolioSite")),
   StyleKit: lazy(() => import("./pages/screens/StyleKit")),
+  SiteFull: lazy(() => import("./pages/screens/SiteFull")),
   /* component library with sample data, for checking against Figma */
   Components: lazy(() => import("./pages/ComponentsPage")),
 };
@@ -72,6 +73,8 @@ export default function App() {
               element={<Navigate to="/onboarding/1" replace />}
             />
             <Route path="onboarding/:step" element={<s.Onboarding />} />
+            {/* the portfolio site full page, opened by View site */}
+            <Route path="site" element={<s.SiteFull />} />
           </Route>
 
           {/* App Shell */}

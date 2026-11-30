@@ -1,0 +1,206 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Review, ReviewScore, ReviewSuggestion } from "../../data/types";
+import { cn } from "../../lib/cn";
+import { useStore } from "../../store/AppStore";
+import { useAi } from "../../services/useAi";
+import type { StepItemState } from "../../components/ui/Progress";
+
+/*
+  Review a case study | shared parts
+  The review runs on the Review screen while status is "reading" | a reload picks it up again
+*/
+
+/* ---------- reading the text ---------- */
+
+export type Block = { kind: "title" | "subtitle" | "heading" | "text" | "image"; text: string };
+
+const isHeading = (l: string) => l.length < 70 && l.split(/\s+/).length <= 9 && !/[.!?,;:]$/.test(l) && !/^[-*•]/.test(l);
+
+/** splits the case study text into a title, headings, paragraphs and [Image: …] lines */
+export function toBlocks(text: string): Block[] {
+  const lines = text
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((l) => l.replace(/^#+\s*/, "").trim())
+    .filter(Boolean);
+  const blocks: Block[] = [];
+  for (const line of lines) {
+    const image = line.match(/^\[image:?\s*(.*)\]$/i);
+    if (image) blocks.push({ kind: "image", text: image[1] });
+    else if (!blocks.length && isHeading(line)) blocks.push({ kind: "title", text: line });
+    // "UX research and design, team of 3, Fall 2025" right under the title
+    else if (blocks.length === 1 && blocks[0].kind === "title" && line.length < 80 && !/[.!?]$/.test(line)) blocks.push({ kind: "subtitle", text: line });
+    else if (isHeading(line)) blocks.push({ kind: "heading", text: line });
+    else {
+      const last = blocks[blocks.length - 1];
+      // PDF text breaks lines mid sentence, join them back into paragraphs
+      if (last?.kind === "text" && !/[.!?:]$/.test(last.text)) last.text = `${last.text} ${line}`;
+      else blocks.push({ kind: "text", text: line });
+    }
+  }
+  return blocks;
+}
+
+export const sectionCount = (text: string) => toBlocks(text).filter((b) => b.kind === "heading").length;
+
+const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/* ---------- document preview ---------- */
+
+/*
+  Left pane (1156:12744) | grey-800 border card, the page in grey-900, 520 wide
+  Where a suggestion points: dashed primary-300 border, primary tint, numbered white badge on the left edge
+*/
+export function DocPreview({ text, marks, className }: { text: string; marks: { number: number; where: string }[]; className?: string }) {
+  const blocks = useMemo(() => toBlocks(text), [text]);
+  const markFor = (i: number) => {
+    const t = squash(blocks[i].text);
+    return marks.find((m) => t.includes(squash(m.where)));
+  };
+  // a heading and the paragraph under it are marked together, like the frame
+  const groups: { start: number; end: number; number?: number }[] = [];
+  blocks.forEach((b, i) => {
+    const m = markFor(i);
+    const prev = groups[groups.length - 1];
+    if (b.kind === "heading" || b.kind === "title" || b.kind === "subtitle" || !prev || prev.end !== i - 1 || (m && prev.number !== undefined && prev.number !== m.number)) {
+      groups.push({ start: i, end: i, number: m?.number });
+    } else {
+      prev.end = i;
+      if (m && prev.number === undefined) prev.number = m.number;
+    }
+  });
+
+  return (
+    <div className={cn("flex justify-center overflow-y-auto rounded-card border border-grey-800 px-6 pt-4", className)}>
+      <article className="flex w-[520px] max-w-full flex-col gap-4 rounded-t-field bg-grey-900 px-5 pb-10 pt-6">
+        {groups.map((g) => (
+          <div
+            key={g.start}
+            className={cn("relative flex flex-col gap-1.5", g.number !== undefined && "-mx-1.5 rounded-control border border-dashed border-primary-300 bg-primary-tint-16 p-1.5")}
+          >
+            {g.number !== undefined && (
+              <span className="absolute -left-3.5 -top-2.5 flex size-4 items-center justify-center rounded-full bg-grey-000 text-label-xxs text-grey-950">{g.number}</span>
+            )}
+            {blocks.slice(g.start, g.end + 1).map((b, i) =>
+              b.kind === "title" ? (
+                <h2 key={i} className="text-h5 text-grey-000">
+                  {b.text}
+                </h2>
+              ) : b.kind === "subtitle" ? (
+                <p key={i} className="text-label-xs text-grey-300">
+                  {b.text}
+                </p>
+              ) : b.kind === "heading" ? (
+                <h3 key={i} className="pt-2 text-label-l text-grey-000">
+                  {b.text}
+                </h3>
+              ) : b.kind === "image" ? (
+                <div key={i} className="flex min-h-24 items-end rounded-control bg-grey-800 p-3 text-label-xs text-grey-400">
+                  {b.text || "Image"}
+                </div>
+              ) : (
+                <p key={i} className="text-body-s text-grey-200">
+                  {b.text}
+                </p>
+              ),
+            )}
+          </div>
+        ))}
+      </article>
+    </div>
+  );
+}
+
+/* ---------- score tiles ---------- */
+
+/* Score tile (1156:12744) | grey-800 border, p 10, radius 10 | Label S grey-400, H5 value, 4px primary bar */
+export function ScoreTile({ score, before }: { score: ReviewScore; before?: number }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-field border border-grey-800 p-2.5">
+      <span className="text-label-s text-grey-400">{score.label}</span>
+      <span className="text-h5 text-grey-000">{before !== undefined && before !== score.value ? `${before} → ${score.value}/10` : `${score.value}/10`}</span>
+      <span className="mt-1 h-1 w-full overflow-hidden rounded-full bg-grey-800" role="meter" aria-valuemin={0} aria-valuemax={10} aria-valuenow={score.value} aria-label={score.label}>
+        <span className="block h-full rounded-full bg-primary-400 transition-[width] duration-state ease-out" style={{ width: `${score.value * 10}%` }} />
+      </span>
+    </div>
+  );
+}
+
+/* ---------- running the review ---------- */
+
+/** which How it reads row each suggestion explains */
+export const READS_LABEL: Record<ReviewSuggestion["category"], string> = {
+  Role: "Your role",
+  Reasoning: "Reasoning behind decisions",
+  Structure: "Process",
+  Visuals: "Visuals",
+  Impact: "Results",
+};
+
+export type ReadingStep = { label: string; state: StepItemState };
+const running = new Set<string>();
+
+/** starts the review when it is waiting to be read, and reports the steps for the Reading card */
+export function useRunReview(review: Review | undefined) {
+  const { dispatch } = useStore();
+  const ai = useAi();
+  const [steps, setSteps] = useState<ReadingStep[]>([]);
+  const aiRef = useRef(ai);
+  aiRef.current = ai;
+
+  useEffect(() => {
+    if (!review || review.status !== "reading" || running.has(review.id)) return;
+    const id = review.id;
+    running.add(id);
+    const update = (patch: Partial<Review>) => dispatch({ type: "review/update", id, patch });
+    (async () => {
+      let text = review.text ?? "";
+      if (!text && review.link) {
+        setSteps([{ label: "Opening the page", state: "Working" }]);
+        const read = await aiRef.current.readLink(review.link);
+        if (!read.ok) return update({ status: "failed", error: read.message });
+        text = read.data;
+        update({ text });
+      }
+      const sections = sectionCount(text);
+      const found = `Found ${sections || "the"} ${sections === 1 ? "section" : "sections"} | ${text.split(/\s+/).length} words`;
+      setSteps([
+        { label: found, state: "Done" },
+        { label: "Checking how clearly your role, reasoning and results come across", state: "Working" },
+      ]);
+      const prev = review.previous?.suggestions;
+      const r = await aiRef.current.reviewText(text, prev);
+      if (!r.ok) return update({ status: "failed", error: r.message });
+      setSteps([
+        { label: found, state: "Done" },
+        { label: "Checking how clearly your role, reasoning and results come across", state: "Done" },
+        { label: "Matching suggestions to your text", state: "Working" },
+      ]);
+      const fixed = new Map(r.data.fixed.map((f) => [f.id, f.note]));
+      update({
+        status: "ready",
+        error: undefined,
+        scores: r.data.scores,
+        howItReads: r.data.howItReads,
+        suggestions: r.data.suggestions,
+        feedback: {},
+        ...(review.previous
+          ? { previous: { ...review.previous, suggestions: review.previous.suggestions.map((s) => (fixed.has(s.id) ? { ...s, fixedNote: fixed.get(s.id) } : s)) } }
+          : {}),
+      });
+    })().finally(() => running.delete(id));
+  }, [review, dispatch]);
+
+  return steps;
+}
+
+/** "Today", "Nov 18" */
+export function shortDate(iso: string) {
+  const d = new Date(iso);
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) return "Today";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/** suggestions still open, in their shown order */
+export const openSuggestions = (r: Review) => (r.suggestions ?? []).filter((s) => !r.feedback[s.id]);

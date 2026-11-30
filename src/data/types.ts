@@ -33,6 +33,10 @@ export type Project = {
   published: boolean;
   siteUrl?: string;
   coverFileId?: string;
+  /** the Community template applied to this project: its sections and what each should cover */
+  template?: { id: string; name: string; sections: { name: string; prompt: string }[] };
+  /** how the case study reads in Preview and on the site */
+  layout?: "Text first" | "Visual first" | "Side by side";
   createdAt: string;
   updatedAt: string;
 };
@@ -74,6 +78,8 @@ export type Decision = {
   saved?: string;
   usedIn?: string;
   aiSuggested?: boolean;
+  /** the six part rationale from Recover a decision, when it came from there */
+  rationale?: RationalePart[];
 };
 
 /** an AI suggested reason waiting for Accept, Edit or Reject */
@@ -83,7 +89,16 @@ export type Ownership = "Mine" | "Shared" | "Teammate’s";
 export type ContributionPart = { part: string; owner: Ownership; teammate?: string };
 export type Teammate = { name: string; work?: string; email?: string };
 
-export type ReviewSuggestion = { id: string; category: "Structure" | "Reasoning" | "Impact" | "Role"; title: string; body: string };
+export type ReviewSuggestion = {
+  id: string;
+  category: "Structure" | "Reasoning" | "Impact" | "Role" | "Visuals";
+  title: string;
+  body: string;
+  /** a short phrase copied from the case study, verified, so the preview can mark where the fix goes */
+  where?: string;
+  /** version 2: what changed, when this suggestion was fixed in the new upload */
+  fixedNote?: string;
+};
 export type ReviewScore = { label: string; value: number };
 export type ReadLevel = "Weak" | "Okay" | "Strong";
 
@@ -97,6 +112,17 @@ export type Review = {
   suggestions?: ReviewSuggestion[];
   howItReads?: { label: string; level: ReadLevel }[];
   feedback: Record<string, "applied" | "dismissed">;
+  /** the case study text that was reviewed | a pasted link keeps the text read from the page */
+  text?: string;
+  /** the text with applied suggestions, what Download new version saves */
+  revised?: string;
+  link?: string;
+  status?: "reading" | "ready" | "failed";
+  error?: string;
+  /** 1 for the first upload, 2+ after Upload new version */
+  version?: number;
+  /** the version before this one, kept to show 7 → 8/10 and what got fixed */
+  previous?: { fileName: string; scores: ReviewScore[]; suggestions: ReviewSuggestion[] };
 };
 
 export type ConnectionId = "figma" | "framer" | "sketch" | "google-drive" | "notion" | "dropbox";
@@ -107,6 +133,18 @@ export type Connection = {
   group: "Design tools" | "Files and notes";
   connected: boolean;
   permissions?: { label: string; on: boolean }[];
+  connectedAt?: string;
+};
+
+/** the student's style kit (Style kit 1040:9999) | applied to Preview and the portfolio site */
+export type StyleKit = {
+  headingFont: string;
+  bodyFont: string;
+  accent: string;
+  corners: "Sharp" | "Soft" | "Round";
+  /** the logo or monogram, kept in this browser's file store */
+  logoFileId?: string;
+  savedAt?: string;
 };
 
 export type ChatTurn = { id: string; role: "user" | "assistant"; content: string; fileIds?: string[]; createdAt: string };
@@ -138,3 +176,54 @@ export type ProjectVisuals = {
   exportSize: ExportSize;
   captions: Record<string, VisualCaption>;
 };
+
+/* ---------- portfolio site (Publish 1364:29722, templates 1451:21383, site 1482:21681) ---------- */
+
+export type SiteTemplate = "Catalogue" | "Story" | "Index";
+export type SiteSettings = {
+  /** casespace.site/<slug> */
+  slug: string;
+  template: SiteTemplate;
+  /** the big line at the top of the site, the student's own words */
+  headline: string;
+  /** projects on the site, in the order of the Include on site list */
+  include: Record<string, boolean>;
+  /** which version of each case study the site shows */
+  lengths: Record<string, "Short" | "Long">;
+  domain?: { name: string; verified: boolean };
+  publishedAt?: string;
+};
+
+/* ---------- Recover a decision (1540:27276 to 1653:29147) ---------- */
+
+export type RecoverQuote = { source: string; quote: string };
+/** what the AI found in the student's files to pre-fill the six questions | every field comes from their files */
+export type RecoverDraft = {
+  /** the decision in a few words, for example Map to list view */
+  decision: string;
+  q1: { question: string; hint: string; quotes: RecoverQuote[]; chips: string[] };
+  q2: { question: string; hint: string; before?: string; after?: string; chips: string[]; placeholder: string };
+  q3: { question: string; hint: string; options: { name: string; detail: string }[]; placeholder: string };
+  q4: { question: string; hint: string; evidence: { name: string; detail: string; strong: boolean }[] };
+  q5: { question: string; hint: string; gained: string[]; gaveUp: string[] };
+  q6: { question: string; hint: string; metrics: { label: string; before: string; after: string; source: string }[] };
+};
+export type RecoverMetric = { label: string; before: string; after: string; source?: string };
+export type RecoverAnswer = {
+  text: string;
+  /** picked explorations (Q3), evidence (Q4) | kept trade-offs (Q5) as "+ item" and "- item" */
+  picks: string[];
+  metrics?: RecoverMetric[];
+  skipped?: boolean;
+};
+export type RationalePart = { label: string; body: string; source?: string };
+export type RecoverSession = {
+  projectId: string;
+  draft: RecoverDraft;
+  answers: Record<number, RecoverAnswer>;
+  rationale?: RationalePart[];
+  startedAt: string;
+};
+
+/** a short version the student saved to a project (Make a short version 479:3954) */
+export type ShortVersion = { id: string; projectId: string; format: string; words: number; tone: string; text: string; savedAt: string };

@@ -210,10 +210,12 @@ type DecisionDetailPanelProps = {
   onSave?: (reason: string) => void;
   onOpen?: () => void;
   onAddEvidence?: () => void;
+  /** the screen the decision is about, from the project's own images or Figma frames */
+  imageSrc?: string;
   className?: string;
 };
 
-export function DecisionDetailPanel({ decision: d, editing, onEdit, onCancel, onSave, onOpen, onAddEvidence, className }: DecisionDetailPanelProps) {
+export function DecisionDetailPanel({ decision: d, editing, onEdit, onCancel, onSave, onOpen, onAddEvidence, imageSrc, className }: DecisionDetailPanelProps) {
   const [draft, setDraft] = useState(d.reason);
   const [draftFor, setDraftFor] = useState({ id: d.id, editing });
   /* reset the draft when the panel shows another decision or enters edit mode */
@@ -226,7 +228,7 @@ export function DecisionDetailPanel({ decision: d, editing, onEdit, onCancel, on
     <aside className={cn("flex w-[380px] max-w-full flex-col gap-3.5 rounded-field bg-grey-950 p-6", className)}>
       <PanelLabel>Decision #{d.number}</PanelLabel>
       <h3 className="text-h5 text-grey-200">{d.title ?? d.decision}</h3>
-      <ImageSlot className="h-32 w-full shrink-0 rounded-field" />
+      <ImageSlot src={imageSrc} className="h-32 w-full shrink-0 rounded-field" />
 
       <PanelLabel>Reason</PanelLabel>
       {editing ? (
@@ -244,6 +246,8 @@ export function DecisionDetailPanel({ decision: d, editing, onEdit, onCancel, on
       <PanelLabel>Evidence</PanelLabel>
       {d.quote ? (
         <EvidenceCard source={d.quoteSource ?? d.evidence} quote={d.quote} className="w-full" />
+      ) : d.evidence ? (
+        <p className="text-body-s text-grey-000">{d.evidence}</p>
       ) : (
         <p className="text-body-s text-grey-400">No evidence linked yet</p>
       )}

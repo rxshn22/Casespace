@@ -2,6 +2,10 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNo
 import { INTEGRATIONS, NEW_PROJECT_STAGES } from "../data/integrations";
 import type {
   CaseStudy,
+  StyleKit,
+  ShortVersion,
+  RecoverSession,
+  SiteSettings,
   ProjectVisuals,
   CaseStudyVersion,
   ChatTurn,
@@ -58,6 +62,16 @@ export type AppState = {
   caseStudies: Record<string, CaseStudy>;
   /** picked screens, mockup style and captions per project */
   visuals: Record<string, ProjectVisuals>;
+  /** the student's portfolio site | null until they first open Publish */
+  site: SiteSettings | null;
+  /** the Recover a decision flow in progress | null when none is open */
+  recover: RecoverSession | null;
+  /** short versions saved to projects, newest first */
+  shortVersions: ShortVersion[];
+  /** Community templates the student saved */
+  savedTemplates: string[];
+  /** null until the student saves their style kit */
+  styleKit: StyleKit | null;
 };
 
 export function initialState(): AppState {
@@ -77,10 +91,17 @@ export function initialState(): AppState {
     conversations: [],
     caseStudies: {},
     visuals: {},
+    site: null,
+    recover: null,
+    shortVersions: [],
+    savedTemplates: [],
+    styleKit: null,
   };
 }
 
 export const DEFAULT_VISUALS: ProjectVisuals = { picked: [], style: "Laptop and phone", generated: false, exportSize: "Web | 1600 px", captions: {} };
+
+export const DEFAULT_SITE: SiteSettings = { slug: "you", template: "Catalogue", headline: "", include: {}, lengths: {} };
 
 export const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
 const now = () => new Date().toISOString();
@@ -108,6 +129,7 @@ export type Action =
   | { type: "contribution/set"; projectId: string; part: string; owner: Ownership; teammate?: string }
   | { type: "roleLine/set"; projectId: string; line: string }
   | { type: "connection/set"; id: ConnectionId; connected: boolean }
+  | { type: "connection/connect"; id: ConnectionId; permissions?: { label: string; on: boolean }[] }
   | { type: "connection/permission"; id: ConnectionId; label: string; on: boolean }
   | { type: "review/add"; review: Review }
   | { type: "review/update"; id: string; patch: Partial<Review> }
@@ -116,6 +138,11 @@ export type Action =
   | { type: "conversation/append"; id: string; turn: ChatTurn }
   | { type: "caseStudy/set"; projectId: string; length: "Short" | "Long"; version: CaseStudyVersion }
   | { type: "visuals/set"; projectId: string; patch: Partial<ProjectVisuals> }
+  | { type: "site/set"; patch: Partial<SiteSettings> }
+  | { type: "recover/set"; session: RecoverSession | null }
+  | { type: "shortVersion/add"; item: ShortVersion }
+  | { type: "template/save"; id: string; saved: boolean }
+  | { type: "styleKit/set"; kit: StyleKit }
   | { type: "reset" }
   | { type: "hydrate"; state: AppState };
 
@@ -152,6 +179,8 @@ export function reducer(s: AppState, a: Action): AppState {
         conversations: s.conversations.filter((c) => c.projectId !== a.id),
         caseStudies: omit(s.caseStudies, a.id),
         visuals: omit(s.visuals, a.id),
+        recover: s.recover?.projectId === a.id ? null : s.recover,
+        shortVersions: s.shortVersions.filter((x) => x.projectId !== a.id),
       };
     case "project/publish":
       return {
@@ -216,7 +245,12 @@ export function reducer(s: AppState, a: Action): AppState {
       return { ...s, roleLines: { ...s.roleLines, [a.projectId]: a.line } };
 
     case "connection/set":
-      return { ...s, connections: s.connections.map((c) => (c.id === a.id ? { ...c, connected: a.connected } : c)) };
+      return { ...s, connections: s.connections.map((c) => (c.id === a.id ? { ...c, connected: a.connected, connectedAt: a.connected ? c.connectedAt : undefined } : c)) };
+    case "connection/connect":
+      return {
+        ...s,
+        connections: s.connections.map((c) => (c.id === a.id ? { ...c, connected: true, connectedAt: new Date().toISOString(), permissions: a.permissions ?? c.permissions } : c)),
+      };
     case "connection/permission":
       return {
         ...s,
@@ -255,6 +289,21 @@ export function reducer(s: AppState, a: Action): AppState {
 
     case "visuals/set":
       return { ...s, visuals: { ...s.visuals, [a.projectId]: { ...DEFAULT_VISUALS, ...s.visuals[a.projectId], ...a.patch } } };
+
+    case "site/set":
+      return { ...s, site: { ...DEFAULT_SITE, ...s.site, ...a.patch } };
+
+    case "recover/set":
+      return { ...s, recover: a.session };
+
+    case "shortVersion/add":
+      return { ...s, shortVersions: [a.item, ...s.shortVersions], projects: touch(s.projects, a.item.projectId) };
+
+    case "template/save":
+      return { ...s, savedTemplates: a.saved ? [...new Set([...s.savedTemplates, a.id])] : s.savedTemplates.filter((x) => x !== a.id) };
+
+    case "styleKit/set":
+      return { ...s, styleKit: a.kit };
 
     case "reset":
       return initialState();

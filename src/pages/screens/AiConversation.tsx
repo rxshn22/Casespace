@@ -97,7 +97,7 @@ function Conversation({ mode }: { mode: AiMode }) {
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    patchTurn(turnId, { status: "loading", error: undefined, reply: { prose: "", gaps: [], followups: [] } });
+    patchTurn(turnId, { status: "loading", error: undefined, errorMessage: undefined, reply: { prose: "", gaps: [], followups: [] } });
 
     const pid = projectIdRef.current;
     const context = await conversationContext(stateRef.current, pid, attRef.current);
@@ -117,7 +117,7 @@ function Conversation({ mode }: { mode: AiMode }) {
       patchTurn(turnId, { status: "done", reply: r.data });
       if (r.data.mode && r.data.mode !== modeRef.current) navigate(`/ai/${r.data.mode}`, { replace: true });
     } else {
-      patchTurn(turnId, { status: "error", error: r.error });
+      patchTurn(turnId, { status: "error", error: r.error, errorMessage: r.message });
     }
     setBusy(false);
   }
@@ -389,7 +389,7 @@ function AssistantTurn({ turn, isLast, attachments, card, setCard, onFollowUp, o
 
       {turn.status === "error" && (
         <div className="flex flex-col items-start gap-2.5">
-          <p className="text-body-l text-yellow-400">{AI_ERROR_COPY[(turn.error as AiError) ?? "bad-response"] ?? turn.error}</p>
+          <p className="text-body-l text-yellow-400">{turn.errorMessage ?? AI_ERROR_COPY[(turn.error as AiError) ?? "bad-response"] ?? turn.error}</p>
           <div className="flex gap-1.5">
             {(!isConnected() || turn.error === "unauthorized" || turn.error === "model-unavailable") && (
               <Button variant="neutral" onClick={() => window.dispatchEvent(new Event("casespace:ai-settings"))}>

@@ -53,7 +53,7 @@ export type Reply = {
 
 export type Turn =
   | { id: string; role: "user"; text: string; attachmentIds: string[] }
-  | { id: string; role: "assistant"; status: "loading" | "streaming" | "done" | "error"; reply: Reply; error?: string };
+  | { id: string; role: "assistant"; status: "loading" | "streaming" | "done" | "error"; reply: Reply; error?: string; errorMessage?: string };
 
 export const SEPARATOR = "###";
 

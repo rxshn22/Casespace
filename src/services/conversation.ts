@@ -21,6 +21,8 @@ export type Attachment = {
   url?: string;
   /** why it could not be read, and what fixes it */
   problem?: { message: string; fix?: "figma-token" };
+  /** screens or uploaded images as data URIs, sent to models that can see (Gemini through the Worker) */
+  images?: { name: string; uri: string }[];
   /** the upload itself, kept so it can be saved into a project */
   file?: File;
 };
@@ -91,6 +93,7 @@ export async function conversationContext(state: AppState, projectId: string | u
   if (others.length) parts.push(`OTHER PROJECTS | ${others.join(" | ")}`);
 
   const ready = attachments.filter((a) => a.status === "ready" && a.text);
+  const seen = attachments.filter((a) => a.images?.length);
   const unread = attachments.filter((a) => a.status !== "ready");
   if (attachments.length) {
     parts.push(
@@ -111,6 +114,10 @@ export async function conversationContext(state: AppState, projectId: string | u
     parts.push(`FILE TEXT | ${label(a)}\n${text}`);
     left -= text.length;
   }
+  if (seen.length)
+    parts.push(
+      `SCREEN IMAGES | attached to the latest message, in this order: ${seen.flatMap((a) => a.images!.map((i) => `${label(a)} | ${i.name}`)).join(" ; ")} | look at them for layout, hierarchy and visual decisions, name the screen you mean`,
+    );
   if (unread.length) parts.push(`NOT READ | ${unread.map(label).join(" | ")} | tell the student what to do so you can read them`);
   return parts.join("\n\n");
 }
@@ -124,8 +131,14 @@ export async function converse(
   mode: AiMode,
   onReply: (r: Reply) => void,
   signal?: AbortSignal,
+  images: string[] = [],
 ): Promise<AiResult<Reply>> {
-  const messages: Msg[] = [{ role: "system", content: systemPrompt(context, `${MODE_HINT[mode]}\n\n${FORMAT}`) }, ...history];
+  // images ride on the newest user message, so every follow-up still sees the screens
+  const lastUser = history.map((m) => m.role).lastIndexOf("user");
+  const messages: Msg[] = [
+    { role: "system", content: systemPrompt(context, `${MODE_HINT[mode]}\n\n${FORMAT}`) },
+    ...history.map((m, i) => (i === lastUser && images.length ? { ...m, images } : m)),
+  ];
   const r = await streamMessages(messages, (soFar) => onReply(parseReply(soFar, context, true)), { maxTokens: 1100, signal });
   if (!r.ok) return r;
   const reply = parseReply(r.text, context, false);

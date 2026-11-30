@@ -3,7 +3,7 @@ import { Button } from "../ui/Button";
 import { TextField } from "../ui/Fields";
 import { Modal } from "../ui/Modal";
 import { getFigmaToken, saveFigmaToken } from "../../services/linkReader";
-import { DEFAULT_MODEL, clearAiToken, getAiSettings, saveAiSettings, testConnection } from "../../services/aiService";
+import { AI_PROXY, DEFAULT_MODEL, clearAiToken, getAiSettings, saveAiSettings, testConnection } from "../../services/aiService";
 
 /*
   AI settings (Guidelines.md section 6) | opened from the avatar menu in the Main Sidebar
@@ -42,7 +42,7 @@ function AiSettingsForm({ onClose }: { onClose: () => void }) {
       open
       onClose={onClose}
       title="AI settings"
-      subtitle="Casespace answers from your own files using your Hugging Face token"
+      subtitle={AI_PROXY ? "AI is on for your account | Add your own tokens only if you want to use them instead" : "Casespace answers from your own files using your Hugging Face token"}
       width={480}
       actions={
         <>
@@ -58,7 +58,7 @@ function AiSettingsForm({ onClose }: { onClose: () => void }) {
       <div className="flex w-full flex-col gap-4">
         <div className="flex flex-col gap-1.5">
           <TextField
-            label="Hugging Face token"
+            label={AI_PROXY ? "Your own Hugging Face token (optional)" : "Hugging Face token"}
             type="password"
             autoComplete="off"
             spellCheck={false}
@@ -89,7 +89,7 @@ function AiSettingsForm({ onClose }: { onClose: () => void }) {
         />
         <div className="flex flex-col gap-1.5">
           <TextField
-            label="Figma token"
+            label={AI_PROXY ? "Your own Figma token (optional)" : "Figma token"}
             type="password"
             autoComplete="off"
             spellCheck={false}

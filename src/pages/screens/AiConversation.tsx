@@ -7,7 +7,7 @@ import { AssistantMessage, ChatComposer, FoundList, GapList, ProjectCTA, SourceR
 import { AiTag, EvidenceCard, SuggestionCard } from "../../components/content/Decisions";
 import { Button } from "../../components/ui/Button";
 import { FollowUpChip, Tag } from "../../components/ui/Chips";
-import { AI_ERROR_COPY, isConnected, type AiError } from "../../services/aiService";
+import { AI_ERROR_COPY, canSeeImages, isConnected, type AiError } from "../../services/aiService";
 import { clearHandoff, peekHandoff } from "../../services/composerHandoff";
 import { converse, conversationContext, label, SEPARATOR, type Attachment, type Reply, type Turn } from "../../services/conversation";
 import { extractText } from "../../services/fileStore";
@@ -71,6 +71,12 @@ function Conversation({ mode }: { mode: AiMode }) {
   /* ---------- reading files and links ---------- */
 
   async function readAttachment(a: Attachment): Promise<void> {
+    if (a.file && a.file.type.startsWith("image/")) {
+      // screenshots and exports: Gemini looks at them, other models are told they could not be read
+      if (canSeeImages() && a.file.size < 4_000_000) patchAtt(a.id, { status: "ready", images: [{ name: a.name, uri: await fileToDataUri(a.file) }] });
+      else patchAtt(a.id, { status: "unreadable", problem: { message: `${a.name} is an image | Attach a PDF of it so the AI can read it` } });
+      return;
+    }
     if (a.file) {
       const r = await extractText(a.file);
       patchAtt(a.id, r.status === "ready" && r.text ? { status: "ready", text: r.text, pages: r.pages } : { status: "unreadable", problem: { message: `${a.name} has no text the AI can read | Upload a PDF, Word or text file` } });
@@ -80,7 +86,7 @@ function Conversation({ mode }: { mode: AiMode }) {
     const link = findLinks(a.url)[0];
     if (!link) return;
     const r = await readLink(link);
-    if (r.ok) patchAtt(a.id, { status: "ready", name: r.name, text: r.text, pages: r.pages, frames: r.frames, problem: undefined });
+    if (r.ok) patchAtt(a.id, { status: "ready", name: r.name, text: r.text, pages: r.pages, frames: r.frames, images: r.images, problem: undefined });
     else patchAtt(a.id, { status: "unreadable", problem: { message: r.message, fix: r.error === "needs-figma-token" ? "figma-token" : undefined } });
   }
 
@@ -101,7 +107,8 @@ function Conversation({ mode }: { mode: AiMode }) {
         : { role: "assistant" as const, content: rawRef.current[t.id] ?? t.reply.prose },
     );
     const started = Date.now();
-    const r = await converse(messages, context, replyMode, (partial) => patchTurn(turnId, { status: "streaming", reply: partial }), controller.signal);
+    const images = attRef.current.flatMap((a) => a.images?.map((i) => i.uri) ?? []);
+    const r = await converse(messages, context, replyMode, (partial) => patchTurn(turnId, { status: "streaming", reply: partial }), controller.signal, images);
     if (controller.signal.aborted) return;
     // a short loading state even on a fast answer, so the reply does not flash in
     if (Date.now() - started < 450) await new Promise((res) => setTimeout(res, 450 - (Date.now() - started)));
@@ -563,4 +570,13 @@ function ReplyCardView({
       ) : undefined}
     </SuggestionCard>
   );
+}
+
+function fileToDataUri(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }

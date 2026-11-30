@@ -373,6 +373,8 @@ Bad params redirect: unknown project id to /projects, onboarding step outside 1 
 
 ## 6. Data and AI
 
+AI runs through the Casespace AI Worker (`worker/casespace-ai.js`, Cloudflare, free plan) so signed in users need no token. The Worker holds GEMINI_KEY and FIGMA_TOKEN as Cloudflare secrets, answers only the Casespace site, and passes requests straight through (native Gemini `streamGenerateContent`, Figma files, image exports and rendered images). Its address is `AI_PROXY` in `src/services/aiService.ts` (VITE_AI_PROXY overrides it), not a secret. Google's new "AQ." keys only work on Gemini's native endpoint, not the OpenAI compatible one, so the app sends a native Gemini body. A Hugging Face token saved in AI settings is an optional override. Figma files must be shared with the team Figma account ("Anyone with the link can view"); up to 10 screens are rendered as small JPGs so Gemini sees the design, and uploaded images are sent as images too.
+
 The app's content always comes from the user: what they type, upload, connect and decide. The components stay the same, the content changes.
 Sample data (`src/data/sample.ts`, copied from the Figma frames) is ONLY for the `/#/components` showcase. App screens, the store and aiService never import it, and `npm run build` fails if they do (`scripts/check-sample-imports.mjs`).
 

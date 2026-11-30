@@ -55,8 +55,6 @@ type PromptInputProps = {
   /** file types the picker offers, same format as <input accept> | empty means any */
   accept?: string;
   className?: string;
-  /** quiet look (Welcome): plain icons with no filled squares, the send icon turns blue once there is something to send */
-  minimal?: boolean;
 };
 
 /** about 12 lines of Body L before the text scrolls inside the box */
@@ -68,7 +66,6 @@ export function PromptInput({
   onSubmit,
   accept,
   className,
-  minimal = false,
 }: PromptInputProps) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
@@ -156,9 +153,7 @@ export function PromptInput({
       onDrop={onDrop}
       className={cn(
         "flex min-h-[118px] flex-col gap-2.5 rounded-card border-[0.8px] bg-grey-900 p-3.5 transition-colors duration-hover ease-out",
-        minimal
-          ? ready || dragging ? "border-grey-600" : "border-grey-800 hover:border-grey-700"
-          : ready || dragging ? "border-grey-100" : "border-transparent hover:border-grey-300",
+        ready || dragging ? "border-grey-100" : "border-transparent hover:border-grey-300",
         className,
       )}
     >
@@ -200,7 +195,7 @@ export function PromptInput({
           type="button"
           aria-label="Add files"
           onClick={() => fileInput.current?.click()}
-          className={cn(square, minimal ? "text-grey-400 hover:bg-grey-800 hover:text-grey-000" : "bg-grey-700 text-grey-200 hover:bg-grey-600 hover:text-grey-000")}
+          className={cn(square, "bg-grey-700 text-grey-200 hover:bg-grey-600 hover:text-grey-000")}
         >
           <Plus strokeWidth={1.75} />
         </button>
@@ -222,9 +217,7 @@ export function PromptInput({
           aria-disabled={!ready}
           className={cn(
             square,
-            minimal
-              ? ready ? "bg-primary-400 text-white hover:bg-primary-300" : "cursor-default text-grey-500"
-              : ready ? "bg-primary-400 text-white hover:bg-primary-300" : "cursor-default bg-grey-700 text-grey-200",
+            ready ? "bg-primary-400 text-white hover:bg-primary-300" : "cursor-default bg-grey-700 text-grey-200",
           )}
         >
           <CornerDownLeft strokeWidth={1.75} />

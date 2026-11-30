@@ -165,10 +165,14 @@ type StageColumnProps = {
   onDragStartFile?: (fileId: string) => void;
   onDragEndFile?: () => void;
   onMove?: (fileId: string, toColumn: string) => void;
+  /** show the Drop here slot | the timeline shows it only while a card is being dragged */
+  showDrop?: boolean;
+  /** shown when the column has no files */
+  emptyLabel?: string;
   className?: string;
 };
 
-export function StageColumn({ id, title, files, draggingId, onDragStartFile, onDragEndFile, onMove, className }: StageColumnProps) {
+export function StageColumn({ id, title, files, draggingId, onDragStartFile, onDragEndFile, onMove, showDrop = true, emptyLabel, className }: StageColumnProps) {
   const [over, setOver] = useState(false);
   return (
     <section
@@ -206,7 +210,8 @@ export function StageColumn({ id, title, files, draggingId, onDragStartFile, onD
           onDragEnd={onDragEndFile}
         />
       ))}
-      <DropSlot active={over} />
+      {files.length === 0 && emptyLabel && !showDrop && <p className="px-1 text-label-s text-grey-500">{emptyLabel}</p>}
+      {showDrop && <DropSlot active={over} />}
     </section>
   );
 }

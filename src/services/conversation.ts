@@ -20,7 +20,7 @@ export type Attachment = {
   frames?: string[];
   url?: string;
   /** why it could not be read, and what fixes it */
-  problem?: { message: string; fix?: "figma-token" | "drive" };
+  problem?: { message: string; fix?: "figma-token" };
   /** the upload itself, kept so it can be saved into a project */
   file?: File;
 };
@@ -115,7 +115,7 @@ export async function conversationContext(state: AppState, projectId: string | u
   return parts.join("\n\n");
 }
 
-export const label = (a: Attachment) => (a.source === "figma" ? `Figma: ${a.name}` : a.source === "drive" ? `Drive: ${a.name}` : a.name);
+export const label = (a: Attachment) => (a.source === "figma" ? `Figma: ${a.name}` : a.name);
 
 /** sends the conversation and streams the reply, prose first */
 export async function converse(

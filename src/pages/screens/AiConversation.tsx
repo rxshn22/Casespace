@@ -11,7 +11,7 @@ import { AI_ERROR_COPY, isConnected, type AiError } from "../../services/aiServi
 import { clearHandoff, peekHandoff } from "../../services/composerHandoff";
 import { converse, conversationContext, label, SEPARATOR, type Attachment, type Reply, type Turn } from "../../services/conversation";
 import { extractText } from "../../services/fileStore";
-import { connectDrive, findLinks, readLink } from "../../services/linkReader";
+import { findLinks, readLink } from "../../services/linkReader";
 import { newId, useStore, useStoreActions } from "../../store/AppStore";
 import type { Decision } from "../../data/types";
 
@@ -81,7 +81,7 @@ function Conversation({ mode }: { mode: AiMode }) {
     if (!link) return;
     const r = await readLink(link);
     if (r.ok) patchAtt(a.id, { status: "ready", name: r.name, text: r.text, pages: r.pages, frames: r.frames, problem: undefined });
-    else patchAtt(a.id, { status: "unreadable", problem: { message: r.message, fix: r.error === "needs-figma-token" ? "figma-token" : r.error === "needs-drive" ? "drive" : undefined } });
+    else patchAtt(a.id, { status: "unreadable", problem: { message: r.message, fix: r.error === "needs-figma-token" ? "figma-token" : undefined } });
   }
 
   /* ---------- sending ---------- */
@@ -124,7 +124,7 @@ function Conversation({ mode }: { mode: AiMode }) {
       ...message.files.map((file) => ({ id: newId("a"), name: file.name, source: "upload" as const, text: null, status: "reading" as const, file })),
       ...findLinks(message.text)
         .filter((l) => !attRef.current.some((a) => a.url === l.url))
-        .map((l) => ({ id: newId("a"), name: l.kind === "figma" ? "Figma file" : "Drive file", source: l.kind, text: null, status: "reading" as const, url: l.url })),
+        .map((l) => ({ id: newId("a"), name: l.kind === "figma" ? "Figma file" : "Google link", source: l.kind, text: null, status: "reading" as const, url: l.url })),
     ];
     setAtt([...attRef.current, ...added]);
     const user: Turn = { id: newId("t"), role: "user", text: message.text || "Here are my files", attachmentIds: added.map((a) => a.id) };
@@ -279,7 +279,7 @@ function Conversation({ mode }: { mode: AiMode }) {
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-[768px] flex-col gap-6 px-6 pb-8 pt-6">
           {turns.length === 0 && (
-            <p className="pt-24 text-center text-body-l text-grey-300">Ask about a project, paste a Figma or Google Drive link, or attach your files</p>
+            <p className="pt-24 text-center text-body-l text-grey-300">Ask about a project, paste a Figma link, or attach your files as PDFs</p>
           )}
           {turns.map((t) =>
             t.role === "user" ? (
@@ -353,22 +353,8 @@ type AssistantTurnProps = {
 
 function AssistantTurn({ turn, isLast, attachments, card, setCard, onFollowUp, onRetry, onAccept, onReview, onDecisionLog, busy }: AssistantTurnProps) {
   const r = turn.reply;
-  const [connecting, setConnecting] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const done = turn.status === "done";
   const needsFix = isLast ? attachments.filter((a) => a.problem) : [];
-
-  const connect = async () => {
-    setConnecting(true);
-    setProblem(null);
-    try {
-      await connectDrive();
-      onRetry();
-    } catch {
-      setProblem("Google Drive was not connected | Try again and allow access in the popup");
-    }
-    setConnecting(false);
-  };
 
   return (
     <AssistantMessage>
@@ -380,11 +366,6 @@ function AssistantTurn({ turn, isLast, attachments, card, setCard, onFollowUp, o
             </span>
           ))}
           <div className="flex flex-wrap gap-1.5">
-            {needsFix.some((a) => a.problem?.fix === "drive") && (
-              <Button variant="neutral" onClick={() => void connect()} disabled={connecting}>
-                {connecting ? "Connecting" : "Connect Google Drive"}
-              </Button>
-            )}
             {needsFix.some((a) => a.problem?.fix === "figma-token") && (
               <Button variant="neutral" onClick={() => window.dispatchEvent(new Event("casespace:ai-settings"))}>
                 Add Figma token
@@ -394,7 +375,6 @@ function AssistantTurn({ turn, isLast, attachments, card, setCard, onFollowUp, o
               Read again
             </Button>
           </div>
-          {problem && <span className="text-label-s text-yellow-400">{problem}</span>}
         </div>
       )}
 

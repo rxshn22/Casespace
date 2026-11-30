@@ -1,4 +1,4 @@
-import { getApps, initializeApp } from "firebase/app";
+import { initializeApp } from "firebase/app";
 import {
   GoogleAuthProvider,
   OAuthProvider,
@@ -64,25 +64,3 @@ export function watchAccount(cb: (user: FirebaseUser | null) => void) {
   return onAuthStateChanged(auth, cb);
 }
 
-/*
-  Google Drive read access for the AI conversation (Drive files, Docs, Sheets and Slides the student links)
-  Runs in a second Firebase app so it never changes who is signed in to Casespace, a guest can connect too
-  drive.readonly is a restricted Google scope: until the app passes Google's review, people see the
-  "Google hasn't verified this app" screen and only test users added in the Google Cloud console can continue
-  The access token lasts about an hour and is kept for this tab only
-*/
-const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
-
-export async function connectGoogleDrive(): Promise<{ token: string; email: string | null }> {
-  const driveApp = getApps().find((a) => a.name === "drive") ?? initializeApp(firebaseConfig()!, "drive");
-  const driveAuth = getAuth(driveApp);
-  const provider = new GoogleAuthProvider();
-  provider.addScope(DRIVE_SCOPE);
-  provider.setCustomParameters({ prompt: "select_account" });
-  const result = await signInWithPopup(driveAuth, provider);
-  const token = GoogleAuthProvider.credentialFromResult(result)?.accessToken;
-  const email = result.user.email;
-  await signOut(driveAuth).catch(() => undefined);
-  if (!token) throw new Error("no-token");
-  return { token, email };
-}

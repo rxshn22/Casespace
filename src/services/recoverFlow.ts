@@ -225,3 +225,31 @@ Reply with one JSON object and nothing else: {"body":"..."}`,
   const body = str(json(r.text)?.body, 400);
   return body ? { ok: true, text: body, data: body } : bad("The rewrite came back empty | Try again");
 }
+
+/* ---------- 3. Decision log: find evidence for one decision ---------- */
+
+/** Add evidence → Find it for me: the strongest quote in the project's files that backs the reason, checked word for word */
+export async function findEvidence(input: { decision: string; reason: string; screen: string }, context: string): Promise<AiResult<{ source: string; quote: string }>> {
+  const r = await streamMessages(
+    [
+      {
+        role: "system",
+        content: systemPrompt(
+          context,
+          `Find the one quote in the student's files that best backs this design decision and its reason
+Reply with one JSON object and nothing else: {"source":"file name, page N if known","quote":"8 to 40 words copied exactly from that file"}
+If nothing in the files backs it, reply {"source":null,"quote":null} | never invent a quote`,
+        ),
+      },
+      { role: "user", content: `SCREEN | ${input.screen}\nDECISION | ${input.decision}\nREASON | ${input.reason || "none yet"}` },
+    ],
+    () => undefined,
+    { maxTokens: 300, temperature: 0.2 },
+  );
+  if (!r.ok) return r;
+  const o = json(r.text);
+  const source = str(o?.source, 120);
+  const quote = str(o?.quote, 320);
+  if (!source || !quote || !quoteIsReal(quote, context)) return bad("Nothing in this project’s files backs this decision yet | Upload the notes or test results it comes from");
+  return { ok: true, text: quote, data: { source, quote } };
+}

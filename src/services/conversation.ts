@@ -40,8 +40,10 @@ export type Reply = {
   mode?: AiMode;
   title?: string;
   gaps: string[];
+  gapsIntro?: string;
   evidenceIntro?: string;
   evidence?: Quote;
+  strongestIntro?: string;
   strongest?: Quote;
   card?: ReplyCard;
   followups: string[];
@@ -73,28 +75,50 @@ export const SEPARATOR = "###";
 
 const MODE_HINT: Record<AiMode, string> = {
   files:
-    "The student shared files or a project | Sort every attached file into Research, Ideas, Design or Final | List what is missing for a case study | If they ask why something was decided, find the evidence in their files and suggest the reason",
+    "Right now the student is asking about their project, their files, their design or a decision they made | Answer exactly that | When files are attached, also sort them into Research, Ideas, Design or Final | If they ask why something was decided, find the evidence and suggest the reason",
   review:
-    "The student wants their case study reviewed the way a design hiring manager would | Name the 3 most important problems as gaps | Quote their strongest page | The card is the next step, a full review",
+    "Right now the student wants feedback on a case study, the way a design hiring manager would read it | Name the most important problems as gaps | Point to the strongest result or decision they show",
   short:
-    "The student wants a short version of their project | Write it only from facts in their context, credit teammates | The card is the draft itself with its word count",
+    "Right now the student wants a short version of their project | Write it only from facts in their context, credit teammates",
 };
 
-const FORMAT = `ANSWER FORMAT | always two parts
-PART 1 | one to three short sentences to the student, plain text, no markdown, no lists
-The first sentence says what you read and found, for example "I read your case study, 12 pages | Three things stand out:"
-End with a colon when the gaps list follows
+/* who the AI is in the conversation | facts come from the student, judgement is the AI's own and says so */
+const MENTOR = `YOU ARE a senior product designer mentoring a design student on their own project
+You can answer anything about their design: why a decision was made, whether it holds up, trade-offs and alternatives,
+layout, visual hierarchy, typography, color and contrast, accessibility (WCAG 2.2, contrast 4.5:1 for body text),
+interaction patterns, flows, information architecture, usability results and what they mean, and how to tell it in a case study
+FACTS vs JUDGEMENT: facts about their project (what they did, tested, found, decided, and the numbers) come ONLY from STUDENT CONTEXT and the screen images
+Your design knowledge and judgement are welcome: give a clear opinion, name the principle behind it, and say "my take" when it is your view, not their evidence
+When they ask why they decided something: find the reason in their files or decisions, and if it is not there, say so, offer the most likely reasons as questions for them to confirm, and never present a guess as their reason
+When they ask about a screen: look at the screen images, name the screen and the exact element, say what works and what to change
+Push back when a decision does not hold up, the way a good mentor would, and say what evidence would settle it
+Remember the whole conversation: follow-ups like "why" or "what about the other one" refer to what was just discussed`;
+
+const FORMAT = `HOW TO ANSWER
+Think first: what exactly did the student ask, what in their files answers it, and what would a design mentor tell them next
+Answer the question they asked, not a template | If they ask what something showed, give the actual findings with the numbers from their files
+Be specific to their project: name the screens, tasks, participants, numbers and decisions you found | Never generic advice that fits any project
+
+ANSWER FORMAT | always two parts
+PART 1 | the answer, plain text, no markdown, no bullet symbols | 2 to 5 sentences for a simple question, up to 3 short paragraphs (blank line between) for a critique or a why question
+Lead with the direct answer, then what it means for their case study | Put a colon at the end only when what follows is the gaps list
 Then a line with exactly ${SEPARATOR}
 PART 2 | one JSON object and nothing after it, no code fence:
-{"mode":"files|review|short","title":"project name, under 5 words","gaps":["what is missing or weak, under 9 words"],"evidenceIntro":"one sentence that leads into the quote","evidence":{"source":"file name, page N","quote":"words copied exactly from that file"},"strongest":{"source":"file name, page N","quote":"copied exactly"},"card":CARD,"followups":["3 next things the student could ask, under 6 words each"],"sort":{"Research":["file name"],"Ideas":[],"Design":[],"Final":[]},"decisions":0,"images":0}
-CARD is one of
-{"type":"reason","screen":"screen or feature","decision":"what was decided","text":"the reason, under 20 words"} | when the student asks why something was decided and a file supports it
-{"type":"draft","title":"project name | N words","text":"the short version"} | in short mode
-{"type":"next","text":"what a full review would give them, under 18 words"} | in review mode
-or null
-mode is what the student needs now: files to sort files or recover a decision, review for feedback on a case study, short for a short version
-Use null or [] for anything the context does not support | gaps has 0 to 4 items | quotes must be copied word for word from STUDENT CONTEXT
-sort lists only real file names from STUDENT CONTEXT | decisions counts design decisions the case study states | images counts images or screens it mentions`;
+{"mode":"files|review|short","title":"project name, under 5 words","gaps":[],"gapsIntro":"","evidence":null,"strongest":null,"card":null,"followups":[],"sort":{"Research":[],"Ideas":[],"Design":[],"Final":[]},"decisions":0,"images":0}
+
+FIELDS | every field is optional, leave it null or [] unless it truly adds something the answer does not already say
+mode | files, review or short | short ONLY when the student asked for a short version, summary, blurb, post or bullets | review ONLY when they asked for feedback on a case study | otherwise files
+gaps | 0 to 4 things missing or weak that block a strong case study, each an action under 9 words, for example "Add quotes from the 4 testers" | never repeat what PART 1 says
+gapsIntro | one short sentence before the gaps when PART 1 does not already lead into them, for example "To make this section stronger:"
+evidence | {"intro":"what this quote proves, one sentence","source":"file name, page or screen","quote":"copied word for word"} | ONLY a finding, result, user quote or stated reason that backs up your answer | never a heading, a label, a chart title, an instruction or a question from a test script
+strongest | review mode only | {"intro":"why it works, one sentence","source":"file name, page or screen","quote":"copied word for word"} | a full sentence that shows a result or decision, never a title
+card | one of
+  {"type":"reason","screen":"screen or feature","decision":"what was decided","text":"the reason, under 20 words"} | ONLY when the student asks why something was decided and a file supports the reason
+  {"type":"draft","title":"project name | N words","text":"the short version"} | ONLY in short mode
+  {"type":"next","text":"what a full review would give them, under 18 words"} | ONLY in review mode
+followups | 3 next questions the student would really ask about THIS project, under 6 words each, phrased as the student
+sort | only real file names from STUDENT CONTEXT | decisions | design decisions the case study states | images | images or screens it shows
+Quotes must be copied word for word from STUDENT CONTEXT, quotes that are not there are thrown away`;
 
 /** the student's context plus every attachment's text, within a character budget */
 export async function conversationContext(state: AppState, projectId: string | undefined, attachments: Attachment[], budget = 26_000) {
@@ -103,8 +127,18 @@ export async function conversationContext(state: AppState, projectId: string | u
   if (project?.text) parts.push(project.text);
   else if (state.user) parts.push(`STUDENT | ${state.user.fullName ?? state.user.name}`);
 
-  const others = state.projects.filter((p) => p.id !== projectId).map((p) => p.title);
-  if (others.length) parts.push(`OTHER PROJECTS | ${others.join(" | ")}`);
+  // the student's other work, so questions about any project or past decision can be answered
+  const others = state.projects.filter((p) => p.id !== projectId);
+  if (others.length)
+    parts.push("OTHER PROJECTS\n" + others.map((p) => [p.title, p.kind, p.term, p.summary].filter(Boolean).join(" | ")).join("\n"));
+  const otherDecisions = state.decisions.filter((d) => d.projectId !== projectId).slice(0, 40);
+  if (otherDecisions.length) {
+    const titles = new Map(state.projects.map((p) => [p.id, p.title]));
+    parts.push(
+      "DECISIONS IN OTHER PROJECTS\n" +
+        otherDecisions.map((d) => `${titles.get(d.projectId) ?? "project"} | ${d.screen} | ${d.decision} | reason: ${d.reason || "none yet"} | evidence: ${d.evidence || "none"}`).join("\n"),
+    );
+  }
 
   const ready = attachments.filter((a) => a.status === "ready" && a.text);
   const seen = attachments.filter((a) => a.images?.length);
@@ -151,10 +185,10 @@ export async function converse(
   // images ride on the newest user message, so every follow-up still sees the screens
   const lastUser = history.map((m) => m.role).lastIndexOf("user");
   const messages: Msg[] = [
-    { role: "system", content: systemPrompt(context, `${MODE_HINT[mode]}\n\n${FORMAT}`) },
+    { role: "system", content: systemPrompt(context, `${MENTOR}\n\n${MODE_HINT[mode]}\n\n${FORMAT}`) },
     ...history.map((m, i) => (i === lastUser && images.length ? { ...m, images } : m)),
   ];
-  const r = await streamMessages(messages, (soFar) => onReply(parseReply(soFar, context, true)), { maxTokens: 1100, signal, onThought });
+  const r = await streamMessages(messages, (soFar) => onReply(parseReply(soFar, context, true)), { maxTokens: 1500, signal, onThought });
   if (!r.ok) return r;
   const reply = parseReply(r.text, context, false);
   if (!reply.prose) return { ok: false, error: "bad-response", message: "The AI answer came back empty | Try again" };
@@ -185,7 +219,10 @@ function quote(v: unknown, context: string): Quote | undefined {
   const o = v as Record<string, unknown>;
   const q = str(o.quote, 300).replace(/^[“"']+|[”"']+$/g, "");
   const source = str(o.source, 120);
-  return q && source && quoteIsReal(q, context) ? { source, quote: q } : undefined;
+  // a quote has to say something: no questions from a test script, no headings or chart titles
+  const words = q.split(/\s+/).filter(Boolean).length;
+  const looksLikeTitle = words < 7 || /\?\s*$/.test(q) || (!/[.!,;:]/.test(q) && words < 10);
+  return q && source && !looksLikeTitle && quoteIsReal(q, context) ? { source, quote: q } : undefined;
 }
 
 export function parseReply(raw: string, context: string, partial: boolean): Reply {
@@ -232,15 +269,26 @@ export function parseReply(raw: string, context: string, partial: boolean): Repl
     : undefined;
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.round(v) : undefined);
 
+  const intro = (v: unknown) => (v && typeof v === "object" ? str((v as Record<string, unknown>).intro, 200) || undefined : undefined);
+  const mode = modeValue === "files" || modeValue === "review" || modeValue === "short" ? modeValue : undefined;
+  const evidence = quote(o.evidence, context);
+  // the strongest page only belongs to a case study review
+  const strongest = mode === "review" ? quote(o.strongest, context) : undefined;
+  const sameQuote = evidence && strongest && norm(evidence.quote) === norm(strongest.quote);
+  // cards only where they belong: a draft in short mode, the next step in review mode
+  const cardFits = parsedCard && (parsedCard.type === "reason" || (parsedCard.type === "draft" && mode === "short") || (parsedCard.type === "next" && mode === "review"));
+
   return {
     prose,
-    mode: modeValue === "files" || modeValue === "review" || modeValue === "short" ? modeValue : undefined,
+    mode,
     title: str(o.title, 60) || undefined,
     gaps: list(o.gaps, 4),
-    evidenceIntro: str(o.evidenceIntro, 160) || undefined,
-    evidence: quote(o.evidence, context),
-    strongest: quote(o.strongest, context),
-    card: parsedCard,
+    gapsIntro: str(o.gapsIntro, 120) || undefined,
+    evidenceIntro: evidence ? intro(o.evidence) || str(o.evidenceIntro, 160) || undefined : undefined,
+    evidence,
+    strongestIntro: sameQuote ? undefined : intro(o.strongest),
+    strongest: sameQuote ? undefined : strongest,
+    card: cardFits ? parsedCard : undefined,
     followups: list(o.followups, 3, 48),
     sort,
     decisions: num(o.decisions),

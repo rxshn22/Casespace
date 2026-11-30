@@ -145,6 +145,12 @@ function Conversation({ mode }: { mode: AiMode }) {
       const p = stateRef.current.projects.find((x) => x.title === message.project);
       if (p) setProjectIdBoth(p.id);
     }
+    // a project named in the message becomes the conversation's project, so its files and decisions are read
+    if (!projectIdRef.current) {
+      const lower = message.text.toLowerCase();
+      const named = stateRef.current.projects.find((p) => p.title.length > 2 && lower.includes(p.title.toLowerCase()));
+      if (named) setProjectIdBoth(named.id);
+    }
     const added: Attachment[] = [
       ...message.files.map((file) => ({ id: newId("a"), name: file.name, source: "upload" as const, text: null, status: "reading" as const, file })),
       ...findLinks(message.text)
@@ -389,6 +395,8 @@ function AssistantTurn({ turn, isLast, attachments, card, setCard, onFollowUp, o
   const done = turn.status === "done";
   const needsFix = isLast ? attachments.filter((a) => a.problem) : [];
 
+  const cardView = r.card ? <ReplyCardView reply={r} card={card} setCard={setCard} onAccept={onAccept} onReview={onReview} onDecisionLog={onDecisionLog} onSend={onFollowUp} /> : null;
+
   return (
     <AssistantMessage>
       {needsFix.length > 0 && (
@@ -438,7 +446,8 @@ function AssistantTurn({ turn, isLast, attachments, card, setCard, onFollowUp, o
       {r.prose && <p className="whitespace-pre-line text-body-l text-grey-000">{r.prose}</p>}
       {turn.status === "streaming" && !r.prose && <TypingDots />}
 
-      {done && r.gaps.length > 0 && <GapList gaps={r.gaps} />}
+      {/* order follows the answer: the draft it promised, then the proof, then what is missing, then the action */}
+      {done && r.card?.type === "draft" && cardView}
 
       {done && r.evidence && (
         <>
@@ -449,12 +458,19 @@ function AssistantTurn({ turn, isLast, attachments, card, setCard, onFollowUp, o
 
       {done && r.strongest && (
         <>
-          <p className="text-body-l text-grey-000">Your strongest page:</p>
+          <p className="text-body-l text-grey-000">{r.strongestIntro ?? "The strongest part of your case study:"}</p>
           <EvidenceCard className="w-full" source={r.strongest.source} quote={`“${r.strongest.quote}”`} status="Strong" />
         </>
       )}
 
-      {done && r.card && <ReplyCardView reply={r} card={card} setCard={setCard} onAccept={onAccept} onReview={onReview} onDecisionLog={onDecisionLog} onSend={onFollowUp} />}
+      {done && r.gaps.length > 0 && (
+        <>
+          {r.gapsIntro && (!/:\s*$/.test(r.prose) || r.card?.type === "draft" || r.evidence || r.strongest) && <p className="text-body-l text-grey-000">{r.gapsIntro}</p>}
+          <GapList gaps={r.gaps} />
+        </>
+      )}
+
+      {done && r.card && r.card.type !== "draft" && cardView}
 
       {done && isLast && r.followups.length > 0 && (
         <div className="flex flex-wrap gap-2">

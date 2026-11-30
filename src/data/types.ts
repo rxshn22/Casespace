@@ -89,7 +89,16 @@ export type Ownership = "Mine" | "Shared" | "Teammate’s";
 export type ContributionPart = { part: string; owner: Ownership; teammate?: string };
 export type Teammate = { name: string; work?: string; email?: string };
 
-export type ReviewSuggestion = { id: string; category: "Structure" | "Reasoning" | "Impact" | "Role"; title: string; body: string };
+export type ReviewSuggestion = {
+  id: string;
+  category: "Structure" | "Reasoning" | "Impact" | "Role" | "Visuals";
+  title: string;
+  body: string;
+  /** a short phrase copied from the case study, verified, so the preview can mark where the fix goes */
+  where?: string;
+  /** version 2: what changed, when this suggestion was fixed in the new upload */
+  fixedNote?: string;
+};
 export type ReviewScore = { label: string; value: number };
 export type ReadLevel = "Weak" | "Okay" | "Strong";
 
@@ -103,6 +112,17 @@ export type Review = {
   suggestions?: ReviewSuggestion[];
   howItReads?: { label: string; level: ReadLevel }[];
   feedback: Record<string, "applied" | "dismissed">;
+  /** the case study text that was reviewed | a pasted link keeps the text read from the page */
+  text?: string;
+  /** the text with applied suggestions, what Download new version saves */
+  revised?: string;
+  link?: string;
+  status?: "reading" | "ready" | "failed";
+  error?: string;
+  /** 1 for the first upload, 2+ after Upload new version */
+  version?: number;
+  /** the version before this one, kept to show 7 → 8/10 and what got fixed */
+  previous?: { fileName: string; scores: ReviewScore[]; suggestions: ReviewSuggestion[] };
 };
 
 export type ConnectionId = "figma" | "framer" | "sketch" | "google-drive" | "notion" | "dropbox";

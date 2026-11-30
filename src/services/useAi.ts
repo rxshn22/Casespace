@@ -1,3 +1,4 @@
+import type { ReviewSuggestion } from "../data/types";
 import { useEffect, useMemo, useState } from "react";
 import { useStore } from "../store/AppStore";
 import * as ai from "./aiService";
@@ -35,7 +36,10 @@ export function useAi(projectId?: string) {
         if (!text) return { ok: false as const, error: "bad-response" as const, message: "We could not read text from this file | Upload a PDF, Word or text file" };
         return ai.reviewCaseStudy(text);
       },
-      reviewText: (text: string) => ai.reviewCaseStudy(text),
+      /** previous: the earlier version's suggestions, for Upload new version */
+      reviewText: (text: string, previous?: ReviewSuggestion[]) => ai.reviewCaseStudy(text, "", previous),
+      applySuggestion: ai.applySuggestion,
+      readLink: ai.readLink,
     };
   }, [state, projectId, connected]);
 }

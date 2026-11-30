@@ -149,11 +149,18 @@ export async function streamMessages(
     signal,
     temperature = 0.3,
     onThought,
-  }: { maxTokens?: number; signal?: AbortSignal; temperature?: number; /** the model's thought summary so far, Gemini only */ onThought?: (soFar: string) => void } = {},
+    readUrls,
+  }: {
+    maxTokens?: number;
+    signal?: AbortSignal;
+    temperature?: number;
+    /** the model's thought summary so far, Gemini only */ onThought?: (soFar: string) => void;
+    /** lets Gemini open links in the prompt (url_context tool), Gemini only */ readUrls?: boolean;
+  } = {},
   settings = getAiSettings(),
 ): Promise<AiResult<string>> {
   if (!isConnected(settings)) return fail("not-connected");
-  if (useProxy(settings)) return streamGemini(messages, onText, { maxTokens, signal, temperature, onThought });
+  if (useProxy(settings)) return streamGemini(messages, onText, { maxTokens, signal, temperature, onThought, readUrls });
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener("abort", abort);
@@ -223,7 +230,7 @@ export async function streamMessages(
 
 type GeminiPart = { text?: string; thought?: boolean; inline_data?: { mime_type: string; data: string } };
 
-function geminiBody(messages: Msg[], maxTokens: number, temperature: number, thoughts: boolean) {
+function geminiBody(messages: Msg[], maxTokens: number, temperature: number, thoughts: boolean, readUrls = false) {
   const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
   const contents: { role: "user" | "model"; parts: GeminiPart[] }[] = [];
   for (const m of messages) {
@@ -242,6 +249,7 @@ function geminiBody(messages: Msg[], maxTokens: number, temperature: number, tho
   return {
     ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
     contents,
+    ...(readUrls ? { tools: [{ url_context: {} }] } : {}),
     // room for the model's own thinking on top of the answer
     generationConfig: {
       temperature,
@@ -255,7 +263,7 @@ function geminiBody(messages: Msg[], maxTokens: number, temperature: number, tho
 async function streamGemini(
   messages: Msg[],
   onText: (soFar: string) => void,
-  { maxTokens, signal, temperature, onThought }: { maxTokens: number; signal?: AbortSignal; temperature: number; onThought?: (soFar: string) => void },
+  { maxTokens, signal, temperature, onThought, readUrls }: { maxTokens: number; signal?: AbortSignal; temperature: number; onThought?: (soFar: string) => void; readUrls?: boolean },
 ): Promise<AiResult<string>> {
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -269,7 +277,7 @@ async function streamGemini(
     const res = await fetch(`${AI_PROXY}/ai`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(geminiBody(messages, maxTokens, temperature, Boolean(onThought))),
+      body: JSON.stringify(geminiBody(messages, maxTokens, temperature, Boolean(onThought), readUrls)),
       signal: controller.signal,
     });
     if (!res.ok || !res.body) {
@@ -384,28 +392,112 @@ export type ReviewResult = {
   scores: ReviewScore[];
   suggestions: ReviewSuggestion[];
   howItReads: { label: string; level: ReadLevel }[];
+  /** version 2: earlier suggestions the new upload fixed, with what changed */
+  fixed: { id: string; note: string }[];
 };
 
-/** Review a case study the student uploaded or pasted */
-export async function reviewCaseStudy(caseStudyText: string, context = ""): Promise<AiResult<ReviewResult>> {
+/**
+  Review a case study the student uploaded or pasted
+  previous: the earlier version's suggestions, so the model says which ones the new upload fixed
+*/
+export async function reviewCaseStudy(caseStudyText: string, context = "", previous?: ReviewSuggestion[]): Promise<AiResult<ReviewResult>> {
+  const text = caseStudyText.slice(0, 20_000);
   const r = await ask(
     context,
     [
       "Review this case study the way a design hiring manager would | Answer in exactly this format and nothing else",
       "SCORES | Clarity <1-10> | Story <1-10> | Visuals <1-10>",
       "READS | Your role <Weak|Okay|Strong> | Reasoning behind decisions <Weak|Okay|Strong> | Process <Weak|Okay|Strong> | Visuals <Weak|Okay|Strong> | Results <Weak|Okay|Strong>",
-      "Then 3 to 6 lines, one suggestion each: <Structure|Reasoning|Impact|Role> | <title under 8 words> | <what to change, under 30 words>",
+      ...(previous?.length
+        ? [
+            "FIXED | <id>: <what changed, under 15 words> | <id>: <what changed> ... list only earlier suggestions this version really fixed, or FIXED | none",
+            "Then one line per thing that still needs work, earlier suggestions that are not fixed included, at most 6:",
+          ]
+        : ["Then 3 to 6 lines, one suggestion each, most important first:"]),
+      "<Structure|Reasoning|Impact|Role|Visuals> | <title under 8 words> | <what to change, under 30 words, talk to the student as you> | <the exact words, under 12, copied from the case study where the fix goes, or none>",
       "Judge Visuals only from what the text says about images, mark it Okay if you cannot tell",
+      "Point at what is really in the text | never claim something is missing when it is there",
+      ...(previous?.length ? ["", "EARLIER VERSION SUGGESTIONS", ...previous.map((p) => `${p.id} | ${p.category} | ${p.title} | ${p.body}`)] : []),
       "",
       "CASE STUDY",
-      caseStudyText.slice(0, 20_000),
+      text,
     ].join("\n"),
-    700,
+    900,
   );
   if (!r.ok) return r;
-  const parsed = parseReview(r.text);
+  const parsed = parseReview(r.text, text, previous);
   if (!parsed) return fail("bad-response");
   return { ok: true, text: `${parsed.suggestions.length} suggestions to make the story land faster`, data: parsed };
+}
+
+/**
+  Apply one review suggestion to the case study text
+  The model answers with small find and replace edits, every find is checked against the text so nothing else changes
+  Facts the text does not have become [brackets] for the student to fill in, never invented
+*/
+export async function applySuggestion(caseStudyText: string, suggestion: { title: string; body: string; where?: string }): Promise<AiResult<string>> {
+  const text = caseStudyText.slice(0, 20_000);
+  const r = await ask(
+    "",
+    [
+      "Apply this suggestion to the case study below with the smallest edits that do it",
+      `SUGGESTION: ${suggestion.title} | ${suggestion.body}${suggestion.where ? ` | about: "${suggestion.where}"` : ""}`,
+      "Answer with JSON only: {\"edits\":[{\"find\":\"<exact text copied from the case study, a whole sentence or heading>\",\"replace\":\"<the new text that takes its place>\"}]}",
+      "To add something, find the sentence it goes after and replace it with that sentence plus the new text | to move something, delete it with an empty replace and add it where it belongs",
+      "Write in the student's own voice | keep every fact | when the fix needs a fact the text does not have, write a short [placeholder in brackets] for the student to fill in, never invent numbers, quotes or results",
+      "",
+      "CASE STUDY",
+      text,
+    ].join("\n"),
+    1200,
+  );
+  if (!r.ok) return r;
+  const json = r.text.slice(r.text.indexOf("{"), r.text.lastIndexOf("}") + 1);
+  let edits: { find?: unknown; replace?: unknown }[] = [];
+  try {
+    edits = (JSON.parse(json) as { edits?: typeof edits }).edits ?? [];
+  } catch {
+    return fail("bad-response");
+  }
+  let out = caseStudyText;
+  let applied = 0;
+  for (const e of edits) {
+    if (typeof e.find !== "string" || typeof e.replace !== "string" || !e.find.trim()) continue;
+    const at = out.indexOf(e.find);
+    if (at < 0) continue;
+    out = out.slice(0, at) + e.replace + out.slice(at + e.find.length);
+    applied++;
+  }
+  if (!applied) return { ok: false, error: "bad-response", message: "The AI could not find where to make this change | Try again, or edit it yourself" };
+  return { ok: true, text: `${applied} ${applied === 1 ? "change" : "changes"}`, data: out };
+}
+
+/**
+  Read a case study from a link (Behance, Notion, a portfolio page)
+  Gemini opens the page itself with its URL context tool | only through the Casespace AI Worker
+*/
+export async function readLink(url: string): Promise<AiResult<string>> {
+  const settings = getAiSettings();
+  if (!useProxy(settings)) return { ok: false, error: "model-unavailable", message: "Reading links needs Casespace AI | Upload a PDF of the case study instead" };
+  const r = await streamMessages(
+    [
+      {
+        role: "user",
+        content: [
+          `Open ${url} and copy the case study on that page as plain text`,
+          "Keep its headings, each on its own line, and its paragraphs in order | describe each image in one line as [Image: what it shows]",
+          "Copy, do not summarise or improve | if you cannot open the page or it has no case study, answer exactly: CANNOT READ",
+        ].join("\n"),
+      },
+    ],
+    () => undefined,
+    { maxTokens: 4000, temperature: 0, readUrls: true },
+    settings,
+  );
+  if (!r.ok) return r;
+  if (/^\s*CANNOT READ/i.test(r.text) || r.text.trim().length < 200)
+    return { ok: false, error: "bad-response", message: "We could not read that page | Check that it is public, or upload a PDF of it" };
+  return r;
 }
 
 export type ShortFormat = "LinkedIn post" | "Résumé bullets" | "Portfolio blurb";
@@ -447,11 +539,20 @@ export async function testConnection(token: string, model: string): Promise<AiRe
 
 /* ---------- parsing ---------- */
 
-const CATEGORIES = ["Structure", "Reasoning", "Impact", "Role"] as const;
+const CATEGORIES = ["Structure", "Reasoning", "Impact", "Role", "Visuals"] as const;
 const LEVELS: ReadLevel[] = ["Weak", "Okay", "Strong"];
+const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-function parseReview(answer: string): ReviewResult | null {
-  const lines = answer.split("\n").map((l) => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, "").trim()).filter(Boolean);
+/** the phrase as it is written in the text, or undefined when the model made it up */
+function locate(phrase: string | undefined, text: string) {
+  const p = (phrase ?? "").replace(/^["'“”]+|["'“”]+$/g, "").trim();
+  if (!p || /^none$/i.test(p) || p.length < 6) return undefined;
+  if (text.includes(p)) return p;
+  return squash(text).includes(squash(p)) ? p : undefined;
+}
+
+function parseReview(answer: string, text = "", previous?: ReviewSuggestion[]): ReviewResult | null {
+  const lines = answer.split("\n").map((l) => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, "").replace(/\*\*/g, "").trim()).filter(Boolean);
   const cells = (l: string) => l.split("|").map((x) => x.trim()).filter(Boolean);
 
   const scoreLine = lines.find((l) => /^scores\b/i.test(l));
@@ -476,17 +577,30 @@ function parseReview(answer: string): ReviewResult | null {
         .filter((x) => x !== null)
     : [];
 
+  const known = new Set((previous ?? []).map((p) => p.id));
+  const fixedLine = lines.find((l) => /^fixed\b/i.test(l));
+  const fixed = fixedLine
+    ? cells(fixedLine)
+        .slice(1)
+        .map((c) => c.match(/^(s\d+)\s*[:\-]\s*(.+)$/i))
+        .filter((m): m is RegExpMatchArray => !!m && known.has(m[1].toLowerCase()))
+        .map((m) => ({ id: m[1].toLowerCase(), note: cleanText(m[2]) }))
+    : [];
+
+  // new ids continue after the earlier version's, so a fixed s2 and a new s2 never clash
+  const offset = previous?.length ? Math.max(...previous.map((p) => Number(p.id.slice(1)) || 0)) : 0;
   const suggestions: ReviewSuggestion[] = lines
     .filter((l) => CATEGORIES.some((c) => l.toLowerCase().startsWith(c.toLowerCase())))
     .map(cells)
     .filter((c) => c.length >= 3)
     .slice(0, 6)
-    .map(([cat, title, ...body], i) => ({
-      id: `s${i + 1}`,
+    .map(([cat, title, body, where], i) => ({
+      id: `s${offset + i + 1}`,
       category: CATEGORIES.find((c) => c.toLowerCase() === cat.toLowerCase()) ?? "Structure",
       title: cleanText(title),
-      body: cleanText(body.join(", ")),
+      body: cleanText(body),
+      where: locate(where, text),
     }));
 
-  return suggestions.length ? { scores, suggestions, howItReads } : null;
+  return suggestions.length || fixed.length ? { scores, suggestions, howItReads, fixed } : null;
 }

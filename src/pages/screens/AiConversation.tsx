@@ -9,6 +9,7 @@ import { Button } from "../../components/ui/Button";
 import { FollowUpChip, Tag } from "../../components/ui/Chips";
 import { AI_ERROR_COPY, canSeeImages, isConnected, type AiError } from "../../services/aiService";
 import { clearHandoff, peekHandoff } from "../../services/composerHandoff";
+import { onAiMeta } from "../../services/aiService";
 import { converse, conversationContext, label, SEPARATOR, type Attachment, type Reply, type Turn } from "../../services/conversation";
 import { extractText } from "../../services/fileStore";
 import { findLinks, readLink } from "../../services/linkReader";
@@ -114,14 +115,28 @@ function Conversation({ mode }: { mode: AiMode }) {
     const asked = Date.now();
     let phase: "waiting" | "thinking" | "writing" = "waiting";
     let firstAt = 0;
+    let skipped: { label: string; done: boolean }[] = [];
+    let modelName = "";
     const tick = () => {
+      const started = { label: `Gemini started${modelName ? ` | ${modelName}` : ""} | ${firstAt ? `${Math.round((firstAt - asked) / 1000) || 1}s` : secs(asked)}`, done: true };
       if (phase === "waiting")
-        setLive([gathered, { label: `Waiting for Gemini to start | ${secs(asked)}${Date.now() - asked > 20_000 ? " | long files take a little longer" : ""}`, done: false }]);
-      else if (phase === "thinking") setLive([gathered, { label: `Gemini started | ${secs(asked)}`, done: true }, { label: `Thinking it through | ${secs(firstAt)}`, done: false }]);
-      else setLive([gathered, { label: `Gemini started | ${Math.round((firstAt - asked) / 1000) || 1}s`, done: true }, { label: "Writing the answer", done: false }]);
+        setLive([gathered, ...skipped, { label: `Waiting for Gemini to start | ${secs(asked)}${Date.now() - asked > 20_000 ? " | long files take a little longer" : ""}`, done: false }]);
+      else if (phase === "thinking") setLive([gathered, ...skipped, started, { label: `Thinking it through | ${secs(firstAt)}`, done: false }]);
+      else setLive([gathered, ...skipped, started, { label: "Writing the answer", done: false }]);
     };
     tick();
     const ticker = window.setInterval(tick, 1000);
+    // the Worker says which model answered and what it skipped on the way (only when the Worker is used)
+    const stopMeta = onAiMeta((m) => {
+      modelName = m.model;
+      skipped = m.tries
+        .filter((t) => t.model !== m.model)
+        .map((t) => ({
+          label: `Skipped ${t.model} | ${t.status === "timeout" ? `no answer in ${Math.round(t.ms / 1000)}s` : t.status === "429" ? "out of free requests" : t.status === "404" || t.status === "400" ? "not available" : "busy"}`,
+          done: true,
+        }));
+      tick();
+    });
     const reached = (next: "thinking" | "writing") => {
       if (phase === "writing" || phase === next) return;
       if (!firstAt) firstAt = Date.now();
@@ -155,9 +170,10 @@ function Conversation({ mode }: { mode: AiMode }) {
       (thinking) => (reached("thinking"), patchTurn(turnId, { thinking })),
     );
     window.clearInterval(ticker);
+    stopMeta();
     if (controller.signal.aborted) return;
-    if (r.ok) setLive([gathered, { label: `Answered in ${secs(asked)}`, done: true }]);
-    else setLive([gathered]);
+    if (r.ok) setLive([gathered, ...skipped, { label: `Answered in ${secs(asked)}${modelName ? ` | ${modelName}` : ""}`, done: true }]);
+    else setLive([gathered, ...skipped]);
     // a short loading state even on a fast answer, so the reply does not flash in
     if (Date.now() - started < 450) await new Promise((res) => setTimeout(res, 450 - (Date.now() - started)));
     if (r.ok) {

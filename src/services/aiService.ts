@@ -230,6 +230,16 @@ export async function streamMessages(
 
 /* ---------- Gemini through the Casespace AI Worker ---------- */
 
+/** which model answered and what the Worker tried first ("model:status:ms"), for the Thinking panel */
+export type AiMeta = { model: string; tries: { model: string; status: string; ms: number }[] };
+const metaListeners = new Set<(m: AiMeta) => void>();
+export function onAiMeta(fn: (m: AiMeta) => void) {
+  metaListeners.add(fn);
+  return () => {
+    metaListeners.delete(fn);
+  };
+}
+
 type GeminiPart = { text?: string; thought?: boolean; inline_data?: { mime_type: string; data: string } };
 
 function geminiBody(messages: Msg[], maxTokens: number, temperature: number, thoughts: boolean, readUrls = false) {
@@ -283,6 +293,14 @@ async function streamGemini(
       body: JSON.stringify(geminiBody(messages, maxTokens, temperature, Boolean(onThought), readUrls)),
       signal: controller.signal,
     });
+    const tries = (res.headers.get("X-Casespace-Tries") ?? "")
+      .split(",")
+      .filter(Boolean)
+      .map((t) => {
+        const [model, status, ms] = t.split(":");
+        return { model, status, ms: Number(ms) || 0 };
+      });
+    metaListeners.forEach((fn) => fn({ model: res.headers.get("X-Casespace-Model") ?? "", tries }));
     if (!res.ok || !res.body) {
       // Google says why in error.message, keep it so the screen can show it
       const detail = await res

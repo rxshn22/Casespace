@@ -12,6 +12,11 @@
 */
 /* newest first | Google retired gemini-2.5-flash for new users (Nov 2026) and points to gemini-3.8-flash */
 const FALLBACKS = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-flash-lite-latest"];
+/* retired models (400, 404) are kept here for an hour per Worker instance | how long one model gets to start answering */
+const RETIRED = new Map();
+const WAIT_MS = 12_000;
+/* the model that answered last, tried first next time | per Worker instance */
+let lastGood = "";
 const ALLOWED = ["https://rxshn22.github.io", "http://localhost:5173", "http://localhost:4173"];
 
 export default {
@@ -22,6 +27,8 @@ export default {
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Max-Age": "86400",
+      // the app reads which model answered and what was skipped, for the Thinking panel
+      "Access-Control-Expose-Headers": "X-Casespace-Model, X-Casespace-Tries",
       Vary: "Origin",
     };
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -39,25 +46,50 @@ export default {
     if (url.pathname === "/ai" && request.method === "POST") {
       // kept as bytes, not parsed, so it can be sent again to the next model
       const body = await request.arrayBuffer();
-      const models = [...new Set([env.MODEL, ...FALLBACKS].filter(Boolean))];
+      const now = Date.now();
+      // models Google said are retired are skipped for an hour, so later requests don't spend time on them again
+      const models = [...new Set([lastGood, env.MODEL, ...FALLBACKS].filter(Boolean))].filter((m) => !(RETIRED.get(m) > now));
       let upstream;
+      let used = "";
       let firstError;
+      const tries = [];
       for (const model of models) {
-        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
-          body,
-        });
-        if (upstream.ok || upstream.status === 401 || upstream.status === 403) break;
+        const t0 = Date.now();
+        // a model that hasn't started answering in 12s is skipped (a working one starts streaming in a few seconds), the next one gets a chance
+        const stop = new AbortController();
+        const timer = setTimeout(() => stop.abort(), WAIT_MS);
+        try {
+          upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+            body,
+            signal: stop.signal,
+          });
+        } catch {
+          tries.push(`${model}:timeout:${Date.now() - t0}`);
+          upstream = undefined;
+          continue;
+        } finally {
+          clearTimeout(timer);
+        }
+        tries.push(`${model}:${upstream.status}:${Date.now() - t0}`);
+        if (upstream.ok || upstream.status === 401 || upstream.status === 403) {
+          used = model;
+          if (upstream.ok) lastGood = model;
+          break;
+        }
+        if (upstream.status === 404 || upstream.status === 400) RETIRED.set(model, now + 3_600_000);
         // if every model fails, show the most useful reason: busy or out of requests (429, 5xx) beats retired (400, 404)
         const failed = { status: upstream.status, text: await upstream.text() };
         const busy = (x) => x.status === 429 || x.status >= 500;
         if (!firstError || (!busy(firstError) && busy(failed))) firstError = failed;
       }
+      const info = { "X-Casespace-Model": used, "X-Casespace-Tries": tries.join(",") };
+      if (!upstream) return reply({ error: { message: "Every Gemini model took too long to start | Try again in a minute" } }, 504, { ...cors, ...info });
       if (!upstream.ok && firstError && upstream.status !== 401 && upstream.status !== 403) {
-        return new Response(firstError.text, { status: firstError.status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+        return new Response(firstError.text, { status: firstError.status, headers: { ...cors, ...info, "Content-Type": "application/json", "Cache-Control": "no-store" } });
       }
-      return pass(upstream, cors);
+      return pass(upstream, { ...cors, ...info });
     }
 
     // Figma file, frames and image exports: /figma/files/KEY, /figma/files/KEY/nodes?ids=, /figma/images/KEY?ids=

@@ -31,15 +31,18 @@ function IconTile({ icon }: { icon?: ReactNode }) {
   Default grey-950 | Variant2 (hover) grey-900
   Icon tile + 16px arrow, title Body L SemiBold grey-100, description Body M grey-300
 */
-type ActionCardProps = { title: string; description: string; icon?: ReactNode; onClick?: () => void; forceHover?: boolean; className?: string };
+type ActionCardProps = { title: string; description: string; icon?: ReactNode; onClick?: () => void; forceHover?: boolean; fill?: boolean; className?: string };
 
-export function ActionCard({ title, description, icon, onClick, forceHover, className }: ActionCardProps) {
+/** fill: grows to share its row (How Casespace works on Home | First visit) instead of the fixed 171 */
+export function ActionCard({ title, description, icon, onClick, forceHover, fill, className }: ActionCardProps) {
   return (
     <button
       type="button"
       onClick={onClick}
       className={cn(
-        "group flex w-[171px] flex-col items-start gap-3.5 rounded-card border border-grey-800 p-3.5 text-left cursor-pointer transition-colors duration-hover ease-out",
+        "group flex flex-col items-start gap-3.5",
+        fill ? "min-w-0 flex-1" : "w-[171px]",
+        " rounded-card border border-grey-800 p-3.5 text-left cursor-pointer transition-colors duration-hover ease-out",
         forceHover ? "bg-grey-900" : "bg-grey-950 hover:bg-grey-900",
         className,
       )}

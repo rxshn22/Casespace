@@ -83,6 +83,7 @@ function OnboardingFlow({ step }: { step: number }) {
       type: "user/set",
       user: {
         id: account?.uid ?? "guest",
+        // no name from the account (Outlook guest): the sidebar shows the workspace, the greeting goes without a name
         name: first || name,
         fullName: account?.name ?? undefined,
         email: account?.email ?? undefined,

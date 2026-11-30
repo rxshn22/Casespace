@@ -50,7 +50,7 @@ export default function Login() {
         <main className="flex w-full flex-1 items-center justify-center py-8">
           <section
             aria-labelledby="login-title"
-            className="flex w-[372px] max-w-full flex-col items-center rounded-panel border border-dashed border-grey-900 bg-grey-950 px-[25px] pt-14 pb-10"
+            className="flex w-[372px] max-w-full flex-col items-center rounded-panel border border-grey-800 bg-grey-950 px-[25px] pt-14 pb-10"
           >
             <div className="flex w-[322px] max-w-full flex-col items-center text-center">
               <h1 id="login-title" className="text-h1 text-grey-200">
@@ -60,7 +60,7 @@ export default function Login() {
                 <br />
                 with <em className="font-semibold text-grey-000">great clarity</em>
               </h1>
-              <p className="mt-6 text-body-l text-grey-200">Projects polished in real time</p>
+              <p className="mt-6 text-body-xl text-grey-200">Projects polished in real time</p>
 
               <div className="mt-[49px] flex w-[274px] max-w-full flex-col gap-3">
                 <ProviderButton icon={<GoogleLogo size={20} />} busy={pending === "google"} disabled={busy} onClick={() => start("google")}>
@@ -75,7 +75,7 @@ export default function Login() {
               </div>
 
               <div aria-hidden className="mt-9 h-px w-full bg-grey-800" />
-              <p className="mt-[33px] text-label-l text-grey-200">
+              <p className="mt-[33px] text-label-l text-grey-300">
                 By continuing you agree to our
                 <br />
                 terms &amp; conditions and privacy policy

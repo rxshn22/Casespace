@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
 import { CornerDownLeft, Plus } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { FileChip } from "./Chat";
@@ -56,6 +56,9 @@ type PromptInputProps = {
   className?: string;
 };
 
+/** about 12 lines of Body L before the text scrolls inside the box */
+const MAX_TEXT_HEIGHT = 264;
+
 export function PromptInput({
   placeholder = "Start describing your problem statement...",
   label = "Describe your case study",
@@ -68,7 +71,19 @@ export function PromptInput({
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
   const id = useId();
+
+  // grows with the text (the box is bottom anchored on Welcome, so it grows upward), scrolls after MAX_TEXT_HEIGHT
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    // the CSS max-height also keeps it clear of the text above on short screens
+    const cap = Math.min(MAX_TEXT_HEIGHT, parseFloat(getComputedStyle(el).maxHeight) || MAX_TEXT_HEIGHT);
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, cap)}px`;
+    el.style.overflowY = el.scrollHeight > cap ? "auto" : "hidden";
+  }, [text]);
   const ready = text.trim().length > 0 || files.length > 0;
 
   const addFiles = (list: FileList | File[] | null) => {
@@ -132,13 +147,14 @@ export function PromptInput({
         {label}
       </label>
       <textarea
+        ref={area}
         id={id}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={onKeyDown}
         placeholder={placeholder}
         rows={2}
-        className="min-h-11 w-full flex-1 resize-none bg-transparent text-body-l text-white outline-none placeholder:text-grey-400"
+        className="min-h-11 max-h-[max(44px,calc(100dvh-620px))] w-full resize-none bg-transparent text-body-l text-white outline-none placeholder:text-grey-400"
       />
       {error && (
         <p role="alert" className="text-label-xs text-yellow-400">

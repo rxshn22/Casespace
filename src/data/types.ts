@@ -74,6 +74,8 @@ export type Decision = {
   saved?: string;
   usedIn?: string;
   aiSuggested?: boolean;
+  /** the six part rationale from Recover a decision, when it came from there */
+  rationale?: RationalePart[];
 };
 
 /** an AI suggested reason waiting for Accept, Edit or Reject */
@@ -154,4 +156,35 @@ export type SiteSettings = {
   lengths: Record<string, "Short" | "Long">;
   domain?: { name: string; verified: boolean };
   publishedAt?: string;
+};
+
+/* ---------- Recover a decision (1540:27276 to 1653:29147) ---------- */
+
+export type RecoverQuote = { source: string; quote: string };
+/** what the AI found in the student's files to pre-fill the six questions | every field comes from their files */
+export type RecoverDraft = {
+  /** the decision in a few words, for example Map to list view */
+  decision: string;
+  q1: { question: string; hint: string; quotes: RecoverQuote[]; chips: string[] };
+  q2: { question: string; hint: string; before?: string; after?: string; chips: string[]; placeholder: string };
+  q3: { question: string; hint: string; options: { name: string; detail: string }[]; placeholder: string };
+  q4: { question: string; hint: string; evidence: { name: string; detail: string; strong: boolean }[] };
+  q5: { question: string; hint: string; gained: string[]; gaveUp: string[] };
+  q6: { question: string; hint: string; metrics: { label: string; before: string; after: string; source: string }[] };
+};
+export type RecoverMetric = { label: string; before: string; after: string; source?: string };
+export type RecoverAnswer = {
+  text: string;
+  /** picked explorations (Q3), evidence (Q4) | kept trade-offs (Q5) as "+ item" and "- item" */
+  picks: string[];
+  metrics?: RecoverMetric[];
+  skipped?: boolean;
+};
+export type RationalePart = { label: string; body: string; source?: string };
+export type RecoverSession = {
+  projectId: string;
+  draft: RecoverDraft;
+  answers: Record<number, RecoverAnswer>;
+  rationale?: RationalePart[];
+  startedAt: string;
 };

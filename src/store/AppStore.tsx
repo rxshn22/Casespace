@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNo
 import { INTEGRATIONS, NEW_PROJECT_STAGES } from "../data/integrations";
 import type {
   CaseStudy,
+  RecoverSession,
   SiteSettings,
   ProjectVisuals,
   CaseStudyVersion,
@@ -61,6 +62,8 @@ export type AppState = {
   visuals: Record<string, ProjectVisuals>;
   /** the student's portfolio site | null until they first open Publish */
   site: SiteSettings | null;
+  /** the Recover a decision flow in progress | null when none is open */
+  recover: RecoverSession | null;
 };
 
 export function initialState(): AppState {
@@ -81,6 +84,7 @@ export function initialState(): AppState {
     caseStudies: {},
     visuals: {},
     site: null,
+    recover: null,
   };
 }
 
@@ -123,6 +127,7 @@ export type Action =
   | { type: "caseStudy/set"; projectId: string; length: "Short" | "Long"; version: CaseStudyVersion }
   | { type: "visuals/set"; projectId: string; patch: Partial<ProjectVisuals> }
   | { type: "site/set"; patch: Partial<SiteSettings> }
+  | { type: "recover/set"; session: RecoverSession | null }
   | { type: "reset" }
   | { type: "hydrate"; state: AppState };
 
@@ -159,6 +164,7 @@ export function reducer(s: AppState, a: Action): AppState {
         conversations: s.conversations.filter((c) => c.projectId !== a.id),
         caseStudies: omit(s.caseStudies, a.id),
         visuals: omit(s.visuals, a.id),
+        recover: s.recover?.projectId === a.id ? null : s.recover,
       };
     case "project/publish":
       return {
@@ -265,6 +271,9 @@ export function reducer(s: AppState, a: Action): AppState {
 
     case "site/set":
       return { ...s, site: { ...DEFAULT_SITE, ...s.site, ...a.patch } };
+
+    case "recover/set":
+      return { ...s, recover: a.session };
 
     case "reset":
       return initialState();

@@ -47,13 +47,15 @@ type ArticleProps = {
   /** the cover file's image, if the project has one */
   coverSrc?: string;
   mode: "edit" | "preview";
+  /** Community layout: Text first (default), Visual first, Side by side */
+  layout?: "Text first" | "Visual first" | "Side by side";
   selectedId?: string | null;
   busyIds?: string[];
   flashSection?: string | null;
   onSelect?: (sentenceId: string, section: string) => void;
 };
 
-export function CaseStudyArticle({ version, screens, coverSrc, mode, selectedId, busyIds = [], flashSection, onSelect }: ArticleProps) {
+export function CaseStudyArticle({ version, screens, coverSrc, mode, layout = "Text first", selectedId, busyIds = [], flashSection, onSelect }: ArticleProps) {
   const used = new Set(version.sections.flatMap((s) => s.visuals.map((v) => v.name.toLowerCase())));
   // the hero: the cover, else the first screen no section uses | never the same image twice
   const hero = coverSrc ? { name: "Cover", src: coverSrc } : screens.find((s) => !used.has(s.name.toLowerCase()));
@@ -73,36 +75,71 @@ export function CaseStudyArticle({ version, screens, coverSrc, mode, selectedId,
         )}
       >
         <h2 className="text-h5 text-grey-200">{s.name}</h2>
-        {lines.length === 0 && edit && <p className="text-body-m text-grey-500">Empty | Ask the writer to fill this section</p>}
-        {lines.map((x) => {
-          const gap = isGap(x.text);
-          if (!edit) return <p key={x.id} className="text-body-m text-grey-200">{x.text}</p>;
-          const selected = selectedId === x.id;
-          const busy = busyIds.includes(x.id);
-          return (
-            <button
-              key={x.id}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onSelect?.(x.id, s.name)}
-              className={cn(
-                "-mx-3.5 w-fit max-w-[calc(100%+28px)] rounded-control border px-3.5 py-2 text-left text-body-m cursor-pointer transition-colors duration-hover ease-out",
-                selected ? "border-grey-700 bg-grey-700 text-grey-000" : "border-transparent hover:bg-grey-900",
-                gap && !selected ? "text-grey-500" : !selected && "text-grey-200",
-                busy && "animate-pulse motion-reduce:animate-none",
-              )}
-            >
-              {x.text}
-            </button>
+        {(() => {
+          const text = (
+            <div className="flex flex-col gap-3">
+              {lines.length === 0 && edit && <p className="text-body-m text-grey-500">Empty | Ask the writer to fill this section</p>}
+              {lines.map((x) => {
+                const gap = isGap(x.text);
+                if (!edit)
+                  return (
+                    <p key={x.id} className="text-body-m text-grey-200">
+                      {x.text}
+                    </p>
+                  );
+                const selected = selectedId === x.id;
+                const busy = busyIds.includes(x.id);
+                return (
+                  <button
+                    key={x.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => onSelect?.(x.id, s.name)}
+                    className={cn(
+                      "-mx-3.5 w-fit max-w-[calc(100%+28px)] rounded-control border px-3.5 py-2 text-left text-body-m cursor-pointer transition-colors duration-hover ease-out",
+                      selected ? "border-grey-700 bg-grey-700 text-grey-000" : "border-transparent hover:bg-grey-900",
+                      gap && !selected ? "text-grey-500" : !selected && "text-grey-200",
+                      busy && "animate-pulse motion-reduce:animate-none",
+                    )}
+                  >
+                    {x.text}
+                  </button>
+                );
+              })}
+            </div>
           );
-        })}
-        {s.visuals.length > 0 && (
-          <div className={cn("grid gap-4 pt-2", s.visuals.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
-            {s.visuals.map((v) => (
-              <Visual key={v.name} name={v.name} src={find(screens, v.name)?.src} caption={v.caption} />
-            ))}
-          </div>
-        )}
+          const visuals = (
+            <>
+              {s.visuals.length > 0 && (
+                <div className={cn("grid gap-4 pt-2", s.visuals.length > 1 ? "grid-cols-2" : "grid-cols-1")}>
+                  {s.visuals.map((v) => (
+                    <Visual key={v.name} name={v.name} src={find(screens, v.name)?.src} caption={v.caption} />
+                  ))}
+                </div>
+              )}
+            </>
+          );
+          if (layout === "Visual first")
+            return (
+              <>
+                {visuals}
+                {text}
+              </>
+            );
+          if (layout === "Side by side" && s.visuals.length)
+            return (
+              <div className="grid grid-cols-[1fr_1fr] items-start gap-6">
+                {text}
+                <div className="[&>div]:grid-cols-1! [&>div]:pt-0">{visuals}</div>
+              </div>
+            );
+          return (
+            <>
+              {text}
+              {visuals}
+            </>
+          );
+        })()}
       </section>
     );
   };
@@ -164,7 +201,13 @@ export function PublishModal({ open, onClose, project, title, decisions }: { ope
       </ReadinessRow>
       <div role="radiogroup" aria-label="Where it goes" className="flex flex-col gap-2.5">
         <span className="pt-1 text-overline-s uppercase text-grey-000/55">Where it goes</span>
-        <DestinationOption title="Add to my portfolio site" detail={`casespace.site/${user}/${slug(project.title) || "case-study"}`} selected={to === "site"} onSelect={() => setTo("site")} className="w-full" />
+        <DestinationOption
+          title="Add to my portfolio site"
+          detail={`casespace.site/${user}/${slug(project.title) || "case-study"}`}
+          selected={to === "site"}
+          onSelect={() => setTo("site")}
+          className="w-full"
+        />
         <DestinationOption title="Share a private link" detail="Only people with the link can view it" selected={to === "link"} onSelect={() => setTo("link")} className="w-full" />
         <DestinationOption title="Download PDF" detail="For applications that ask for a file" selected={to === "pdf"} onSelect={() => setTo("pdf")} className="w-full" />
       </div>

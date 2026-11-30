@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { findCommunity } from "../../data/community";
+import { Tag } from "../../components/ui/Chips";
 import { Cloud, Image as ImageIcon, Link2, StickyNote } from "lucide-react";
 import { Dropzone, FileRow } from "../../components/content/Files";
 import { Button } from "../../components/ui/Button";
@@ -22,6 +24,7 @@ import { PROJECT_TYPES, missingFor, useSetupItems, useSortProject, type ProjectT
 
 export default function NewProject() {
   const navigate = useNavigate();
+  const template = findCommunity(useSearchParams()[0].get("template") ?? undefined);
   const [name, setName] = useState("");
   const [term, setTerm] = useState("");
   const [type, setType] = useState<ProjectType>("Solo");
@@ -74,6 +77,7 @@ export default function NewProject() {
       <div className="flex flex-col gap-1.5">
         <h1 className="text-h2 text-grey-200">Bring your project together</h1>
         <p className="text-body-l text-grey-400">Add everything you have | We’ll sort it into stages for you</p>
+        {template && <Tag className="mt-2 self-start">{template.kind}: {template.name}</Tag>}
       </div>
 
       <div className="flex items-end gap-3.5">

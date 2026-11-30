@@ -34,7 +34,7 @@ export default function Preview() {
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-[812px] px-6 py-10">
           {version ? (
-            <CaseStudyArticle version={version} screens={screens} coverSrc={coverSrc} mode="preview" />
+            <CaseStudyArticle version={version} screens={screens} coverSrc={coverSrc} layout={project.layout} mode="preview" />
           ) : (
             <div className="flex flex-col items-start gap-3">
               <h1 className="text-h4 text-grey-200">Nothing to preview yet</h1>

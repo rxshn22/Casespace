@@ -67,6 +67,8 @@ export type AppState = {
   recover: RecoverSession | null;
   /** short versions saved to projects, newest first */
   shortVersions: ShortVersion[];
+  /** Community templates the student saved */
+  savedTemplates: string[];
 };
 
 export function initialState(): AppState {
@@ -89,6 +91,7 @@ export function initialState(): AppState {
     site: null,
     recover: null,
     shortVersions: [],
+    savedTemplates: [],
   };
 }
 
@@ -133,6 +136,7 @@ export type Action =
   | { type: "site/set"; patch: Partial<SiteSettings> }
   | { type: "recover/set"; session: RecoverSession | null }
   | { type: "shortVersion/add"; item: ShortVersion }
+  | { type: "template/save"; id: string; saved: boolean }
   | { type: "reset" }
   | { type: "hydrate"; state: AppState };
 
@@ -283,6 +287,9 @@ export function reducer(s: AppState, a: Action): AppState {
 
     case "shortVersion/add":
       return { ...s, shortVersions: [a.item, ...s.shortVersions], projects: touch(s.projects, a.item.projectId) };
+
+    case "template/save":
+      return { ...s, savedTemplates: a.saved ? [...new Set([...s.savedTemplates, a.id])] : s.savedTemplates.filter((x) => x !== a.id) };
 
     case "reset":
       return initialState();

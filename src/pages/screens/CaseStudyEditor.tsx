@@ -71,7 +71,9 @@ export default function CaseStudyEditor() {
   const jumping = useRef(0);
   const writing = useRef<AbortController | null>(null);
 
-  const sections = useMemo(() => version?.sections.map((s) => s.name) ?? [...OUTLINE_SECTIONS], [version]);
+  // a Community template sets the sections and what each should cover | the Figma outline otherwise
+  const baseSections = project?.template?.sections.map((s) => s.name) ?? [...OUTLINE_SECTIONS];
+  const sections = useMemo(() => version?.sections.map((s) => s.name) ?? baseSections, [version, baseSections.join("|")]);
 
   const context = async () => (await buildContext(state, { projectId: id, budget: 22_000 })).text;
 
@@ -91,7 +93,14 @@ export default function CaseStudyEditor() {
       return;
     }
     const r = await writeCaseStudy(
-      { sections: version?.sections.map((s) => s.name) ?? [...OUTLINE_SECTIONS], length: forLength, context: ctx.text, decisions, screens: screens.map((s) => s.name) },
+      {
+        sections: version?.sections.map((s) => s.name) ?? baseSections,
+        length: forLength,
+        context: ctx.text,
+        decisions,
+        screens: screens.map((s) => s.name),
+        guide: Object.fromEntries((project.template?.sections ?? []).map((s) => [s.name, s.prompt])),
+      },
       setProgress,
       controller.signal,
     );
@@ -308,6 +317,7 @@ export default function CaseStudyEditor() {
                 version={version}
                 screens={screens}
                 coverSrc={coverSrc}
+                layout={project.layout}
                 mode="edit"
                 selectedId={selected?.id}
                 busyIds={busy?.ids}

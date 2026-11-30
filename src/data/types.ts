@@ -33,6 +33,10 @@ export type Project = {
   published: boolean;
   siteUrl?: string;
   coverFileId?: string;
+  /** the Community template applied to this project: its sections and what each should cover */
+  template?: { id: string; name: string; sections: { name: string; prompt: string }[] };
+  /** how the case study reads in Preview and on the site */
+  layout?: "Text first" | "Visual first" | "Side by side";
   createdAt: string;
   updatedAt: string;
 };

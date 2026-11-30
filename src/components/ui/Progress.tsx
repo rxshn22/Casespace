@@ -11,11 +11,19 @@ export function Loader({ className, label = "Loading" }: { className?: string; l
   return (
     <span role="status" aria-label={label || undefined} className={cn("inline-flex size-14 items-end justify-center gap-[5px] pb-[18px]", className)}>
       {[250, 500, 750].map((delay) => (
-        <span
+        // a true ellipse like the Figma layer (CSS rounded corners on a 12 x 4.5 box draw a pill instead)
+        <svg
           key={delay}
-          className="block h-[4.5px] w-3 rounded-full border-[1.5px] border-grey-200 animate-loader-blink motion-reduce:animate-none"
+          width="12"
+          height="4.5"
+          viewBox="0 0 12 4.5"
+          fill="none"
+          aria-hidden
+          className="block overflow-visible text-grey-200 animate-loader-blink motion-reduce:animate-none"
           style={{ animationDelay: `${delay}ms` }}
-        />
+        >
+          <ellipse cx="6" cy="2.25" rx="5.4" ry="1.65" stroke="currentColor" strokeWidth="1.2" />
+        </svg>
       ))}
     </span>
   );

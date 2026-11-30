@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
 import { Button } from "../ui/Button";
 import { SegmentedControl } from "../ui/Segments";
@@ -31,14 +31,22 @@ export function AddTeammate({ onClick, label = "+ Add teammate", className }: { 
 export const OWNERSHIP = ["Mine", "Shared", "Teammate’s"] as const;
 export type Ownership = (typeof OWNERSHIP)[number];
 
-type ContributionRowProps = { part: string; owner?: string; value: Ownership; onChange: (value: Ownership) => void; className?: string };
+type ContributionRowProps = {
+  part: string;
+  owner?: string;
+  /** replaces the owner label, e.g. a picker when there is more than one teammate */
+  ownerSlot?: ReactNode;
+  value: Ownership;
+  onChange: (value: Ownership) => void;
+  className?: string;
+};
 
-export function ContributionRow({ part, owner, value, onChange, className }: ContributionRowProps) {
+export function ContributionRow({ part, owner, ownerSlot, value, onChange, className }: ContributionRowProps) {
   return (
     <div className={cn("flex w-[1040px] max-w-full items-center justify-between gap-4 border-b border-grey-700 py-2 pr-3 pl-4", className)}>
       <span className="min-w-0 truncate text-label-m text-grey-000">{part}</span>
       <div className="flex shrink-0 items-center gap-3">
-        {owner && value !== "Mine" && <span className="text-label-s text-grey-000/45">{owner}</span>}
+        {value !== "Mine" && (ownerSlot ?? (owner && <span className="text-label-s text-grey-000/45">{owner}</span>))}
         <SegmentedControl options={OWNERSHIP} value={value} onChange={onChange} label={`Who did ${part}`} />
       </div>
     </div>

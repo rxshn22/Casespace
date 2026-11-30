@@ -27,7 +27,7 @@ export const DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct";
 const TIMEOUT_MS = 60_000;
 
 /** the Casespace AI Worker | not a secret, it only answers the Casespace site | VITE_AI_PROXY overrides it */
-export const AI_PROXY = ((import.meta.env.VITE_AI_PROXY as string | undefined) ?? "").replace(/\/$/, "");
+export const AI_PROXY = ((import.meta.env.VITE_AI_PROXY as string | undefined) ?? "https://casespace-ai.roshanrv22.workers.dev").replace(/\/$/, "");
 const useProxy = (s: AiSettings) => !s.token && AI_PROXY.length > 0;
 
 export function getAiSettings(): AiSettings {

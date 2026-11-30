@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check } from "lucide-react";
 import { Button } from "../../components/ui";
@@ -46,7 +46,7 @@ export function useSite() {
 }
 
 /** Copy link | copies and says Copied for 2 s */
-export function CopyButton({ text, label = "Copy link", className }: { text: string; label?: string; className?: string }) {
+export function CopyButton({ text, label = "Copy link", icon, className }: { text: string; label?: string; icon?: ReactNode; className?: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return;
@@ -57,7 +57,7 @@ export function CopyButton({ text, label = "Copy link", className }: { text: str
     <Button
       variant="neutral"
       className={className}
-      icon={copied ? <Check /> : undefined}
+      icon={copied ? <Check /> : icon}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(text);

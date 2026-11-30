@@ -188,3 +188,6 @@ export type RecoverSession = {
   rationale?: RationalePart[];
   startedAt: string;
 };
+
+/** a short version the student saved to a project (Make a short version 479:3954) */
+export type ShortVersion = { id: string; projectId: string; format: string; words: number; tone: string; text: string; savedAt: string };

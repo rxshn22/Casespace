@@ -24,7 +24,9 @@ export function useAi(projectId?: string) {
       context: (opts?: Omit<ContextOptions, "projectId">) => buildContext(state, { projectId, ...opts }),
       chat: async (messages: ai.ChatMessage[], fileIds?: string[]) => ai.chat(messages, await ctx({ fileIds })),
       suggestReason: async (input: Parameters<typeof ai.suggestReason>[0], fileIds?: string[]) => ai.suggestReason(input, await ctx({ fileIds })),
-      shortVersion: async (options: ai.ShortOptions) => ai.shortVersion(options, await ctx()),
+      shortVersion: async (options: ai.ShortOptions) => ai.shortVersion(options, await ctx({ caseStudy: true })),
+      /** a short version of a case study the student uploaded instead of a project */
+      shortVersionFromText: (options: ai.ShortOptions, text: string) => ai.shortVersion(options, `UPLOADED CASE STUDY\n${text.slice(0, 20_000)}`),
       writeCaption: async (screen: string) => ai.writeCaption(screen, await ctx({ budget: 8000 })),
       rewrite: async (text: string, instruction: string) => ai.rewrite(text, instruction, await ctx({ budget: 6000 })),
       /** reviews an uploaded case study file by its id */

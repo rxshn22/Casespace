@@ -409,18 +409,22 @@ export async function reviewCaseStudy(caseStudyText: string, context = ""): Prom
 }
 
 export type ShortFormat = "LinkedIn post" | "Résumé bullets" | "Portfolio blurb";
-export type ShortOptions = { length: "Short" | "Long"; format: ShortFormat; tone?: string };
+export type ShortOptions = { length: "Short" | "Long"; format: ShortFormat; tone?: string; /** target words, overrides length */ words?: number };
+
+const FORMAT_RULE: Record<ShortFormat, string> = {
+  "Portfolio blurb": "A portfolio blurb: one paragraph, problem, what I did, what changed, what I learned | join short facts with \" | \"",
+  "LinkedIn post": "A LinkedIn post: a first line that makes people stop, then short lines, what I did and what I learned, no hashtags spam, at most 3 hashtags at the end",
+  "Résumé bullets": "Résumé bullets: one bullet per line, start each with a strong verb, no bullet symbols, a number in a bullet only when the context has it",
+};
 
 /** Make a short version of the project's case study */
 export async function shortVersion(options: ShortOptions, context: string) {
-  const words = options.length === "Long" ? 180 : 70;
+  const words = options.words ?? (options.length === "Long" ? 180 : 70);
   return asText(
     await ask(
       context,
-      `Write a ${options.format} for this project in under ${words} words${options.tone ? `, tone ${options.tone}` : ""}\n${
-        options.format === "Résumé bullets" ? "One bullet per line, start each with a verb, no bullet symbols" : "Plain text"
-      }\nOnly claim what the context supports, credit teammates for their parts`,
-      options.length === "Long" ? 420 : 200,
+      `Write a short version of this project's case study\n${FORMAT_RULE[options.format]}\nAbout ${words} words, never more${options.tone ? `\nTone: ${options.tone.toLowerCase()}` : ""}\nOnly claim what the context supports, never invent numbers, quotes or results | credit teammates for their parts | plain text, no markdown`,
+      Math.min(1600, Math.round(words * 2.4) + 120),
     ),
   );
 }

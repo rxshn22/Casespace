@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNo
 import { INTEGRATIONS, NEW_PROJECT_STAGES } from "../data/integrations";
 import type {
   CaseStudy,
+  ShortVersion,
   RecoverSession,
   SiteSettings,
   ProjectVisuals,
@@ -64,6 +65,8 @@ export type AppState = {
   site: SiteSettings | null;
   /** the Recover a decision flow in progress | null when none is open */
   recover: RecoverSession | null;
+  /** short versions saved to projects, newest first */
+  shortVersions: ShortVersion[];
 };
 
 export function initialState(): AppState {
@@ -85,6 +88,7 @@ export function initialState(): AppState {
     visuals: {},
     site: null,
     recover: null,
+    shortVersions: [],
   };
 }
 
@@ -128,6 +132,7 @@ export type Action =
   | { type: "visuals/set"; projectId: string; patch: Partial<ProjectVisuals> }
   | { type: "site/set"; patch: Partial<SiteSettings> }
   | { type: "recover/set"; session: RecoverSession | null }
+  | { type: "shortVersion/add"; item: ShortVersion }
   | { type: "reset" }
   | { type: "hydrate"; state: AppState };
 
@@ -165,6 +170,7 @@ export function reducer(s: AppState, a: Action): AppState {
         caseStudies: omit(s.caseStudies, a.id),
         visuals: omit(s.visuals, a.id),
         recover: s.recover?.projectId === a.id ? null : s.recover,
+        shortVersions: s.shortVersions.filter((x) => x.projectId !== a.id),
       };
     case "project/publish":
       return {
@@ -274,6 +280,9 @@ export function reducer(s: AppState, a: Action): AppState {
 
     case "recover/set":
       return { ...s, recover: a.session };
+
+    case "shortVersion/add":
+      return { ...s, shortVersions: [a.item, ...s.shortVersions], projects: touch(s.projects, a.item.projectId) };
 
     case "reset":
       return initialState();

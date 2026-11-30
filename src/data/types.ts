@@ -122,3 +122,19 @@ export type CaseStudySection = { name: string; sentences: CaseStudySentence[]; v
 export type CaseStudyVersion = { title: string; subtitle: string; sections: CaseStudySection[]; writtenAt: string };
 /** the Short and Long versions the writer made, kept per project */
 export type CaseStudy = { Short?: CaseStudyVersion; Long?: CaseStudyVersion };
+
+/* ---------- visuals (Visuals 1364:31877) ---------- */
+
+export type MockupStyle = "Laptop and phone" | "Laptop only" | "Phone only";
+export type ExportSize = "Web | 1600 px" | "Web | 2x" | "PDF | A4";
+/** a caption for one screen, with the file it came from when the AI found one */
+export type VisualCaption = { text: string; source?: string };
+export type ProjectVisuals = {
+  /** screen names picked for mockups */
+  picked: string[];
+  style: MockupStyle;
+  /** set once Generate mockups ran | the images are drawn again from the screens on each visit */
+  generated: boolean;
+  exportSize: ExportSize;
+  captions: Record<string, VisualCaption>;
+};

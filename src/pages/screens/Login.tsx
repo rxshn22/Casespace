@@ -13,7 +13,7 @@ import { useStore } from "../../store/AppStore";
   Card: grey-950 (asked for, Figma has grey-975, the same as the page) so it stands off the background,
   one solid grey-800 line as its border (asked for, Figma has a dashed grey-900 one), with a soft grey-975 halo so the
   grid's dots don't sit against the edge and read as dashes | radius 16, pt 56, px 25, pb 40 | 322 wide content
-  "Projects polished in real time" is H4 Medium (asked for, one step up from Body XL) | terms line grey-400 (asked for)
+  "Projects polished in real time" is Body XL (tried H4, asked to go back) | terms line grey-400 (asked for)
   Heading H1 (asked for, one step up from Figma's H2) | "For creators" from the frame is removed (asked for)
   Continue with Google signs in for real through Firebase Auth (services/auth.tsx), in a popup
   Continue with Outlook is a guest pass for now (Microsoft sign in is parked): straight to Onboarding, nothing saved
@@ -62,7 +62,7 @@ export default function Login() {
                 <br />
                 with <em className="font-semibold text-grey-000">great clarity</em>
               </h1>
-              <p className="mt-6 text-h4 font-medium text-grey-200">Projects polished in real time</p>
+              <p className="mt-6 text-body-xl text-grey-200">Projects polished in real time</p>
 
               <div className="mt-[49px] flex w-[274px] max-w-full flex-col gap-3">
                 <ProviderButton icon={<GoogleLogo size={20} />} busy={pending === "google"} disabled={busy} onClick={() => start("google")}>

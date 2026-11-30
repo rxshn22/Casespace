@@ -36,10 +36,10 @@ export default function Welcome() {
                 <br />
                 the website, <strong className="font-semibold text-grey-000">Casespace helps you write the</strong>
                 <br />
-                <strong className="font-semibold text-grey-000">case studies that go in it</strong>
+                <strong className="font-semibold text-grey-000">case studies that go in it.</strong>
               </p>
               {/* Body XL 16/23, same as the paragraph above (the frame used Body S 13, enlarged on request) */}
-              <p className="text-pretty text-body-xl text-grey-200">Like a creative partner who pushes back, asks the right questions, and sharpens your story</p>
+              <p className="text-pretty text-body-xl text-grey-200">Like a creative partner who pushes back, asks the right questions, and sharpens your story.</p>
               <OutlineButton icon={<SquareArrowOutUpRight strokeWidth={1.5} />} onClick={toLogin}>
                 Sign in / Sign up
               </OutlineButton>

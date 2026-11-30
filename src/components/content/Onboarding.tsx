@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { ChevronRight, CornerDownLeft } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { OptionChip } from "../ui/Chips";
-import { LogoMark } from "../brand/Logo";
+import { SystemLogo } from "../brand/Logo";
 import { DotBackground } from "../brand/DotBackground";
 import {
   CanvaLogo,
@@ -423,12 +423,7 @@ export function BentoBrand({ className }: { className?: string }) {
         className="pointer-events-none absolute top-[-111px] left-[48.6%] h-[220px] w-[420px] rounded-full opacity-70 blur-[40px]"
         style={{ backgroundImage: "linear-gradient(90deg, var(--primary-400) 14%, var(--secondary-400) 86%)" }}
       />
-      <span role="img" aria-label="casespace" className="relative flex items-start gap-[12.9px]">
-        <LogoMark size={35.6} />
-        <span className="flex h-[17.8px] w-[176px] items-center">
-          <span className="whitespace-nowrap font-logo text-logo-l leading-normal text-grey-100">casespace</span>
-        </span>
-      </span>
+      <SystemLogo size="xl" className="relative" />
     </Card>
   );
 }

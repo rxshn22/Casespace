@@ -5,9 +5,11 @@
     GEMINI_KEY    your Google AI Studio key
     FIGMA_TOKEN   your Figma personal access token
   Optional variable (type Text):
-    MODEL         Gemini model id, default gemini-flash-latest
+    MODEL         Gemini model to try first, default gemini-flash-latest
+  When a model is busy (503) or out of free requests (429), the next one in FALLBACKS answers instead
   It only answers the Casespace site, and passes data straight through so it stays inside the free plan's CPU limit.
 */
+const FALLBACKS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-lite-latest"];
 const ALLOWED = ["https://rxshn22.github.io", "http://localhost:5173", "http://localhost:4173"];
 
 export default {
@@ -33,12 +35,18 @@ export default {
 
     // AI: the app sends a Gemini request body, the answer streams back as server-sent events
     if (url.pathname === "/ai" && request.method === "POST") {
-      const model = env.MODEL || "gemini-flash-latest";
-      const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
-        body: request.body,
-      });
+      // kept as bytes, not parsed, so it can be sent again to the next model
+      const body = await request.arrayBuffer();
+      const models = [...new Set([env.MODEL || FALLBACKS[0], ...FALLBACKS])];
+      let upstream;
+      for (const model of models) {
+        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY },
+          body,
+        });
+        if (upstream.status !== 503 && upstream.status !== 429 && upstream.status !== 500) break;
+      }
       return pass(upstream, cors);
     }
 

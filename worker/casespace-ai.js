@@ -26,6 +26,9 @@ export default {
     if (url.pathname === "/" && request.method === "GET") {
       return reply({ ok: true, gemini: Boolean(env.GEMINI_KEY), figma: Boolean(env.FIGMA_TOKEN), model: env.MODEL || "gemini-flash-latest" }, 200, cors);
     }
+    // open /test in a browser to see what Google says about the key and model (never shows the key)
+    if (url.pathname === "/test" && request.method === "GET") return reply(await selfTest(env), 200, cors);
+
     if (!ALLOWED.includes(origin)) return reply({ error: "not-allowed" }, 403, cors);
 
     // AI: the app sends a Gemini request body, the answer streams back as server-sent events
@@ -63,6 +66,32 @@ export default {
     return reply({ error: "not-found" }, 404, cors);
   },
 };
+
+async function selfTest(env) {
+  const model = env.MODEL || "gemini-flash-latest";
+  const base = "https://generativelanguage.googleapis.com/v1beta";
+  const body = JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Reply with ok" }] }] });
+  const short = async (res) => {
+    const text = await res.text();
+    try {
+      const j = JSON.parse(text);
+      if (j.error) return { status: res.status, error: j.error.message, reason: j.error.status };
+      if (j.models) return { status: res.status, flashModels: j.models.map((m) => m.name.replace("models/", "")).filter((n) => n.includes("flash")).slice(0, 15) };
+      return { status: res.status, answer: j.candidates?.[0]?.content?.parts?.map((p) => p.text).join("") };
+    } catch {
+      return { status: res.status, text: text.slice(0, 300) };
+    }
+  };
+  const out = { model, hasKey: Boolean(env.GEMINI_KEY), keyStartsWith: (env.GEMINI_KEY || "").slice(0, 3) };
+  out.models = await short(await fetch(`${base}/models?pageSize=200`, { headers: { "x-goog-api-key": env.GEMINI_KEY } }));
+  out.generateWithHeader = await short(
+    await fetch(`${base}/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body }),
+  );
+  out.generateWithQuery = await short(
+    await fetch(`${base}/models/${model}:generateContent?key=${encodeURIComponent(env.GEMINI_KEY)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body }),
+  );
+  return out;
+}
 
 function pass(res, cors) {
   const headers = new Headers(cors);

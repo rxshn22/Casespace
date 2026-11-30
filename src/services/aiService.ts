@@ -74,7 +74,7 @@ export type AiResult<T> = { ok: true; text: string; data: T } | { ok: false; err
 /** UI copy for each error | Guidelines: no periods, " | " between facts */
 export const AI_ERROR_COPY: Record<AiError, string> = {
   "not-connected": "AI is not set up yet | Ask the Casespace team, or add your own Hugging Face token in AI settings",
-  unauthorized: "Hugging Face did not accept your token | Check it in AI settings",
+  unauthorized: "The AI service did not accept the key | Check the key in the Casespace AI Worker or AI settings",
   "model-unavailable": "This model is not available right now | Pick another model in AI settings",
   "rate-limited": "The AI is busy or out of free requests for today | Try again in a minute",
   timeout: "The AI took too long to answer | Try again",
@@ -262,10 +262,23 @@ async function streamGemini(
       body: JSON.stringify(geminiBody(messages, maxTokens, temperature)),
       signal: controller.signal,
     });
-    if (res.status === 401 || res.status === 403) return fail("unauthorized");
-    if (res.status === 400 || res.status === 404) return fail("model-unavailable");
-    if (res.status === 429) return fail("rate-limited");
-    if (!res.ok || !res.body) return fail(res.status >= 500 ? "model-unavailable" : "bad-response");
+    if (!res.ok || !res.body) {
+      // Google says why in error.message, keep it so the screen can show it
+      const detail = await res
+        .json()
+        .then((j: { error?: { message?: string } }) => j.error?.message ?? "")
+        .catch(() => "");
+      const error: AiError =
+        res.status === 401 || res.status === 403 || /api key|credential|auth/i.test(detail)
+          ? "unauthorized"
+          : res.status === 429
+            ? "rate-limited"
+            : res.status === 400 || res.status === 404 || res.status >= 500
+              ? "model-unavailable"
+              : "bad-response";
+      const r = fail<string>(error);
+      return detail && !r.ok ? { ...r, message: `${r.message} | Google says: ${detail.replace(/\.\s*$/, "")}` } : r;
+    }
 
     let full = "";
     const reader = res.body.getReader();

@@ -18,6 +18,10 @@ type ChatComposerProps = {
   onSend?: (message: ComposerMessage) => void;
   defaultProject?: string | null;
   defaultSource?: string | null;
+  /** the user's project names for the Project pill */
+  projects?: readonly string[];
+  onNewProject?: () => void;
+  onConnect?: () => void;
   className?: string;
 };
 
@@ -26,6 +30,9 @@ export function ChatComposer({
   onSend,
   defaultProject = null,
   defaultSource = null,
+  projects,
+  onNewProject,
+  onConnect,
   className,
 }: ChatComposerProps) {
   const [text, setText] = useState("");
@@ -92,8 +99,8 @@ export function ChatComposer({
               e.target.value = "";
             }}
           />
-          <ContextPill type="Project" value={project} onChange={setProject} />
-          <ContextPill type="Source" value={source} onChange={setSource} />
+          <ContextPill type="Project" value={project} onChange={setProject} projects={projects} onNewProject={onNewProject} />
+          <ContextPill type="Source" value={source} onChange={setSource} onConnect={onConnect} />
         </div>
         <SendButton onClick={send} disabled={!canSend} />
       </div>

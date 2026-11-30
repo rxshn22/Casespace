@@ -186,7 +186,7 @@ export function MainSidebar({ active, onNavigate, onNewProject, onLogOut, onOpen
 
       <div className={cn("mt-8 flex w-full items-center", collapsed ? "flex-col gap-3" : "justify-between gap-2")}>
         {/* Avatar menu | opens above the avatar, Esc or an outside click closes it */}
-        <div ref={menuRef} className="relative min-w-0">
+        <div ref={menuRef} className={cn("relative min-w-0", !collapsed && "flex-1")}>
           <button
             ref={avatarRef}
             type="button"
@@ -194,7 +194,7 @@ export function MainSidebar({ active, onNavigate, onNewProject, onLogOut, onOpen
             aria-expanded={menuOpen}
             aria-label={`${user.name} menu`}
             onClick={() => setMenuOpen((o) => !o)}
-            className="flex min-w-0 items-center gap-[7px] rounded-field text-left cursor-pointer"
+            className="flex w-full min-w-0 items-center gap-[7px] rounded-field text-left cursor-pointer"
           >
             <ProfilePic name={user.name} src={user.avatarSrc} />
             {!collapsed && (

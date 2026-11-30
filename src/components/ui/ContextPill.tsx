@@ -137,7 +137,7 @@ export function ProjectDropdown({ projects = PROJECT_OPTIONS, value, onChange, o
       {shown.map((p) => (
         <ProjectRow key={p} label={p} selected={value === p} onSelect={() => onChange(p)} />
       ))}
-      {shown.length === 0 && <p className="px-2.5 py-2 text-label-s text-grey-400">No matching projects</p>}
+      {shown.length === 0 && <p className="px-2.5 py-2 text-label-s text-grey-400">{projects.length === 0 ? "No projects yet" : "No matching projects"}</p>}
       <Divider />
       <ActionRow label="New project" onClick={onNewProject} />
     </DropdownPanel>
@@ -183,10 +183,12 @@ type ContextPillProps = {
   forceState?: "hover" | "open";
   onNewProject?: () => void;
   onConnect?: () => void;
+  /** the user's projects for the Project dropdown | the showcase leaves it out to see the Figma names */
+  projects?: readonly string[];
   className?: string;
 };
 
-export function ContextPill({ type, value, onChange, forceState, onNewProject, onConnect, className }: ContextPillProps) {
+export function ContextPill({ type, value, onChange, forceState, onNewProject, onConnect, projects, className }: ContextPillProps) {
   const [openState, setOpen] = useState(false);
   const open = forceState === "open" || openState;
   const close = () => setOpen(false);
@@ -221,6 +223,7 @@ export function ContextPill({ type, value, onChange, forceState, onNewProject, o
         <div className="absolute left-[-1px] top-11 z-30 animate-dissolve">
           {type === "Project" ? (
             <ProjectDropdown
+              projects={projects}
               value={value}
               onChange={(v) => {
                 onChange(v);

@@ -103,7 +103,7 @@ Glow (Welcome, Onboarding prompt box): horizontal gradient Secondary 400 to Prim
 
 ### Type
 
-Font: Instrument Sans weights 500, 600, 700, self-hosted from npm (@fontsource) and imported in globals.css. Logo word "casespace" uses Neonderthaw.
+Font: Instrument Sans weights 500, 600, 700, self-hosted from npm (@fontsource) and imported in globals.css. The word logo "CASESPACE" (NATS Regular in Figma) is an outlined SVG in `src/components/brand/Logo.tsx`, so NATS is never loaded.
 Tailwind: `text-h2`, `text-body-m`, `text-label-xxs` and so on set size, line height, tracking and the default weight below.
 Figma also has Medium, SemiBold and Bold of most styles: switch with `font-medium`, `font-semibold`, `font-bold`.
 
@@ -133,8 +133,6 @@ Overline S  11/14    +8%    500      Medium | SemiBold    text-overline-s + uppe
 Micro L     8/10     0%     500      Medium | SemiBold    text-micro-l      tiny text inside thumbnails and mockups
 Micro M     7/9      0%     500      Medium | SemiBold    text-micro-m
 Micro S     6/6      0%     500      Medium | SemiBold    text-micro-s
-Logo M      34/100%  -4%    400      Neonderthaw Regular  text-logo-m + font-logo   "casespace" word
-Logo L      55/100%  -4%    400      Neonderthaw Regular  text-logo-l + font-logo
 ```
 
 ### Radius, spacing, motion
@@ -188,7 +186,7 @@ Code: `<Button variant="primary | accent | neutral | danger | quiet | text">` in
 +------------------------------------------------------------+
 ```
 Main Sidebar (Sidebar 2, 304:4729), top to bottom:
-- Logo (O mark + "casespace" in Neonderthaw)
+- Logo (O mark + the "CASESPACE" word logo)
 - "+ New Project" button (Button 3, full width, grey-950 fill, hover grey-800 with grey-700 border)
 - DASHBOARD (overline): Home, Projects, Community, Connections, Portfolio site
 - LIBRARY (overline): Review a case study, Decision Log, Style kit
@@ -254,7 +252,7 @@ Built so far are shown on `/#/components`:
 - `src/components/ai/AiSettingsDialog.tsx`: AI settings (token and model), opened from the avatar menu in the Main Sidebar
 - `src/components/ui/AuthButtons.tsx`: OutlineButton (Figma "Button" 215:3397, Sign in / Sign up), ProviderButton (Figma "Button 2" 237:2695, Continue with Google or Outlook, grey-900 fill, hover grey-800). Only for Welcome and Login, outside the button hierarchy
 - `src/components/content/Prompt.tsx`: PromptInput (182:776 with its Default, Hover, Text Enter and File enter states | + or drop attaches files as File Chips, up to 10 files of 25 MB | Send turns primary-400 once there is text or a file and does nothing while empty | Enter sends, Shift+Enter adds a line), PromptGlow (198:2166, pink and blue lights on a continuous 12s loop)
-- `src/components/brand/Logo.tsx`: LogoMark (the exact Figma path of 182:755, grey-200), WordLogo, SystemLogo (`size="lg"` is the 25px version on Login). The word sits 1px lower than Figma at md and 2px at lg; that offset lives only in WordLogo, so never nudge it from a screen
+- `src/components/brand/Logo.tsx`: LogoMark (the exact Figma path of 182:755, grey-200), WordLogo (the outlined Figma export of 182:763, "CASESPACE" in NATS 34px, -6%, grey-100, 133.4 x 17.8), SystemLogo (177 x 22, word centred 9px after the mark | `size="lg"` is the 25px version on Login | `size="xl"` is Bento Brand, 1.62x). Never set the word as live text
 - `src/components/brand/`: PortfolioBento (Portfolio Grid 225:1270, scrolling bento), DotBackground (244:1049, dot grid with blinking primary rings)
 - `src/components/content/Onboarding.tsx`: OnboardingQuestion (264:2652), OptionsPrompt (259:1825), TextPrompt (269:3293, 279:2260), ChoicePrompt (273:1331), ToolsPrompt (289:2711), OnboardingBento (281:2849) with BentoBrand, BentoWebsite (empty | linked | has | starter), BentoWorkspace (waiting | naming | named), BentoStudy (waiting | asking | answered | skipped), BentoWorkFields (picking | answered | skipped, ghost tiles), BentoDoodleStrip (tools lit at step 5), ToolLogo
 - `src/components/icons/BrandIcons.tsx` tool logos exported from Figma: Canva, Sketch, Photoshop, Illustrator, Google Docs, Framer (Framer draws in currentColor so it shows on a light selected chip)
@@ -284,7 +282,7 @@ Where the Figma Components section differs from the notes below, the Figma build
 - Hover looks with no Figma frame: Decision Row grey-900, Add Teammate full grey-000 label, card borders step up to grey-700 or grey-600
 
 Brand and icons
-- Logo, Word Logo, System Logo: O mark + "casespace"
+- Logo, Word Logo, System Logo: O mark + "CASESPACE"
 - Nav Icons (Home, Projects, Community, Connections, Portfolio site, Review a case study, Decision Log, Style kit, Timeline, Publish): use lucide-react equivalents (home, folder, users, share-2, globe, file-search, signpost, palette, columns-3, send)
 - AI Icons (Paperclip, Arrow Up, Arrow Right, Chevron Down, Import, Shorten, Sparkle), Menu Icons, Screen Icons: lucide-react
 - Google Icon (Google | Outlook), devicon figma and tool logos

@@ -9,7 +9,7 @@
            text-body-xl | -l | -m | -s | -xs | -xxs
            text-label-xl | -l | -m | -s | -xs | -xxs
            text-overline-s (add "uppercase") | text-micro-l | -m | -s
-           text-logo-m | text-logo-l (add "font-logo")
+           text-logo-m | text-logo-l (add "font-logo") | unused: the word logo is an SVG in brand/Logo.tsx
            Each sets size, line height, tracking and default weight. Change weight with font-medium | font-semibold | font-bold
   Font     font-sans (default) | font-logo
   Radius   rounded-xs 4 | rounded-chip 6 | rounded-control 8 | rounded-field 10 | rounded-card 12 | rounded-tile 14 | rounded-panel 16 | rounded-full
@@ -27,7 +27,6 @@
 @import "@fontsource/instrument-sans/700.css";
 /* SemiBold Italic: "better story!" on Welcome, "great clarity" on Login */
 @import "@fontsource/instrument-sans/600-italic.css";
-@import "@fontsource/neonderthaw/400.css";
 @import "tailwindcss";
 @import "./tokens.css";
 

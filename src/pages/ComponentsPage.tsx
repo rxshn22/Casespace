@@ -40,6 +40,7 @@ import {
   type SecondaryButtonState,
 } from "../components/ui";
 import { FigmaLogo } from "../components/icons/BrandIcons";
+import { WordLogo } from "../components/brand/Logo";
 import { LAYOUT_SECTIONS, LayoutSections } from "./LayoutSections";
 import { FEEDBACK_SECTIONS, FeedbackSections } from "./FeedbackSections";
 import { ONBOARDING_SECTIONS, OnboardingSections } from "./OnboardingSections";
@@ -131,7 +132,7 @@ export default function ComponentsPage() {
         <aside className="sticky top-1 hidden h-[calc(100vh-8px)] w-56 shrink-0 flex-col gap-6 border-r border-grey-700 p-5 lg:flex">
           <div className="flex items-center gap-2">
             <span className="flex size-[22px] items-center justify-center rounded-full border-2 border-primary-400" aria-hidden="true" />
-            <span className="font-logo text-logo-m text-grey-000">casespace</span>
+            <WordLogo />
           </div>
           <nav className="flex flex-col gap-1">
             <span className="mb-1 text-overline-s uppercase text-grey-500">Components</span>

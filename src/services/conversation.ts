@@ -53,7 +53,21 @@ export type Reply = {
 
 export type Turn =
   | { id: string; role: "user"; text: string; attachmentIds: string[] }
-  | { id: string; role: "assistant"; status: "loading" | "streaming" | "done" | "error"; reply: Reply; error?: string; errorMessage?: string };
+  | {
+      id: string;
+      role: "assistant";
+      status: "loading" | "streaming" | "done" | "error";
+      reply: Reply;
+      error?: string;
+      errorMessage?: string;
+      /** what it is doing, in order: reading files, opening Figma, looking at screens */
+      steps?: { label: string; done: boolean }[];
+      /** the model's own thought summary, streamed (Gemini) */
+      thinking?: string;
+      startedAt?: number;
+      /** how long it thought before the answer started */
+      thoughtMs?: number;
+    };
 
 export const SEPARATOR = "###";
 
@@ -132,6 +146,7 @@ export async function converse(
   onReply: (r: Reply) => void,
   signal?: AbortSignal,
   images: string[] = [],
+  onThought?: (soFar: string) => void,
 ): Promise<AiResult<Reply>> {
   // images ride on the newest user message, so every follow-up still sees the screens
   const lastUser = history.map((m) => m.role).lastIndexOf("user");
@@ -139,7 +154,7 @@ export async function converse(
     { role: "system", content: systemPrompt(context, `${MODE_HINT[mode]}\n\n${FORMAT}`) },
     ...history.map((m, i) => (i === lastUser && images.length ? { ...m, images } : m)),
   ];
-  const r = await streamMessages(messages, (soFar) => onReply(parseReply(soFar, context, true)), { maxTokens: 1100, signal });
+  const r = await streamMessages(messages, (soFar) => onReply(parseReply(soFar, context, true)), { maxTokens: 1100, signal, onThought });
   if (!r.ok) return r;
   const reply = parseReply(r.text, context, false);
   if (!reply.prose) return { ok: false, error: "bad-response", message: "The AI answer came back empty | Try again" };

@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { CircleAlert, FileText, Frame, Paperclip, X } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, FileText, Frame, LoaderCircle, Paperclip, X } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { LogoMark } from "../brand/Logo";
 import { Button } from "../ui/Button";
@@ -243,5 +243,75 @@ export function FoundList({ title = "Found in your files", rows, className }: { 
         ))}
       </ul>
     </section>
+  );
+}
+
+/*
+  Thinking (no Figma frame, asked for) | sits at the top of an assistant reply
+  Header: spinner + "Thinking" while it works, "Thought for 6s" once the answer starts, chevron to open or close
+  Body: the real steps (reading files, opening Figma, looking at screens) with checks, then the model's own
+  thought summary in Body S grey-400 | open while it thinks, closes itself when the answer starts
+*/
+type ThinkingProps = {
+  active: boolean;
+  steps?: { label: string; done: boolean }[];
+  thinking?: string;
+  seconds?: number;
+  className?: string;
+};
+
+export function ThinkingBlock({ active, steps = [], thinking, seconds, className }: ThinkingProps) {
+  const [open, setOpen] = useState<boolean | null>(null);
+  const shown = open ?? active;
+  if (!active && !steps.length && !thinking) return null;
+  const title = active ? "Thinking" : seconds !== undefined ? `Thought for ${Math.max(1, seconds)}s` : "Thought";
+  return (
+    <div className={cn("flex flex-col gap-2", className)}>
+      <button
+        type="button"
+        onClick={() => setOpen(!shown)}
+        aria-expanded={shown}
+        className="flex w-fit items-center gap-1.5 text-label-s text-grey-300 cursor-pointer transition-colors duration-hover ease-out hover:text-grey-000"
+      >
+        {active && <LoaderCircle size={14} className="motion-safe:animate-spin" />}
+        <span>{title}</span>
+        <ChevronDown size={14} className={cn("transition-transform duration-hover ease-out", shown && "rotate-180")} />
+      </button>
+      {shown && (
+        <div className="flex max-h-[280px] flex-col gap-2 overflow-y-auto border-l border-grey-700 pl-3">
+          {steps.map((s, i) => (
+            <div key={`${s.label}-${i}`} className="flex items-center gap-2 text-label-s text-grey-300">
+              {s.done ? <Check size={13} className="shrink-0 text-green-300" /> : <LoaderCircle size={13} className="shrink-0 motion-safe:animate-spin" />}
+              <span>{s.label}</span>
+            </div>
+          ))}
+          {thinking && <ThoughtText text={thinking} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Gemini's thought summaries come as short sections with **bold** titles */
+function ThoughtText({ text }: { text: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      {text
+        .split(/\n+/)
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((line, i) => {
+          const title = line.match(/^\*\*(.+?)\*\*$/);
+          return title ? (
+            <p key={i} className="text-label-s text-grey-200">
+              {title[1]}
+            </p>
+          ) : (
+            <p key={i} className="text-body-s text-grey-400">
+              {line.replace(/\*\*/g, "").replace(/\.\s*$/, "")}
+            </p>
+          );
+        })}
+    </div>
   );
 }

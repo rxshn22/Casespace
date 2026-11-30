@@ -25,6 +25,8 @@ export const HF_ENDPOINT = "https://router.huggingface.co/v1/chat/completions";
 /* listed for Hugging Face Inference Providers in their docs | append ":provider" to pin one, for example ":cerebras" */
 export const DEFAULT_MODEL = "meta-llama/Llama-3.1-8B-Instruct";
 const TIMEOUT_MS = 60_000;
+/* the Worker may try a few Gemini models one after another before the first word comes back, so the first wait is longer */
+const FIRST_BYTE_MS = 120_000;
 
 /** the Casespace AI Worker | not a secret, it only answers the Casespace site | VITE_AI_PROXY overrides it */
 export const AI_PROXY = ((import.meta.env.VITE_AI_PROXY as string | undefined) ?? "https://casespace-ai.roshanrv22.workers.dev").replace(/\/$/, "");
@@ -254,8 +256,9 @@ function geminiBody(messages: Msg[], maxTokens: number, temperature: number, tho
     generationConfig: {
       temperature,
       maxOutputTokens: Math.max(2048, maxTokens * 3),
+      // Gemini 3 thinks at "high" unless told otherwise, which made answers slow | "low" keeps replies quick
       // thought summaries stream as parts marked thought: true, shown in the Thinking panel
-      ...(thoughts ? { thinkingConfig: { includeThoughts: true } } : {}),
+      thinkingConfig: { thinkingLevel: "low", ...(thoughts ? { includeThoughts: true } : {}) },
     },
   };
 }
@@ -268,7 +271,7 @@ async function streamGemini(
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener("abort", abort);
-  let timer = setTimeout(abort, TIMEOUT_MS);
+  let timer = setTimeout(abort, FIRST_BYTE_MS);
   const bump = () => {
     clearTimeout(timer);
     timer = setTimeout(abort, TIMEOUT_MS);

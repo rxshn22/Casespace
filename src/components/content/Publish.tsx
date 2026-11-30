@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Frame, Image } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { Button } from "../ui/Button";
-import { Tag } from "../ui/Chips";
+import { Tag, type TagTone } from "../ui/Chips";
 import { Checkbox, Radio } from "../ui/Controls";
 
 /*
@@ -127,14 +127,14 @@ export function CaptionCard({ title, caption, source, onShorten, onRewrite, onWr
   Page Row (1363:19364) | 40 high, px 14, py 10, bottom border grey-800, 640 wide, 12px gap
   Checkbox + Label M grey-000 + optional Neutral tag | Included: checked | Excluded: unchecked
 */
-type PageRowProps = { label: string; included: boolean; onToggle?: (included: boolean) => void; tag?: string; className?: string };
+type PageRowProps = { label: string; included: boolean; onToggle?: (included: boolean) => void; tag?: string; tagTone?: TagTone; className?: string };
 
-export function PageRow({ label, included, onToggle, tag, className }: PageRowProps) {
+export function PageRow({ label, included, onToggle, tag, tagTone, className }: PageRowProps) {
   return (
     <label className={cn("flex h-10 w-[640px] max-w-full items-center gap-3 border-b border-grey-800 px-3.5 py-2.5 cursor-pointer", className)}>
       <Checkbox checked={included} onChange={onToggle} label={label} />
       <span className="truncate text-label-m text-grey-000">{label}</span>
-      {tag && <Tag>{tag}</Tag>}
+      {tag && <Tag tone={tagTone}>{tag}</Tag>}
     </label>
   );
 }
@@ -191,9 +191,10 @@ export function DestinationOption({ title, detail, selected, onSelect, className
   200 high grey-900 preview (radius 10) with a wireframe of the site | name H5 grey-000, description Label M grey-300
   Default: grey-800 border | Selected: 1.5px primary-400 border + Neutral Selected tag
 */
-type SiteTemplateCardProps = { name: string; description: string; selected?: boolean; onSelect?: () => void; className?: string };
+/** layout: the wireframe in the preview | grid (default), stack (big rows) or list (lines) */
+type SiteTemplateCardProps = { name: string; description: string; selected?: boolean; onSelect?: () => void; layout?: "grid" | "stack" | "list"; className?: string };
 
-export function SiteTemplateCard({ name, description, selected, onSelect, className }: SiteTemplateCardProps) {
+export function SiteTemplateCard({ name, description, selected, onSelect, layout = "grid", className }: SiteTemplateCardProps) {
   return (
     <button
       type="button"
@@ -210,11 +211,34 @@ export function SiteTemplateCard({ name, description, selected, onSelect, classN
         <span className="absolute right-5 top-[18px] h-[5px] w-16 rounded-[2px] bg-grey-600" />
         <span className="absolute left-5 top-10 h-2.5 w-[220px] max-w-[60%] rounded-[2px] bg-grey-000" />
         <span className="absolute left-5 top-14 h-[5px] w-[150px] rounded-[2px] bg-grey-600" />
-        <span className="absolute inset-x-5 top-[78px] grid h-[100px] grid-cols-3 gap-2.5">
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="rounded-chip bg-grey-700" />
-          ))}
-        </span>
+        {layout === "grid" && (
+          <span className="absolute inset-x-5 top-[78px] grid h-[100px] grid-cols-3 gap-2.5">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="rounded-chip bg-grey-700" />
+            ))}
+          </span>
+        )}
+        {layout === "stack" && (
+          <span className="absolute inset-x-5 top-[78px] grid h-[100px] grid-cols-[1fr_1.4fr] gap-3">
+            <span className="flex flex-col gap-2 pt-2">
+              <span className="h-2 w-4/5 rounded-[2px] bg-grey-300" />
+              <span className="h-[5px] w-3/5 rounded-[2px] bg-grey-600" />
+              <span className="h-[5px] w-full rounded-[2px] bg-grey-700" />
+              <span className="h-[5px] w-4/5 rounded-[2px] bg-grey-700" />
+            </span>
+            <span className="rounded-chip bg-grey-700" />
+          </span>
+        )}
+        {layout === "list" && (
+          <span className="absolute inset-x-5 top-[78px] flex flex-col">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="flex items-center justify-between border-b border-grey-700 py-2">
+                <span className="h-2 w-2/5 rounded-[2px] bg-grey-300" />
+                <span className="h-[5px] w-1/5 rounded-[2px] bg-grey-600" />
+              </span>
+            ))}
+          </span>
+        )}
       </div>
       <span className="flex w-full flex-col gap-1.5 px-1.5 pt-0.5 pb-1">
         <span className="flex w-full items-center justify-between gap-3">

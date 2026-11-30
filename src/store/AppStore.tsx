@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNo
 import { INTEGRATIONS, NEW_PROJECT_STAGES } from "../data/integrations";
 import type {
   CaseStudy,
+  SiteSettings,
   ProjectVisuals,
   CaseStudyVersion,
   ChatTurn,
@@ -58,6 +59,8 @@ export type AppState = {
   caseStudies: Record<string, CaseStudy>;
   /** picked screens, mockup style and captions per project */
   visuals: Record<string, ProjectVisuals>;
+  /** the student's portfolio site | null until they first open Publish */
+  site: SiteSettings | null;
 };
 
 export function initialState(): AppState {
@@ -77,10 +80,13 @@ export function initialState(): AppState {
     conversations: [],
     caseStudies: {},
     visuals: {},
+    site: null,
   };
 }
 
 export const DEFAULT_VISUALS: ProjectVisuals = { picked: [], style: "Laptop and phone", generated: false, exportSize: "Web | 1600 px", captions: {} };
+
+export const DEFAULT_SITE: SiteSettings = { slug: "you", template: "Catalogue", headline: "", include: {}, lengths: {} };
 
 export const newId = (prefix: string) => `${prefix}_${crypto.randomUUID().slice(0, 8)}`;
 const now = () => new Date().toISOString();
@@ -116,6 +122,7 @@ export type Action =
   | { type: "conversation/append"; id: string; turn: ChatTurn }
   | { type: "caseStudy/set"; projectId: string; length: "Short" | "Long"; version: CaseStudyVersion }
   | { type: "visuals/set"; projectId: string; patch: Partial<ProjectVisuals> }
+  | { type: "site/set"; patch: Partial<SiteSettings> }
   | { type: "reset" }
   | { type: "hydrate"; state: AppState };
 
@@ -255,6 +262,9 @@ export function reducer(s: AppState, a: Action): AppState {
 
     case "visuals/set":
       return { ...s, visuals: { ...s.visuals, [a.projectId]: { ...DEFAULT_VISUALS, ...s.visuals[a.projectId], ...a.patch } } };
+
+    case "site/set":
+      return { ...s, site: { ...DEFAULT_SITE, ...s.site, ...a.patch } };
 
     case "reset":
       return initialState();

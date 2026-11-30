@@ -138,3 +138,20 @@ export type ProjectVisuals = {
   exportSize: ExportSize;
   captions: Record<string, VisualCaption>;
 };
+
+/* ---------- portfolio site (Publish 1364:29722, templates 1451:21383, site 1482:21681) ---------- */
+
+export type SiteTemplate = "Catalogue" | "Story" | "Index";
+export type SiteSettings = {
+  /** casespace.site/<slug> */
+  slug: string;
+  template: SiteTemplate;
+  /** the big line at the top of the site, the student's own words */
+  headline: string;
+  /** projects on the site, in the order of the Include on site list */
+  include: Record<string, boolean>;
+  /** which version of each case study the site shows */
+  lengths: Record<string, "Short" | "Long">;
+  domain?: { name: string; verified: boolean };
+  publishedAt?: string;
+};

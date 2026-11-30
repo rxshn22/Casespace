@@ -99,8 +99,35 @@ function Conversation({ mode }: { mode: AiMode }) {
     abort.current = controller;
     patchTurn(turnId, { status: "loading", error: undefined, errorMessage: undefined, thinking: undefined, thoughtMs: undefined, startedAt: Date.now(), reply: { prose: "", gaps: [], followups: [] } });
 
+    /* live steps in the Thinking panel (asked for): what the AI is doing right now, so a long wait never looks stuck */
+    const setLive = (live: { label: string; done: boolean }[]) =>
+      setTurns((all) =>
+        all.map((t) => (t.id === turnId && t.role === "assistant" ? { ...t, steps: [...(t.steps ?? []).filter((x) => !x.live), ...live.map((x) => ({ ...x, live: true }))] } : t)),
+      );
+    const secs = (from: number) => `${Math.max(1, Math.round((Date.now() - from) / 1000))}s`;
+    setLive([{ label: "Putting your question, files and decisions together", done: false }]);
+
     const pid = projectIdRef.current;
     const context = await conversationContext(stateRef.current, pid, attRef.current);
+    const words = context.split(/\s+/).filter(Boolean).length;
+    const gathered = { label: `Put together what the AI reads | about ${words.toLocaleString()} words`, done: true };
+    const asked = Date.now();
+    let phase: "waiting" | "thinking" | "writing" = "waiting";
+    let firstAt = 0;
+    const tick = () => {
+      if (phase === "waiting")
+        setLive([gathered, { label: `Waiting for Gemini to start | ${secs(asked)}${Date.now() - asked > 20_000 ? " | long files take a little longer" : ""}`, done: false }]);
+      else if (phase === "thinking") setLive([gathered, { label: `Gemini started | ${secs(asked)}`, done: true }, { label: `Thinking it through | ${secs(firstAt)}`, done: false }]);
+      else setLive([gathered, { label: `Gemini started | ${Math.round((firstAt - asked) / 1000) || 1}s`, done: true }, { label: "Writing the answer", done: false }]);
+    };
+    tick();
+    const ticker = window.setInterval(tick, 1000);
+    const reached = (next: "thinking" | "writing") => {
+      if (phase === "writing" || phase === next) return;
+      if (!firstAt) firstAt = Date.now();
+      phase = next;
+      tick();
+    };
     const messages = history.map((t) =>
       t.role === "user"
         ? { role: "user" as const, content: t.text + (t.attachmentIds.length ? `\n[attached: ${t.attachmentIds.map((id) => attRef.current.find((a) => a.id === id)).filter((a) => a !== undefined).map(label).join(" | ")}]` : "") }
@@ -113,19 +140,24 @@ function Conversation({ mode }: { mode: AiMode }) {
       messages,
       context,
       replyMode,
-      (partial) =>
+      (partial) => (
+        partial.prose && reached("writing"),
         setTurns((all) =>
           all.map((t) =>
             t.id === turnId && t.role === "assistant"
               ? { ...t, status: "streaming", reply: partial, thoughtMs: t.thoughtMs ?? (partial.prose ? Date.now() - (t.startedAt ?? t0) : undefined) }
               : t,
           ),
-        ),
+        )
+      ),
       controller.signal,
       images,
-      (thinking) => patchTurn(turnId, { thinking }),
+      (thinking) => (reached("thinking"), patchTurn(turnId, { thinking })),
     );
+    window.clearInterval(ticker);
     if (controller.signal.aborted) return;
+    if (r.ok) setLive([gathered, { label: `Answered in ${secs(asked)}`, done: true }]);
+    else setLive([gathered]);
     // a short loading state even on a fast answer, so the reply does not flash in
     if (Date.now() - started < 450) await new Promise((res) => setTimeout(res, 450 - (Date.now() - started)));
     if (r.ok) {

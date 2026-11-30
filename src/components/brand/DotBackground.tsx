@@ -1,54 +1,181 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
 /*
-  Dot Background (244:1049) | Login
-  A 10px grid of grey dots on grey-975, darker patches that fade the grid, and four rings where the
-  existing dots light up in primary-400 or secondary-400 (random each time), fading in and out smoothly
-  The Figma PNG and SVG masks are rebuilt with CSS gradients | the rings stay still with reduced motion
+  Dot Background (244:1049) | Login, the Onboarding bento tile
+  A 10px grid of grey-800 dots on grey-975, with darker patches that fade the grid
+  Four dotted rings (Dotted circle 1 to 4, sizes and start points from Figma) light up the dots they pass over
+  Asked for, beyond Figma's on/off rings:
+    the rings drift slowly across the grid on their own smooth paths, fading in and out
+    each ring's colour glides between primary-400 and secondary-400
+    the dots refract as a ring passes (pushed out from its edge) and keep glowing for a moment, leaving a trail
+  Drawn on a canvas so every dot can move | reduced motion draws one still frame
 */
 
 const GRID = 10;
-
-/*
-  Rings start where Figma puts them (246:561, 246:570, 246:580, 246:590), asked for:
-  - each one drifts slowly through a few points and back (ease in and out, 34 to 46s), so it glides across the grid;
-    it moves with left and top, not transform, because a transform would unpin the dots from the grid
-  - it fades in and out smoothly on its own loop and picks primary-400 or secondary-400 at random each time it returns
-*/
-type Circle = { size: number; path: [number, number][]; drift: number; duration: number; delay: number };
-const CIRCLES: Circle[] = [
-  { size: 250, path: [[165, 175], [330, 110], [420, 260], [250, 330]], drift: 38, duration: 12, delay: 0 },
-  { size: 280, path: [[1235, 495], [1120, 600], [1300, 680], [1360, 540]], drift: 44, duration: 14, delay: 3 },
-  { size: 230, path: [[225, 625], [80, 560], [140, 720], [330, 700]], drift: 34, duration: 11, delay: 6 },
-  { size: 250, path: [[1220, 125], [1340, 60], [1400, 230], [1100, 200]], drift: 46, duration: 13, delay: 8.5 },
-];
-const COLORS = ["var(--primary-400)", "var(--secondary-400)"] as const;
-const pick = () => COLORS[Math.random() < 0.5 ? 0 : 1];
-
-/* the frame is 1684 x 986, positions are kept as a share of it so they scale with the window */
 const FRAME_W = 1684;
 const FRAME_H = 986;
-const pct = ([x, y]: [number, number]) => `left:${((x / FRAME_W) * 100).toFixed(2)}%;top:${((y / FRAME_H) * 100).toFixed(2)}%`;
 
-/* fade: in over 25% of the loop, hold, out over 25%, then rest unseen | drift: through the points, then back the same way */
-const keyframes =
-  "@keyframes dot-circle-fade{0%{opacity:0}25%{opacity:.9}45%{opacity:.9}70%{opacity:0}100%{opacity:0}}" +
-  CIRCLES.map((c, i) => `@keyframes dot-circle-drift-${i}{${c.path.map((pt, j) => `${Math.round((j / (c.path.length - 1)) * 100)}%{${pct(pt)}}`).join("")}}`).join("") +
-  "@media (prefers-reduced-motion: reduce){.dot-circle{animation:none!important;opacity:.6!important}}";
+/* start point and size from Figma (246:561, 246:570, 246:580, 246:590) | path: how far and how slowly each ring drifts */
+const RINGS = [
+  { x: 165, y: 175, size: 250, ax: 0.16, ay: 0.12, sx: 1 / 47, sy: 1 / 61, phase: 0 },
+  { x: 1235, y: 495, size: 280, ax: 0.14, ay: 0.16, sx: 1 / 53, sy: 1 / 43, phase: 1.7 },
+  { x: 225, y: 625, size: 230, ax: 0.18, ay: 0.1, sx: 1 / 59, sy: 1 / 51, phase: 3.1 },
+  { x: 1220, y: 125, size: 250, ax: 0.12, ay: 0.14, sx: 1 / 41, sy: 1 / 57, phase: 4.6 },
+];
 
-/* both grids are pinned to the viewport, so the blue dots land exactly on the grey ones */
-const dots = (color: string): CSSProperties => ({
-  backgroundImage: `radial-gradient(circle at center, ${color} 0.9px, transparent 1.3px)`,
-  backgroundSize: `${GRID}px ${GRID}px`,
-  backgroundAttachment: "fixed",
-});
+const TRAIL = 1.4; // seconds for a lit dot to fade back to grey
+const PUSH = 3.2; // px a dot moves at the middle of a ring's edge
+const BAND = 0.17; // ring edge thickness, as a share of its radius
 
+type Rgb = [number, number, number];
+const hex = (v: string, fallback: Rgb): Rgb => {
+  const m = v.trim().match(/^#([0-9a-f]{6})$/i);
+  if (!m) return fallback;
+  const n = parseInt(m[1], 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
 
 export function DotBackground({ children, className }: { children?: ReactNode; className?: string }) {
+  const host = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const el = host.current;
+    const cv = canvas.current;
+    const ctx = cv?.getContext("2d");
+    if (!el || !cv || !ctx) return;
+
+    const css = getComputedStyle(document.documentElement);
+    const base = hex(css.getPropertyValue("--grey-800"), [35, 35, 39]);
+    const blue = hex(css.getPropertyValue("--primary-400"), [91, 124, 250]);
+    const pink = hex(css.getPropertyValue("--secondary-400"), [234, 77, 117]);
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let w = 0;
+    let h = 0;
+    let cols = 0;
+    let rows = 0;
+    let glow = new Float32Array(0); // how lit each dot is, 0 to 1
+    let tint = new Float32Array(0); // 0 blue to 1 pink, the colour it was lit with
+
+    const resize = () => {
+      const r = el.getBoundingClientRect();
+      w = r.width;
+      h = r.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      cv.style.width = `${w}px`;
+      cv.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(w / GRID) + 1;
+      rows = Math.ceil(h / GRID) + 1;
+      glow = new Float32Array(cols * rows);
+      tint = new Float32Array(cols * rows);
+    };
+
+    /* ring sizes follow the space they are in, so a small tile gets small rings */
+    const scale = () => Math.max(0.35, Math.min(1, Math.min(w / FRAME_W, h / FRAME_H) * 1.25));
+
+    const ringsAt = (t: number) =>
+      RINGS.map((r) => {
+        const cx = (r.x + r.size / 2) / FRAME_W + r.ax * Math.sin(t * Math.PI * 2 * r.sx + r.phase);
+        const cy = (r.y + r.size / 2) / FRAME_H + r.ay * Math.sin(t * Math.PI * 2 * r.sy + r.phase * 1.3);
+        // fades in and out over about 14s, never fully gone for long
+        const fade = 0.5 - 0.5 * Math.cos(t * ((Math.PI * 2) / 14) + r.phase);
+        return {
+          x: cx * w,
+          y: cy * h,
+          radius: (r.size / 2) * 0.75 * scale(),
+          strength: 0.15 + 0.85 * fade * fade * (3 - 2 * fade),
+          mix: 0.5 - 0.5 * Math.cos(t * ((Math.PI * 2) / 18) + r.phase * 2), // blue to pink and back
+        };
+      });
+
+    let last = performance.now();
+    let frame = 0;
+    const start = last;
+
+    const draw = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const rings = ringsAt((now - start) / 1000 + 20);
+      const decay = Math.exp(-dt / (TRAIL / 3));
+
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = `rgb(${base[0]},${base[1]},${base[2]})`;
+      ctx.beginPath();
+      const lit: { x: number; y: number; g: number; m: number }[] = [];
+
+      for (let j = 0; j < rows; j++) {
+        for (let i = 0; i < cols; i++) {
+          const k = j * cols + i;
+          let x = i * GRID + GRID / 2;
+          let y = j * GRID + GRID / 2;
+          let dx = 0;
+          let dy = 0;
+          let g = glow[k] * (still ? 0 : decay);
+          let m = tint[k];
+
+          for (const r of rings) {
+            const ox = x - r.x;
+            const oy = y - r.y;
+            const d = Math.hypot(ox, oy);
+            const off = (d - r.radius) / (r.radius * BAND);
+            if (off < -2.5 || off > 2.5 || d === 0) continue;
+            const band = Math.exp(-off * off) * r.strength;
+            // refraction: dots on either side of the edge are pushed away from it, like light through a lens
+            const push = PUSH * band * Math.tanh(off * 1.4);
+            dx += (ox / d) * push;
+            dy += (oy / d) * push;
+            if (band > g) {
+              m = g > 0.05 ? m + (r.mix - m) * 0.35 : r.mix;
+              g = band;
+            }
+          }
+          glow[k] = g;
+          tint[k] = m;
+          x += dx;
+          y += dy;
+          if (g > 0.04) lit.push({ x, y, g, m });
+          else ctx.rect(x - 0.9, y - 0.9, 1.8, 1.8);
+        }
+      }
+      ctx.fill();
+
+      for (const d of lit) {
+        const c = [0, 1, 2].map((n) => Math.round(blue[n] + (pink[n] - blue[n]) * d.m));
+        // a lit dot starts from grey so the trail fades back into the grid, not into black
+        const a = Math.min(1, d.g * 1.35);
+        const r = Math.round(base[0] + (c[0] - base[0]) * a);
+        const gg = Math.round(base[1] + (c[1] - base[1]) * a);
+        const b = Math.round(base[2] + (c[2] - base[2]) * a);
+        ctx.fillStyle = `rgb(${r},${gg},${b})`;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, 0.9 + 0.45 * d.g, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (!still) frame = requestAnimationFrame(draw);
+    };
+
+    resize();
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (still) draw(performance.now());
+    });
+    ro.observe(el);
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+    };
+  }, []);
+
   return (
-    <div className={cn("relative overflow-hidden bg-grey-975", className)} style={dots("var(--grey-800)")}>
-      <style>{keyframes}</style>
+    <div ref={host} className={cn("relative overflow-hidden bg-grey-975", className)}>
+      <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0" />
       {/* Fade Patches: soft darker areas so the grid is not even everywhere */}
       <div
         aria-hidden
@@ -58,35 +185,7 @@ export function DotBackground({ children, className }: { children?: ReactNode; c
             "radial-gradient(ellipse 24% 42% at 50% 47%, var(--grey-975) 55%, transparent 100%), radial-gradient(ellipse 30% 35% at 8% 92%, var(--grey-975) 0%, transparent 100%), radial-gradient(ellipse 26% 30% at 95% 6%, var(--grey-975) 0%, transparent 100%)",
         }}
       />
-      {/* Dotted circles: the same grid in primary or secondary, masked to a ring */}
-      {CIRCLES.map((c, i) => (
-        <Ring key={i} circle={c} index={i} />
-      ))}
       <div className="relative">{children}</div>
     </div>
-  );
-}
-
-/* one ring | a new random colour each time it fades back in (on every loop of its animation) */
-function Ring({ circle: c, index }: { circle: Circle; index: number }) {
-  const [color, setColor] = useState(pick);
-  return (
-    <div
-      aria-hidden
-      className="dot-circle pointer-events-none absolute mix-blend-screen"
-      // only the fade loop picks a new colour, the drift loop is left alone
-      onAnimationIteration={(e) => e.animationName === "dot-circle-fade" && setColor(pick())}
-      style={{
-        left: `${(c.path[0][0] / FRAME_W) * 100}%`,
-        top: `${(c.path[0][1] / FRAME_H) * 100}%`,
-        width: c.size,
-        height: c.size,
-        ...dots(color),
-        maskImage: "radial-gradient(circle closest-side, transparent 52%, black 64%, black 86%, transparent 100%)",
-        WebkitMaskImage: "radial-gradient(circle closest-side, transparent 52%, black 64%, black 86%, transparent 100%)",
-        opacity: 0,
-        animation: `dot-circle-fade ${c.duration}s ease-in-out ${c.delay}s infinite, dot-circle-drift-${index} ${c.drift}s ease-in-out 0s infinite alternate`,
-      }}
-    />
   );
 }

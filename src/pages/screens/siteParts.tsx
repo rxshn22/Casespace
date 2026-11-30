@@ -9,6 +9,7 @@ import { firstName, siteSlug } from "../../data/onboarding";
 import { DEFAULT_SITE, useStore } from "../../store/AppStore";
 import { isGap } from "../../services/caseStudy";
 import { useFileUrl } from "./useScreenImages";
+import { kitStyle } from "../../lib/styleKit";
 
 /*
   Portfolio site parts | shared by Publish, Choose a template, Portfolio site and the full page site (/site)
@@ -85,7 +86,7 @@ function Cover({ project, className }: { project: Project; className?: string })
   const { state } = useStore();
   const coverId = project.coverFileId ?? state.files.find((f) => f.projectId === project.id && f.mime.startsWith("image/"))?.id;
   const src = useFileUrl(coverId);
-  return <div className={cn("overflow-hidden rounded-field bg-grey-900", className)}>{src && <img src={src} alt="" className="size-full object-cover object-top" />}</div>;
+  return <div className={cn("overflow-hidden rounded-[var(--kit-radius,10px)] bg-grey-900", className)}>{src && <img src={src} alt="" className="size-full object-cover object-top" />}</div>;
 }
 
 type SiteViewProps = { editable?: boolean; className?: string };
@@ -107,11 +108,11 @@ export function SiteView({ editable, className }: SiteViewProps) {
   const open = (p: Project) => navigate(`${projectPath(p.id, "preview")}${lengthFor(p) === "Long" ? "?length=long" : ""}`);
 
   return (
-    <div className={cn("flex flex-col gap-10 px-12 py-8", className)}>
+    <div style={kitStyle(state.styleKit)} className={cn("flex flex-col gap-10 px-12 py-8", className)}>
       <header className="flex items-center justify-between gap-6">
         <span className="text-label-l text-grey-100">{name}</span>
         <nav className="flex gap-6 text-label-m">
-          <span className="text-grey-000">Work</span>
+          <span className="text-grey-000 underline decoration-[var(--kit-accent)] decoration-2 underline-offset-8">Work</span>
           <span className="text-grey-400">About</span>
           <span className="text-grey-400">Contact</span>
         </nav>
@@ -124,10 +125,10 @@ export function SiteView({ editable, className }: SiteViewProps) {
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => draft.trim() !== site.headline && set({ headline: draft.trim().replace(/\.$/, "") })}
           placeholder="Write your headline | for example Product designer who starts with research"
-          className="w-full max-w-[640px] resize-none rounded-field border border-transparent bg-transparent text-display-m text-grey-000 outline-none transition-colors duration-hover placeholder:text-grey-700 hover:border-grey-800 focus:border-grey-700"
+          className="w-full max-w-[640px] resize-none rounded-field border border-transparent bg-transparent [font-family:var(--kit-heading)] text-display-m text-grey-000 outline-none transition-colors duration-hover placeholder:text-grey-700 hover:border-grey-800 focus:border-grey-700"
         />
       ) : (
-        site.headline && <h1 className="max-w-[640px] text-display-m text-grey-000">{site.headline}</h1>
+        site.headline && <h1 className="max-w-[640px] [font-family:var(--kit-heading)] text-display-m text-grey-000">{site.headline}</h1>
       )}
 
       {projects.length === 0 && <p className="text-body-m text-grey-400">No case studies on your site yet | Write one in a project, then include it on Publish</p>}
@@ -139,7 +140,7 @@ export function SiteView({ editable, className }: SiteViewProps) {
             return (
               <button key={p.id} type="button" onClick={() => open(p)} className="group flex flex-col gap-3 text-left cursor-pointer">
                 <Cover project={p} className="aspect-[4/5] w-full transition-opacity duration-hover group-hover:opacity-90" />
-                <span className="text-h5 text-grey-000">{i.title}</span>
+                <span className="[font-family:var(--kit-heading)] text-h5 text-grey-000">{i.title}</span>
                 {i.meta && <span className="-mt-1.5 text-label-s text-grey-400">{i.meta}</span>}
               </button>
             );
@@ -153,7 +154,7 @@ export function SiteView({ editable, className }: SiteViewProps) {
             return (
               <button key={p.id} type="button" onClick={() => open(p)} className="group grid grid-cols-[1fr_1.4fr] items-center gap-8 text-left cursor-pointer">
                 <span className="flex flex-col gap-2">
-                  <span className="text-h3 text-grey-000">{i.title}</span>
+                  <span className="[font-family:var(--kit-heading)] text-h3 text-grey-000">{i.title}</span>
                   {i.meta && <span className="text-label-s text-grey-400">{i.meta}</span>}
                   {i.first && <span className="pt-2 text-body-l text-grey-300">{i.first}</span>}
                 </span>
@@ -169,7 +170,7 @@ export function SiteView({ editable, className }: SiteViewProps) {
             const i = info(p);
             return (
               <button key={p.id} type="button" onClick={() => open(p)} className="flex items-baseline justify-between gap-6 border-b border-grey-800 py-5 text-left cursor-pointer hover:bg-grey-950">
-                <span className="text-h4 text-grey-000">{i.title}</span>
+                <span className="[font-family:var(--kit-heading)] text-h4 text-grey-000">{i.title}</span>
                 <span className="shrink-0 text-label-s text-grey-400">{i.meta}</span>
               </button>
             );

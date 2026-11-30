@@ -113,6 +113,18 @@ export type Connection = {
   group: "Design tools" | "Files and notes";
   connected: boolean;
   permissions?: { label: string; on: boolean }[];
+  connectedAt?: string;
+};
+
+/** the student's style kit (Style kit 1040:9999) | applied to Preview and the portfolio site */
+export type StyleKit = {
+  headingFont: string;
+  bodyFont: string;
+  accent: string;
+  corners: "Sharp" | "Soft" | "Round";
+  /** the logo or monogram, kept in this browser's file store */
+  logoFileId?: string;
+  savedAt?: string;
 };
 
 export type ChatTurn = { id: string; role: "user" | "assistant"; content: string; fileIds?: string[]; createdAt: string };

@@ -18,11 +18,53 @@ export const INTEGRATIONS: Connection[] = [
     ],
   },
   /* the Framer line is cut off in the frame after "Publish case studies as p" | confirm the copy */
-  { id: "framer", name: "Framer", description: "Publish case studies as pages", group: "Design tools", connected: false },
-  { id: "sketch", name: "Sketch", description: "Artboards and symbols", group: "Design tools", connected: false },
+  {
+    id: "framer",
+    name: "Framer",
+    description: "Publish case studies as pages",
+    group: "Design tools",
+    connected: false,
+    permissions: [
+      { label: "Publish case studies you choose", on: true },
+      { label: "Update pages you published", on: true },
+    ],
+  },
+  {
+    id: "sketch",
+    name: "Sketch",
+    description: "Artboards and symbols",
+    group: "Design tools",
+    connected: false,
+    permissions: [
+      { label: "Read documents you choose", on: true },
+      { label: "Read symbols", on: false },
+    ],
+  },
+  /* Drive is not read (the student uploads PDFs instead), so Connections hides it | kept for the Source pill type */
   { id: "google-drive", name: "Google Drive", description: "Docs, PDFs, slides", group: "Files and notes", connected: false },
-  { id: "notion", name: "Notion", description: "Research notes and wikis", group: "Files and notes", connected: false },
-  { id: "dropbox", name: "Dropbox", description: "Images and exports", group: "Files and notes", connected: false },
+  {
+    id: "notion",
+    name: "Notion",
+    description: "Research notes and wikis",
+    group: "Files and notes",
+    connected: false,
+    permissions: [
+      { label: "Read pages you share with Casespace", on: true },
+      { label: "Read page history", on: false },
+      { label: "Write case study drafts to Notion", on: false },
+    ],
+  },
+  {
+    id: "dropbox",
+    name: "Dropbox",
+    description: "Images and exports",
+    group: "Files and notes",
+    connected: false,
+    permissions: [
+      { label: "Read folders you choose", on: true },
+      { label: "Save exports to Dropbox", on: false },
+    ],
+  },
 ];
 
 /** Project timeline columns (610:6684) */

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNo
 import { INTEGRATIONS, NEW_PROJECT_STAGES } from "../data/integrations";
 import type {
   CaseStudy,
+  StyleKit,
   ShortVersion,
   RecoverSession,
   SiteSettings,
@@ -69,6 +70,8 @@ export type AppState = {
   shortVersions: ShortVersion[];
   /** Community templates the student saved */
   savedTemplates: string[];
+  /** null until the student saves their style kit */
+  styleKit: StyleKit | null;
 };
 
 export function initialState(): AppState {
@@ -92,6 +95,7 @@ export function initialState(): AppState {
     recover: null,
     shortVersions: [],
     savedTemplates: [],
+    styleKit: null,
   };
 }
 
@@ -125,6 +129,7 @@ export type Action =
   | { type: "contribution/set"; projectId: string; part: string; owner: Ownership; teammate?: string }
   | { type: "roleLine/set"; projectId: string; line: string }
   | { type: "connection/set"; id: ConnectionId; connected: boolean }
+  | { type: "connection/connect"; id: ConnectionId; permissions?: { label: string; on: boolean }[] }
   | { type: "connection/permission"; id: ConnectionId; label: string; on: boolean }
   | { type: "review/add"; review: Review }
   | { type: "review/update"; id: string; patch: Partial<Review> }
@@ -137,6 +142,7 @@ export type Action =
   | { type: "recover/set"; session: RecoverSession | null }
   | { type: "shortVersion/add"; item: ShortVersion }
   | { type: "template/save"; id: string; saved: boolean }
+  | { type: "styleKit/set"; kit: StyleKit }
   | { type: "reset" }
   | { type: "hydrate"; state: AppState };
 
@@ -239,7 +245,12 @@ export function reducer(s: AppState, a: Action): AppState {
       return { ...s, roleLines: { ...s.roleLines, [a.projectId]: a.line } };
 
     case "connection/set":
-      return { ...s, connections: s.connections.map((c) => (c.id === a.id ? { ...c, connected: a.connected } : c)) };
+      return { ...s, connections: s.connections.map((c) => (c.id === a.id ? { ...c, connected: a.connected, connectedAt: a.connected ? c.connectedAt : undefined } : c)) };
+    case "connection/connect":
+      return {
+        ...s,
+        connections: s.connections.map((c) => (c.id === a.id ? { ...c, connected: true, connectedAt: new Date().toISOString(), permissions: a.permissions ?? c.permissions } : c)),
+      };
     case "connection/permission":
       return {
         ...s,
@@ -290,6 +301,9 @@ export function reducer(s: AppState, a: Action): AppState {
 
     case "template/save":
       return { ...s, savedTemplates: a.saved ? [...new Set([...s.savedTemplates, a.id])] : s.savedTemplates.filter((x) => x !== a.id) };
+
+    case "styleKit/set":
+      return { ...s, styleKit: a.kit };
 
     case "reset":
       return initialState();

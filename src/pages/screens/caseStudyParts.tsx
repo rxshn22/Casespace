@@ -25,7 +25,7 @@ function Visual({ src, name, caption, hero, className }: { src?: string; name: s
   return (
     <figure className={cn("flex min-w-0 flex-col gap-2", className)}>
       {src ? (
-        <img src={src} alt={name} className={cn("w-full rounded-field border border-grey-800 bg-grey-900 object-cover object-top", hero ? "aspect-[2.4/1]" : "aspect-[16/10]")} />
+        <img src={src} alt={name} className={cn("w-full rounded-[var(--kit-radius,10px)] border border-grey-800 bg-grey-900 object-cover object-top", hero ? "aspect-[2.4/1]" : "aspect-[16/10]")} />
       ) : (
         <div
           className={cn(
@@ -74,7 +74,7 @@ export function CaseStudyArticle({ version, screens, coverSrc, mode, layout = "T
           flashSection === s.name ? "bg-primary-tint-16" : "bg-transparent",
         )}
       >
-        <h2 className="text-h5 text-grey-200">{s.name}</h2>
+        <h2 className="[font-family:var(--kit-heading,inherit)] text-h5 text-grey-200">{s.name}</h2>
         {(() => {
           const text = (
             <div className="flex flex-col gap-3">
@@ -147,7 +147,7 @@ export function CaseStudyArticle({ version, screens, coverSrc, mode, layout = "T
   return (
     <article className="flex flex-col gap-5">
       <header className="flex flex-col gap-2">
-        <h1 className="text-h3 text-grey-200">{version.title}</h1>
+        <h1 className="[font-family:var(--kit-heading,inherit)] text-h3 text-grey-200">{version.title}</h1>
         {version.subtitle && <p className="text-label-s text-grey-300">{version.subtitle}</p>}
       </header>
       {hero && <Visual name={hero.name} src={hero.src} hero className="pt-2" />}

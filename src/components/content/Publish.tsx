@@ -19,18 +19,20 @@ type ConnectionCardProps = {
   state?: ConnectionState;
   onConnect?: () => void;
   onSelect?: () => void;
+  /** picked into the rail while not connected yet (Selected is for connected cards) */
+  selected?: boolean;
   className?: string;
 };
 
-export function ConnectionCard({ name, description, icon, state = "Default", onConnect, onSelect, className }: ConnectionCardProps) {
+export function ConnectionCard({ name, description, icon, state = "Default", onConnect, onSelect, selected, className }: ConnectionCardProps) {
   const connected = state !== "Default";
   return (
     <div
-      onClick={connected ? onSelect : undefined}
+      onClick={onSelect}
       className={cn(
         "flex h-[69px] w-[330px] max-w-full items-center gap-3 rounded-field border bg-grey-950 p-3.5 transition-colors duration-hover ease-out",
-        state === "Selected" ? "border-primary-400" : "border-grey-800",
-        connected && onSelect && state !== "Selected" && "cursor-pointer hover:border-grey-700",
+        state === "Selected" || selected ? "border-primary-400" : "border-grey-800",
+        onSelect && state !== "Selected" && !selected && "cursor-pointer hover:border-grey-700",
         className,
       )}
     >
@@ -42,7 +44,13 @@ export function ConnectionCard({ name, description, icon, state = "Default", onC
       {connected ? (
         <Tag tone="Success">Connected</Tag>
       ) : (
-        <Button variant="neutral" onClick={onConnect}>
+        <Button
+          variant="neutral"
+          onClick={(e) => {
+            e.stopPropagation();
+            onConnect?.();
+          }}
+        >
           Connect
         </Button>
       )}

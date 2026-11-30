@@ -8,7 +8,7 @@ import { TextField } from "../../components/ui/Fields";
 import { SegmentedControl } from "../../components/ui/Segments";
 import { FigmaLogo } from "../../components/icons/BrandIcons";
 import { cn } from "../../lib/cn";
-import { findLinks, frameThumbnails, readLink, type FigmaScreen } from "../../services/linkReader";
+import { figmaHeader, findLinks, frameThumbnails, readLink, screenLine, type FigmaScreen } from "../../services/linkReader";
 import { PROJECT_TYPES, missingFor, useSetupItems, useSortProject, type ProjectType, type SetupItem } from "./projectSetup";
 
 /*
@@ -88,7 +88,7 @@ export default function StartFromFigma() {
         meta: `${kept.length} ${kept.length === 1 ? "frame" : "frames"}`,
         progress: 100,
         frames: kept.length,
-        text: kept.map((s) => `SCREEN | ${s.name}${s.page ? ` | page ${s.page}` : ""}\n${s.text}`).join("\n"),
+        text: [figmaHeader(file.fileKey, file.name), ...kept.map((s) => `${screenLine(s)}\n${s.text}`)].join("\n"),
       });
     }
     return [...out, ...uploads];

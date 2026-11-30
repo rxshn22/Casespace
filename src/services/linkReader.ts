@@ -125,7 +125,7 @@ async function readFigma(link: FoundLink): Promise<LinkRead> {
         if (node.id) frameIds.push({ id: node.id, name: node.name ?? "Untitled" });
         current = { id: node.id ?? `${screens.length}`, name: node.name ?? "Untitled", page, text: "" };
         screens.push(current);
-        lines.push(`SCREEN | ${node.name}${page ? ` | page ${page}` : ""}`);
+        lines.push(`SCREEN | ${node.name}${page ? ` | page ${page}` : ""}${node.id ? ` | id ${node.id}` : ""}`);
       }
       if (node.type === "TEXT" && node.characters?.trim()) {
         const t = node.characters.replace(/\s+/g, " ").trim();
@@ -144,10 +144,41 @@ async function readFigma(link: FoundLink): Promise<LinkRead> {
     if (!frameIds.length && link.nodeId && roots[0]) frameIds.push({ id: link.nodeId, name: roots[0].name ?? "Screen" });
     const name = json.name ?? roots[0]?.name ?? "Figma file";
     const images = viaWorker && canSeeImages() ? await renderScreens(link.id, frameIds.slice(0, MAX_SCREENS)) : [];
-    return { ok: true, kind: "figma", url: link.url, name, text: lines.join("\n").slice(0, MAX_CHARS), pages, frames, images, screens, fileKey: link.id };
+    // the header lets a saved copy find its frames again (Recover decisions renders them through the Worker)
+    const text = `${figmaHeader(link.id, name)}\n${lines.join("\n")}`.slice(0, MAX_CHARS);
+    return { ok: true, kind: "figma", url: link.url, name, text, pages, frames, images, screens, fileKey: link.id };
   } catch {
     return failed(link, "network", "Could not reach Figma from this browser | Try again");
   }
+}
+
+/* ---------- saved Figma text ---------- */
+
+export const figmaHeader = (fileKey: string, name: string) => `FIGMA FILE | ${fileKey} | ${name}`;
+export const screenLine = (s: { name: string; page?: string; id?: string }) => `SCREEN | ${s.name}${s.page ? ` | page ${s.page}` : ""}${s.id ? ` | id ${s.id}` : ""}`;
+
+/** reads the screens back out of a saved Figma text file */
+export function parseFigmaText(text: string): { fileKey?: string; screens: FigmaScreen[] } {
+  const fileKey = text.match(/^FIGMA FILE \| ([A-Za-z0-9]+) \|/m)?.[1];
+  const screens: FigmaScreen[] = [];
+  let current: FigmaScreen | null = null;
+  for (const line of text.split("\n")) {
+    const m = line.match(/^SCREEN \| (.+?)(?: \| page (.+?))?(?: \| id ([0-9:;-]+))?$/);
+    if (m) {
+      current = { id: m[3] ?? `${screens.length}`, name: m[1], page: m[2], text: "" };
+      screens.push(current);
+    } else if (current && line.trim() && !line.startsWith("PAGE |") && !line.startsWith("FIGMA FILE")) {
+      current.text += `${line.trim()}\n`;
+    }
+  }
+  return { fileKey, screens };
+}
+
+/** renders frames as JPGs through the Worker | id to data URI, a frame that fails is left out */
+export async function framePreviews(fileKey: string, screens: { id: string; name: string }[], scale = 0.5) {
+  if (!AI_PROXY || getFigmaToken()) return {} as Record<string, string>;
+  const list = await renderScreens(fileKey, screens, scale);
+  return Object.fromEntries(list.map((x) => [x.id, x.uri]));
 }
 
 /** small thumbnails for picking frames (Start from Figma) | through the Worker only, an empty list otherwise */

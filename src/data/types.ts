@@ -111,3 +111,14 @@ export type Connection = {
 
 export type ChatTurn = { id: string; role: "user" | "assistant"; content: string; fileIds?: string[]; createdAt: string };
 export type Conversation = { id: string; projectId?: string; title: string; turns: ChatTurn[]; createdAt: string };
+
+/* ---------- case study (Editor 763:7936) ---------- */
+
+/** where one sentence came from: a file and the words in it, or a decision in the log */
+export type CaseStudySource = { label: string; excerpt: string };
+export type CaseStudySentence = { id: string; text: string; sources: CaseStudySource[] };
+export type CaseStudyVisual = { name: string; caption?: string };
+export type CaseStudySection = { name: string; sentences: CaseStudySentence[]; visuals: CaseStudyVisual[] };
+export type CaseStudyVersion = { title: string; subtitle: string; sections: CaseStudySection[]; writtenAt: string };
+/** the Short and Long versions the writer made, kept per project */
+export type CaseStudy = { Short?: CaseStudyVersion; Long?: CaseStudyVersion };

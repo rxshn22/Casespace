@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { INTEGRATIONS, NEW_PROJECT_STAGES } from "../data/integrations";
 import type {
+  CaseStudy,
+  CaseStudyVersion,
   ChatTurn,
   Connection,
   ConnectionId,
@@ -51,6 +53,8 @@ export type AppState = {
   connections: Connection[];
   reviews: Review[];
   conversations: Conversation[];
+  /** the case study the writer made for each project, Short and Long */
+  caseStudies: Record<string, CaseStudy>;
 };
 
 export function initialState(): AppState {
@@ -68,6 +72,7 @@ export function initialState(): AppState {
     connections: structuredClone(INTEGRATIONS),
     reviews: [],
     conversations: [],
+    caseStudies: {},
   };
 }
 
@@ -103,6 +108,7 @@ export type Action =
   | { type: "review/feedback"; id: string; suggestionId: string; value: "applied" | "dismissed" | null }
   | { type: "conversation/add"; conversation: Conversation }
   | { type: "conversation/append"; id: string; turn: ChatTurn }
+  | { type: "caseStudy/set"; projectId: string; length: "Short" | "Long"; version: CaseStudyVersion }
   | { type: "reset" }
   | { type: "hydrate"; state: AppState };
 
@@ -137,6 +143,7 @@ export function reducer(s: AppState, a: Action): AppState {
         teammates: omit(s.teammates, a.id),
         roleLines: omit(s.roleLines, a.id),
         conversations: s.conversations.filter((c) => c.projectId !== a.id),
+        caseStudies: omit(s.caseStudies, a.id),
       };
     case "project/publish":
       return {
@@ -230,6 +237,13 @@ export function reducer(s: AppState, a: Action): AppState {
       return { ...s, conversations: [a.conversation, ...s.conversations] };
     case "conversation/append":
       return { ...s, conversations: s.conversations.map((c) => (c.id === a.id ? { ...c, turns: [...c.turns, a.turn] } : c)) };
+
+    case "caseStudy/set":
+      return {
+        ...s,
+        projects: touch(s.projects, a.projectId),
+        caseStudies: { ...s.caseStudies, [a.projectId]: { ...s.caseStudies[a.projectId], [a.length]: a.version } },
+      };
 
     case "reset":
       return initialState();

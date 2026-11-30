@@ -63,7 +63,7 @@ export type Turn =
       error?: string;
       errorMessage?: string;
       /** what it is doing, in order: reading files, opening Figma, looking at screens */
-      steps?: { label: string; done: boolean }[];
+      steps?: { label: string; done: boolean; /** a step of the answer itself (sending, waiting, writing), redone on Try again */ live?: boolean }[];
       /** the model's own thought summary, streamed (Gemini) */
       thinking?: string;
       startedAt?: number;

@@ -2,11 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   AppShell,
-  EditorShell,
-  OUTLINE_SECTIONS,
-  PreviewTopBar,
   ProjectShell,
-  type CaseStudyLength,
   type ProjectNavKey,
 } from "../components/layout";
 import { AiSettingsDialog } from "../components/ai/AiSettingsDialog";
@@ -20,8 +16,8 @@ import { MAIN_NAV_PATHS, activeMainNav, projectPath } from "./paths";
   BareLayout     Welcome, Login, Onboarding (full-bleed, no sidebar)
   AppLayout      App Shell with the Main Sidebar
   ProjectLayout  Project Shell for one project
-  EditorLayout   Editor Shell for the case study editor
-  PreviewLayout  Preview top bar only
+  EditorLayout   full screen, the editor screen renders the Editor Shell
+  PreviewLayout  full screen, the Preview screen renders its top bar
   Each fills the screen (h-screen) and fades the new screen in (animate-dissolve, Guidelines 7)
 */
 
@@ -130,41 +126,19 @@ export function ProjectLayout() {
 }
 
 export function EditorLayout() {
-  const { id = "" } = useParams();
-  const project = useProject(id);
-  const navigate = useNavigate();
-  const [section, setSection] = useState<string>("Overview");
-  const [length, setLength] = useState<CaseStudyLength>("Short");
-  if (!project) return null;
+  // the editor screen renders the Editor Shell itself: it owns the outline, the rail and the Publish modal
   return (
-    <div className="h-screen w-full">
-      <EditorShell
-        projectName={project.title}
-        sections={OUTLINE_SECTIONS}
-        activeSection={section}
-        onSelectSection={setSection}
-        onBack={() => navigate(projectPath(id, "timeline"))}
-        length={length}
-        onLengthChange={setLength}
-        onPreview={() => navigate(projectPath(id, "preview"))}
-        // the Publish modal (Editor – Publish 1429:21058) opens here once the editor is built
-        onPublish={() => navigate(projectPath(id, "publish"))}
-      >
-        <Outlet context={{ section, length }} />
-      </EditorShell>
+    <div className="h-screen w-full bg-grey-975">
+      <Outlet />
     </div>
   );
 }
 
 export function PreviewLayout() {
-  const { id = "" } = useParams();
-  const navigate = useNavigate();
+  // the Preview screen renders its own top bar, so it can open the Publish modal and keep the version
   return (
-    <div className="flex h-screen w-full flex-col bg-grey-975">
-      <PreviewTopBar title="Preview: short version" onBack={() => navigate(projectPath(id, "case-study"))} onPublish={() => navigate(projectPath(id, "publish"))} />
-      <div className="flex-1 overflow-y-auto">
-        <ScreenFade />
-      </div>
+    <div className="h-screen w-full bg-grey-975">
+      <Outlet />
     </div>
   );
 }

@@ -161,8 +161,8 @@ export function EditorShell({
           onPublish={onPublish}
         />
         <div className="flex min-h-0 flex-1">
-          <div className="min-w-0 flex-1 overflow-y-auto px-10 py-8">{children}</div>
-          {rail && <aside className="flex w-[300px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-grey-700 p-4">{rail}</aside>}
+          <div className="min-w-0 flex-1 overflow-y-auto py-4 pl-5">{children}</div>
+          {rail && <aside className="flex w-[320px] shrink-0 flex-col gap-4 overflow-y-auto px-5 py-4">{rail}</aside>}
         </div>
       </ContentPanel>
     </div>

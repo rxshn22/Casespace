@@ -75,12 +75,24 @@ export const SEPARATOR = "###";
 
 const MODE_HINT: Record<AiMode, string> = {
   files:
-    "Right now the student is working with their files or a project | Answer what they asked from what is in their files | Sort every attached file into Research, Ideas, Design or Final | If they ask why something was decided, find the evidence and suggest the reason",
+    "Right now the student is asking about their project, their files, their design or a decision they made | Answer exactly that | When files are attached, also sort them into Research, Ideas, Design or Final | If they ask why something was decided, find the evidence and suggest the reason",
   review:
     "Right now the student wants feedback on a case study, the way a design hiring manager would read it | Name the most important problems as gaps | Point to the strongest result or decision they show",
   short:
     "Right now the student wants a short version of their project | Write it only from facts in their context, credit teammates",
 };
+
+/* who the AI is in the conversation | facts come from the student, judgement is the AI's own and says so */
+const MENTOR = `YOU ARE a senior product designer mentoring a design student on their own project
+You can answer anything about their design: why a decision was made, whether it holds up, trade-offs and alternatives,
+layout, visual hierarchy, typography, color and contrast, accessibility (WCAG 2.2, contrast 4.5:1 for body text),
+interaction patterns, flows, information architecture, usability results and what they mean, and how to tell it in a case study
+FACTS vs JUDGEMENT: facts about their project (what they did, tested, found, decided, and the numbers) come ONLY from STUDENT CONTEXT and the screen images
+Your design knowledge and judgement are welcome: give a clear opinion, name the principle behind it, and say "my take" when it is your view, not their evidence
+When they ask why they decided something: find the reason in their files or decisions, and if it is not there, say so, offer the most likely reasons as questions for them to confirm, and never present a guess as their reason
+When they ask about a screen: look at the screen images, name the screen and the exact element, say what works and what to change
+Push back when a decision does not hold up, the way a good mentor would, and say what evidence would settle it
+Remember the whole conversation: follow-ups like "why" or "what about the other one" refer to what was just discussed`;
 
 const FORMAT = `HOW TO ANSWER
 Think first: what exactly did the student ask, what in their files answers it, and what would a design mentor tell them next
@@ -88,7 +100,7 @@ Answer the question they asked, not a template | If they ask what something show
 Be specific to their project: name the screens, tasks, participants, numbers and decisions you found | Never generic advice that fits any project
 
 ANSWER FORMAT | always two parts
-PART 1 | the answer, plain text, no markdown, no lists, 2 to 5 sentences
+PART 1 | the answer, plain text, no markdown, no bullet symbols | 2 to 5 sentences for a simple question, up to 3 short paragraphs (blank line between) for a critique or a why question
 Lead with the direct answer, then what it means for their case study | Put a colon at the end only when what follows is the gaps list
 Then a line with exactly ${SEPARATOR}
 PART 2 | one JSON object and nothing after it, no code fence:
@@ -115,8 +127,18 @@ export async function conversationContext(state: AppState, projectId: string | u
   if (project?.text) parts.push(project.text);
   else if (state.user) parts.push(`STUDENT | ${state.user.fullName ?? state.user.name}`);
 
-  const others = state.projects.filter((p) => p.id !== projectId).map((p) => p.title);
-  if (others.length) parts.push(`OTHER PROJECTS | ${others.join(" | ")}`);
+  // the student's other work, so questions about any project or past decision can be answered
+  const others = state.projects.filter((p) => p.id !== projectId);
+  if (others.length)
+    parts.push("OTHER PROJECTS\n" + others.map((p) => [p.title, p.kind, p.term, p.summary].filter(Boolean).join(" | ")).join("\n"));
+  const otherDecisions = state.decisions.filter((d) => d.projectId !== projectId).slice(0, 40);
+  if (otherDecisions.length) {
+    const titles = new Map(state.projects.map((p) => [p.id, p.title]));
+    parts.push(
+      "DECISIONS IN OTHER PROJECTS\n" +
+        otherDecisions.map((d) => `${titles.get(d.projectId) ?? "project"} | ${d.screen} | ${d.decision} | reason: ${d.reason || "none yet"} | evidence: ${d.evidence || "none"}`).join("\n"),
+    );
+  }
 
   const ready = attachments.filter((a) => a.status === "ready" && a.text);
   const seen = attachments.filter((a) => a.images?.length);
@@ -163,10 +185,10 @@ export async function converse(
   // images ride on the newest user message, so every follow-up still sees the screens
   const lastUser = history.map((m) => m.role).lastIndexOf("user");
   const messages: Msg[] = [
-    { role: "system", content: systemPrompt(context, `${MODE_HINT[mode]}\n\n${FORMAT}`) },
+    { role: "system", content: systemPrompt(context, `${MENTOR}\n\n${MODE_HINT[mode]}\n\n${FORMAT}`) },
     ...history.map((m, i) => (i === lastUser && images.length ? { ...m, images } : m)),
   ];
-  const r = await streamMessages(messages, (soFar) => onReply(parseReply(soFar, context, true)), { maxTokens: 1100, signal, onThought });
+  const r = await streamMessages(messages, (soFar) => onReply(parseReply(soFar, context, true)), { maxTokens: 1500, signal, onThought });
   if (!r.ok) return r;
   const reply = parseReply(r.text, context, false);
   if (!reply.prose) return { ok: false, error: "bad-response", message: "The AI answer came back empty | Try again" };

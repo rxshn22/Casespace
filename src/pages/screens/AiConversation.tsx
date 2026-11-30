@@ -145,6 +145,12 @@ function Conversation({ mode }: { mode: AiMode }) {
       const p = stateRef.current.projects.find((x) => x.title === message.project);
       if (p) setProjectIdBoth(p.id);
     }
+    // a project named in the message becomes the conversation's project, so its files and decisions are read
+    if (!projectIdRef.current) {
+      const lower = message.text.toLowerCase();
+      const named = stateRef.current.projects.find((p) => p.title.length > 2 && lower.includes(p.title.toLowerCase()));
+      if (named) setProjectIdBoth(named.id);
+    }
     const added: Attachment[] = [
       ...message.files.map((file) => ({ id: newId("a"), name: file.name, source: "upload" as const, text: null, status: "reading" as const, file })),
       ...findLinks(message.text)

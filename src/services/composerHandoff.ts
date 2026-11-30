@@ -11,6 +11,15 @@ export function handOff(message: ComposerMessage) {
   pending = message;
 }
 
+/** reads the message without taking it, safe to call twice (StrictMode runs state initialisers twice) */
+export function peekHandoff(): ComposerMessage | null {
+  return pending;
+}
+
+export function clearHandoff() {
+  pending = null;
+}
+
 export function takeHandoff(): ComposerMessage | null {
   const m = pending;
   pending = null;

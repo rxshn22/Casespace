@@ -50,11 +50,13 @@ type AppShellProps = {
   collapsed?: boolean;
   /** Inner padding of the panel: 24 to 40 per Guidelines */
   padded?: boolean;
+  /** Right rail outside the panel, e.g. the AI conversation's "Found in your files" */
+  rail?: ReactNode;
   children: ReactNode;
   className?: string;
 };
 
-export function AppShell({ active, onNavigate, onNewProject, onLogOut, onOpenAiSettings, user, contentKey, collapsed, padded = true, children, className }: AppShellProps) {
+export function AppShell({ active, onNavigate, onNewProject, onLogOut, onOpenAiSettings, user, contentKey, collapsed, padded = true, rail, children, className }: AppShellProps) {
   const auto = useCollapsedSidebar();
   return (
     <div className={cn("flex h-full w-full overflow-hidden bg-grey-975", className)}>
@@ -72,6 +74,7 @@ export function AppShell({ active, onNavigate, onNewProject, onLogOut, onOpenAiS
           {children}
         </div>
       </ContentPanel>
+      {rail}
     </div>
   );
 }

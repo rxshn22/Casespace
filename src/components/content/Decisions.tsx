@@ -35,31 +35,42 @@ export function EvidenceCard({ source, quote, status = "Linked", className }: Ev
 type SuggestionCardProps = {
   label?: string;
   reason: string;
+  /** the tag beside the label | "AI suggestion" by default, e.g. "Full review" or "Short" */
+  tag?: ReactNode;
+  acceptLabel?: string;
   onAccept?: () => void;
   onEdit?: () => void;
   onReject?: () => void;
+  /** replaces the reason, e.g. a textarea while editing */
+  children?: ReactNode;
+  /** replaces the buttons, e.g. "Saved to Decision log" after Accept */
+  footer?: ReactNode;
   className?: string;
 };
 
-export function SuggestionCard({ label = "Suggested reason", reason, onAccept, onEdit, onReject, className }: SuggestionCardProps) {
+export function SuggestionCard({ label = "Suggested reason", reason, tag, acceptLabel = "Accept", onAccept, onEdit, onReject, children, footer, className }: SuggestionCardProps) {
   return (
     <div className={cn("flex w-[354px] max-w-full flex-col gap-2.5 rounded-field border border-dashed border-grey-700 p-3.5", className)}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2">
         <span className="text-label-m text-grey-000/60">{label}</span>
-        <AiTag />
+        {tag ?? <AiTag />}
       </div>
-      <p className="text-body-s text-grey-000">{reason}</p>
-      <div className="flex flex-wrap gap-1.5">
-        <Button variant="primary" onClick={onAccept}>
-          Accept
-        </Button>
-        <Button variant="quiet" onClick={onEdit}>
-          Edit
-        </Button>
-        <Button variant="danger" onClick={onReject}>
-          Reject
-        </Button>
-      </div>
+      {children ?? <p className="whitespace-pre-line text-body-s text-grey-000">{reason}</p>}
+      {footer ?? (
+        <div className="flex flex-wrap gap-1.5">
+          <Button variant="primary" onClick={onAccept}>
+            {acceptLabel}
+          </Button>
+          <Button variant="quiet" onClick={onEdit}>
+            Edit
+          </Button>
+          {onReject && (
+            <Button variant="danger" onClick={onReject}>
+              Reject
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

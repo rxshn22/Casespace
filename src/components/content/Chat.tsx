@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CircleAlert, FileText, Frame, Paperclip, X } from "lucide-react";
 import { cn } from "../../lib/cn";
+import { LogoMark } from "../brand/Logo";
 import { Button } from "../ui/Button";
 import { IconButton, SendButton } from "../ui/ActionButtons";
 import { ContextPill } from "../ui/ContextPill";
@@ -133,7 +134,7 @@ export function FileChip({ name, onRemove, className }: { name: string; onRemove
 export function UserMessage({ text, files = [], className }: { text: string; files?: string[]; className?: string }) {
   return (
     <div className={cn("flex flex-col items-end gap-2", className)}>
-      <div className="max-w-[412px] rounded-card bg-grey-000 px-4 py-3 text-body-l text-grey-950">{text}</div>
+      <div className="max-w-[412px] whitespace-pre-line rounded-card bg-grey-000 px-4 py-3 text-body-l text-grey-950 [overflow-wrap:anywhere]">{text}</div>
       {files.length > 0 && (
         <div className="flex flex-wrap justify-end gap-1.5">
           {files.map((f) => (
@@ -197,5 +198,50 @@ export function ProjectCTA({ title, body, action, onAction, className }: Project
         {action}
       </Button>
     </div>
+  );
+}
+
+/*
+  Assistant Message (1153:11102) | 26px AI mark, then the reply column 14px to its right
+  First line Body L grey-000, the rest of the reply (gaps, evidence, cards, follow-ups) stacks 16px apart
+*/
+export function AssistantMessage({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("flex w-full items-start gap-3.5", className)}>
+      <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-grey-800 text-grey-000">
+        <LogoMark size={14} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 pt-0.5">{children}</div>
+    </div>
+  );
+}
+
+/* Typing dots while the first answer loads | opacity only, still under reduced motion */
+export function TypingDots({ className }: { className?: string }) {
+  return (
+    <span role="status" aria-label="Reading your files" className={cn("inline-flex items-center gap-1 py-2", className)}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} className="size-1.5 rounded-full bg-grey-300 motion-safe:animate-pulse" style={{ animationDelay: `${i * 160}ms` }} />
+      ))}
+    </span>
+  );
+}
+
+/*
+  Found in your files (1153:11102 right rail) | Label S grey-300 title, rows Label M grey-000 with Label XS grey-400 counts
+*/
+export function FoundList({ title = "Found in your files", rows, className }: { title?: string; rows: { label: string; count: number | string }[]; className?: string }) {
+  return (
+    <section className={cn("flex flex-col", className)}>
+      <h3 className="text-label-s text-grey-300">{title}</h3>
+      <ul className="mt-3 flex flex-col gap-4">
+        {rows.map((r) => (
+          <li key={r.label} className="flex items-center justify-between gap-3">
+            <span className="text-label-m text-grey-000">{r.label}</span>
+            <span className="text-label-xs text-grey-400">{r.count}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

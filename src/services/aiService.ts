@@ -102,7 +102,7 @@ export function cleanText(text: string) {
 
 /* ---------- transport ---------- */
 
-type Msg = { role: "system" | "user" | "assistant"; content: string };
+export type Msg = { role: "system" | "user" | "assistant"; content: string };
 
 async function complete(messages: Msg[], maxTokens: number, settings = getAiSettings()): Promise<AiResult<string>> {
   if (!isConnected(settings)) return fail("not-connected");
@@ -129,6 +129,85 @@ async function complete(messages: Msg[], maxTokens: number, settings = getAiSett
     clearTimeout(timer);
   }
 }
+
+/**
+  Streams an answer token by token (OpenAI compatible SSE, stream: true)
+  onText gets the whole answer so far after every chunk | falls back to one JSON answer when the provider does not stream
+*/
+export async function streamMessages(
+  messages: Msg[],
+  onText: (soFar: string) => void,
+  { maxTokens = 900, signal, temperature = 0.3 }: { maxTokens?: number; signal?: AbortSignal; temperature?: number } = {},
+  settings = getAiSettings(),
+): Promise<AiResult<string>> {
+  if (!isConnected(settings)) return fail("not-connected");
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort);
+  // the timer covers the wait for the first byte and every pause between chunks
+  let timer = setTimeout(abort, TIMEOUT_MS);
+  const bump = () => {
+    clearTimeout(timer);
+    timer = setTimeout(abort, TIMEOUT_MS);
+  };
+  try {
+    const res = await fetch(HF_ENDPOINT, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${settings.token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: settings.model, messages, max_tokens: maxTokens, temperature, stream: true }),
+      signal: controller.signal,
+    });
+    if (res.status === 401 || res.status === 403) return fail("unauthorized");
+    if (res.status === 400 || res.status === 404 || res.status === 422) return fail("model-unavailable");
+    if (res.status === 402 || res.status === 429) return fail("rate-limited");
+    if (!res.ok) return fail(res.status >= 500 ? "model-unavailable" : "bad-response");
+
+    let full = "";
+    if (!res.body || !(res.headers.get("content-type") ?? "").includes("event-stream")) {
+      const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      full = json.choices?.[0]?.message?.content ?? "";
+      onText(full);
+    } else {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bump();
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          const data = line.replace(/^data:\s?/, "").trim();
+          if (!line.startsWith("data:") || !data || data === "[DONE]") continue;
+          try {
+            const chunk = JSON.parse(data) as { choices?: { delta?: { content?: string } }[] };
+            const delta = chunk.choices?.[0]?.delta?.content;
+            if (delta) {
+              full += delta;
+              onText(full);
+            }
+          } catch {
+            // a keep-alive or partial line, skip it
+          }
+        }
+      }
+    }
+    full = full.trim();
+    if (!full) return fail("bad-response");
+    return { ok: true, text: full, data: full };
+  } catch (err) {
+    if (signal?.aborted) return fail("timeout");
+    return fail(err instanceof DOMException && err.name === "AbortError" ? "timeout" : "network");
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
+/** the shared rules, the screen's own instructions and the student's context, as one system message */
+export const systemPrompt = (context: string, extra?: string) => system(context, extra);
 
 /** one question with the context as the system message */
 async function ask(context: string, prompt: string, maxTokens: number, extra?: string) {

@@ -2,16 +2,19 @@ import { CircleCheck, LoaderCircle } from "lucide-react";
 import { cn } from "../../lib/cn";
 
 /*
-  Loader (149:439) | 48px box, three 8px primary-400 dots across a 32px area, each bouncing in its own 8 x 20 frame
+  Loader (149:439) | three outlined ellipses that blink one after another (Figma .animation 149:445, prototype data)
+  Each eye: 8 x 3 in Figma, drawn here at 1.5x (12 x 4.5) in white, as asked
+  Blink: smart animate to 25% size in 150ms linear, back in 150ms, hold 1s | loop 1.3s
+  Start offsets from the instances' first step: left 250ms, middle 500ms, right 750ms
 */
 export function Loader({ className, label = "Loading" }: { className?: string; label?: string }) {
   return (
-    <span role="status" aria-label={label} className={cn("inline-flex size-12 items-end justify-center gap-1 pb-4", className)}>
-      {[0, 1, 2].map((i) => (
+    <span role="status" aria-label={label || undefined} className={cn("inline-flex size-14 items-end justify-center gap-[5px] pb-[18px]", className)}>
+      {[250, 500, 750].map((delay) => (
         <span
-          key={i}
-          className="block h-1 w-2 rounded-full border border-primary-400 animate-loader-bounce motion-reduce:animate-none"
-          style={{ animationDelay: `${i * 150}ms` }}
+          key={delay}
+          className="block h-[4.5px] w-3 rounded-full border-[1.5px] border-white animate-loader-blink motion-reduce:animate-none"
+          style={{ animationDelay: `${delay}ms` }}
         />
       ))}
     </span>

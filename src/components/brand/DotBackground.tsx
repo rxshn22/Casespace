@@ -4,10 +4,10 @@ import { cn } from "../../lib/cn";
 /*
   Dot Background (244:1049) | Login, the Onboarding bento tile
   A 10px grid of grey-800 dots on grey-975, with darker patches that fade the grid
-  Four dotted rings (Dotted circle 1 to 4, sizes and start points from Figma) light up the dots they pass over
-  Asked for, beyond Figma's on/off rings:
-    the rings drift slowly across the grid on their own smooth paths, fading in and out
-    each ring's colour glides between primary-400 and secondary-400
+  One dotted ring (Figma's Dotted circle size) lights up the dots it passes over
+  Asked for, beyond Figma's four on/off rings:
+    a single ring wanders across the whole grid on a smooth loop
+    its colour glides slowly between primary-400 and secondary-400
     the dots refract as a ring passes (pushed out from its edge) and keep glowing for a moment, leaving a trail
   Drawn on a canvas so every dot can move | reduced motion draws one still frame
 */
@@ -16,13 +16,12 @@ const GRID = 10;
 const FRAME_W = 1684;
 const FRAME_H = 986;
 
-/* start point and size from Figma (246:561, 246:570, 246:580, 246:590) | path: how far and how slowly each ring drifts */
-const RINGS = [
-  { x: 165, y: 175, size: 250, ax: 0.16, ay: 0.12, sx: 1 / 47, sy: 1 / 61, phase: 0 },
-  { x: 1235, y: 495, size: 280, ax: 0.14, ay: 0.16, sx: 1 / 53, sy: 1 / 43, phase: 1.7 },
-  { x: 225, y: 625, size: 230, ax: 0.18, ay: 0.1, sx: 1 / 59, sy: 1 / 51, phase: 3.1 },
-  { x: 1220, y: 125, size: 250, ax: 0.12, ay: 0.14, sx: 1 / 41, sy: 1 / 57, phase: 4.6 },
-];
+/*
+  One ring (asked for, Figma has four) | Figma's ring size (250), wandering the whole space on a slow loop that never
+  quite repeats (two periods that don't divide each other), about 90px a second at full size
+*/
+const RINGS = [{ size: 250, ax: 0.36, ay: 0.32, px: 36, py: 27, phase: 0.6 }];
+const COLOUR_PERIOD = 30; // seconds for blue to pink and back
 
 const TRAIL = 1.4; // seconds for a lit dot to fade back to grey
 const PUSH = 3.2; // px a dot moves at the middle of a ring's edge
@@ -79,19 +78,13 @@ export function DotBackground({ children, className }: { children?: ReactNode; c
     const scale = () => Math.max(0.35, Math.min(1, Math.min(w / FRAME_W, h / FRAME_H) * 1.25));
 
     const ringsAt = (t: number) =>
-      RINGS.map((r) => {
-        const cx = (r.x + r.size / 2) / FRAME_W + r.ax * Math.sin(t * Math.PI * 2 * r.sx + r.phase);
-        const cy = (r.y + r.size / 2) / FRAME_H + r.ay * Math.sin(t * Math.PI * 2 * r.sy + r.phase * 1.3);
-        // fades in and out over about 14s, never fully gone for long
-        const fade = 0.5 - 0.5 * Math.cos(t * ((Math.PI * 2) / 14) + r.phase);
-        return {
-          x: cx * w,
-          y: cy * h,
-          radius: (r.size / 2) * 0.75 * scale(),
-          strength: 0.15 + 0.85 * fade * fade * (3 - 2 * fade),
-          mix: 0.5 - 0.5 * Math.cos(t * ((Math.PI * 2) / 18) + r.phase * 2), // blue to pink and back
-        };
-      });
+      RINGS.map((r) => ({
+        x: (0.5 + r.ax * Math.sin((t * Math.PI * 2) / r.px + r.phase)) * w,
+        y: (0.5 + r.ay * Math.sin((t * Math.PI * 2) / r.py + r.phase * 2.3)) * h,
+        radius: (r.size / 2) * 0.75 * scale(),
+        strength: 1,
+        mix: 0.5 - 0.5 * Math.cos((t * Math.PI * 2) / COLOUR_PERIOD), // blue to pink and back, slowly
+      }));
 
     let last = performance.now();
     let frame = 0;

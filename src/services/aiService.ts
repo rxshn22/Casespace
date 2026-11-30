@@ -294,7 +294,9 @@ async function streamGemini(
             : res.status === 400 || res.status === 404 || res.status >= 500
               ? "model-unavailable"
               : "bad-response";
-      const r = fail<string>(error);
+      // through the Worker there is no model to pick in AI settings: the Worker already tried every model it knows
+      const base = fail<string>(error);
+      const r = error === "model-unavailable" && !base.ok ? { ...base, message: "Casespace AI could not reach a working Gemini model | Try again in a minute" } : base;
       return detail && !r.ok ? { ...r, message: `${r.message} | Google says: ${detail.replace(/\.\s*$/, "")}` } : r;
     }
 

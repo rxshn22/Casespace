@@ -144,11 +144,16 @@ async function complete(messages: Msg[], maxTokens: number, settings = getAiSett
 export async function streamMessages(
   messages: Msg[],
   onText: (soFar: string) => void,
-  { maxTokens = 900, signal, temperature = 0.3 }: { maxTokens?: number; signal?: AbortSignal; temperature?: number } = {},
+  {
+    maxTokens = 900,
+    signal,
+    temperature = 0.3,
+    onThought,
+  }: { maxTokens?: number; signal?: AbortSignal; temperature?: number; /** the model's thought summary so far, Gemini only */ onThought?: (soFar: string) => void } = {},
   settings = getAiSettings(),
 ): Promise<AiResult<string>> {
   if (!isConnected(settings)) return fail("not-connected");
-  if (useProxy(settings)) return streamGemini(messages, onText, { maxTokens, signal, temperature });
+  if (useProxy(settings)) return streamGemini(messages, onText, { maxTokens, signal, temperature, onThought });
   const controller = new AbortController();
   const abort = () => controller.abort();
   signal?.addEventListener("abort", abort);
@@ -218,7 +223,7 @@ export async function streamMessages(
 
 type GeminiPart = { text?: string; thought?: boolean; inline_data?: { mime_type: string; data: string } };
 
-function geminiBody(messages: Msg[], maxTokens: number, temperature: number) {
+function geminiBody(messages: Msg[], maxTokens: number, temperature: number, thoughts: boolean) {
   const system = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
   const contents: { role: "user" | "model"; parts: GeminiPart[] }[] = [];
   for (const m of messages) {
@@ -238,14 +243,19 @@ function geminiBody(messages: Msg[], maxTokens: number, temperature: number) {
     ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
     contents,
     // room for the model's own thinking on top of the answer
-    generationConfig: { temperature, maxOutputTokens: Math.max(2048, maxTokens * 3) },
+    generationConfig: {
+      temperature,
+      maxOutputTokens: Math.max(2048, maxTokens * 3),
+      // thought summaries stream as parts marked thought: true, shown in the Thinking panel
+      ...(thoughts ? { thinkingConfig: { includeThoughts: true } } : {}),
+    },
   };
 }
 
 async function streamGemini(
   messages: Msg[],
   onText: (soFar: string) => void,
-  { maxTokens, signal, temperature }: { maxTokens: number; signal?: AbortSignal; temperature: number },
+  { maxTokens, signal, temperature, onThought }: { maxTokens: number; signal?: AbortSignal; temperature: number; onThought?: (soFar: string) => void },
 ): Promise<AiResult<string>> {
   const controller = new AbortController();
   const abort = () => controller.abort();
@@ -259,7 +269,7 @@ async function streamGemini(
     const res = await fetch(`${AI_PROXY}/ai`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(geminiBody(messages, maxTokens, temperature)),
+      body: JSON.stringify(geminiBody(messages, maxTokens, temperature, Boolean(onThought))),
       signal: controller.signal,
     });
     if (!res.ok || !res.body) {
@@ -281,6 +291,7 @@ async function streamGemini(
     }
 
     let full = "";
+    let thought = "";
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
@@ -295,7 +306,16 @@ async function streamGemini(
         if (!line.startsWith("data:")) continue;
         try {
           const chunk = JSON.parse(line.slice(5)) as { candidates?: { content?: { parts?: GeminiPart[] } }[] };
-          const text = (chunk.candidates?.[0]?.content?.parts ?? [])
+          const parts = chunk.candidates?.[0]?.content?.parts ?? [];
+          const thinking = parts
+            .filter((p) => p.thought && p.text)
+            .map((p) => p.text)
+            .join("");
+          if (thinking) {
+            thought += thinking;
+            onThought?.(thought);
+          }
+          const text = parts
             .filter((p) => !p.thought && p.text)
             .map((p) => p.text)
             .join("");

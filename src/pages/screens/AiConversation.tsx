@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Cloud, Hash } from "lucide-react";
 import { AI_MODES, projectPath, type AiMode } from "../../app/paths";
 import { ShellRail } from "../../app/rail";
-import { AssistantMessage, ChatComposer, FoundList, GapList, ProjectCTA, SourceRow, TypingDots, UserMessage, type ComposerMessage } from "../../components/content/Chat";
+import { AssistantMessage, ChatComposer, ThinkingBlock, FoundList, GapList, ProjectCTA, SourceRow, TypingDots, UserMessage, type ComposerMessage } from "../../components/content/Chat";
 import { AiTag, EvidenceCard, SuggestionCard } from "../../components/content/Decisions";
 import { Button } from "../../components/ui/Button";
 import { FollowUpChip, Tag } from "../../components/ui/Chips";
@@ -97,7 +97,7 @@ function Conversation({ mode }: { mode: AiMode }) {
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    patchTurn(turnId, { status: "loading", error: undefined, errorMessage: undefined, reply: { prose: "", gaps: [], followups: [] } });
+    patchTurn(turnId, { status: "loading", error: undefined, errorMessage: undefined, thinking: undefined, thoughtMs: undefined, startedAt: Date.now(), reply: { prose: "", gaps: [], followups: [] } });
 
     const pid = projectIdRef.current;
     const context = await conversationContext(stateRef.current, pid, attRef.current);
@@ -108,13 +108,31 @@ function Conversation({ mode }: { mode: AiMode }) {
     );
     const started = Date.now();
     const images = attRef.current.flatMap((a) => a.images?.map((i) => i.uri) ?? []);
-    const r = await converse(messages, context, replyMode, (partial) => patchTurn(turnId, { status: "streaming", reply: partial }), controller.signal, images);
+    const t0 = Date.now();
+    const r = await converse(
+      messages,
+      context,
+      replyMode,
+      (partial) =>
+        setTurns((all) =>
+          all.map((t) =>
+            t.id === turnId && t.role === "assistant"
+              ? { ...t, status: "streaming", reply: partial, thoughtMs: t.thoughtMs ?? (partial.prose ? Date.now() - (t.startedAt ?? t0) : undefined) }
+              : t,
+          ),
+        ),
+      controller.signal,
+      images,
+      (thinking) => patchTurn(turnId, { thinking }),
+    );
     if (controller.signal.aborted) return;
     // a short loading state even on a fast answer, so the reply does not flash in
     if (Date.now() - started < 450) await new Promise((res) => setTimeout(res, 450 - (Date.now() - started)));
     if (r.ok) {
       rawRef.current[turnId] = `${r.data.prose}\n${SEPARATOR}\n${JSON.stringify({ ...r.data, prose: undefined })}`;
-      patchTurn(turnId, { status: "done", reply: r.data });
+      setTurns((all) =>
+        all.map((t) => (t.id === turnId && t.role === "assistant" ? { ...t, status: "done", reply: r.data, thoughtMs: t.thoughtMs ?? Date.now() - (t.startedAt ?? t0) } : t)),
+      );
       if (r.data.mode && r.data.mode !== modeRef.current) navigate(`/ai/${r.data.mode}`, { replace: true });
     } else {
       patchTurn(turnId, { status: "error", error: r.error, errorMessage: r.message });
@@ -137,8 +155,16 @@ function Conversation({ mode }: { mode: AiMode }) {
     const user: Turn = { id: newId("t"), role: "user", text: message.text || "Here are my files", attachmentIds: added.map((a) => a.id) };
     const assistant: Turn = { id: newId("t"), role: "assistant", status: "loading", reply: { prose: "", gaps: [], followups: [] } };
     const history = [...turnsRef.current, user];
-    setTurns([...history, assistant]);
-    await Promise.all(added.map(readAttachment));
+    setTurns([...history, { ...assistant, startedAt: Date.now(), steps: added.map((a) => ({ label: readingLabel(a), done: false })) }]);
+    await Promise.all(
+      added.map(async (a, i) => {
+        await readAttachment(a);
+        const read = attRef.current.find((x) => x.id === a.id) ?? a;
+        setTurns((all) =>
+          all.map((t) => (t.id === assistant.id && t.role === "assistant" ? { ...t, steps: (t.steps ?? []).map((s, j) => (j === i ? { label: readLabel(read), done: true } : s)) } : t)),
+        );
+      }),
+    );
     await reply(assistant.id, history, modeRef.current);
   }
 
@@ -385,7 +411,13 @@ function AssistantTurn({ turn, isLast, attachments, card, setCard, onFollowUp, o
         </div>
       )}
 
-      {turn.status === "loading" && <TypingDots />}
+      <ThinkingBlock
+        active={turn.status === "loading" || (turn.status === "streaming" && !r.prose)}
+        steps={turn.steps}
+        thinking={turn.thinking}
+        seconds={turn.thoughtMs !== undefined ? Math.round(turn.thoughtMs / 1000) : undefined}
+      />
+      {turn.status === "loading" && !turn.steps?.length && !turn.thinking && <TypingDots />}
 
       {turn.status === "error" && (
         <div className="flex flex-col items-start gap-2.5">
@@ -579,4 +611,23 @@ function fileToDataUri(file: File) {
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
+}
+
+/* Thinking panel steps | what is really happening to each file */
+function readingLabel(a: Attachment) {
+  if (a.source === "figma") return "Opening the Figma file";
+  if (a.source === "drive") return "Checking the Google link";
+  if (a.file?.type.startsWith("image/")) return `Looking at ${a.name}`;
+  return `Reading ${a.name}`;
+}
+
+function readLabel(a: Attachment) {
+  if (a.status !== "ready") return `Could not read ${label(a)}`;
+  if (a.source === "figma") {
+    const facts = [a.frames?.length ? `${a.frames.length} screens` : "", a.images?.length ? `looked at ${a.images.length}` : ""].filter(Boolean);
+    return `Opened ${label(a)}${facts.length ? ` | ${facts.join(" | ")}` : ""}`;
+  }
+  if (a.images?.length) return `Looked at ${a.name}`;
+  const words = a.text ? a.text.split(/\s+/).filter(Boolean).length : 0;
+  return `Read ${a.name}${a.pages ? ` | ${a.pages} pages` : ""}${words ? ` | ${words} words` : ""}`;
 }

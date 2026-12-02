@@ -402,12 +402,13 @@ export function ToolsPrompt({
   each card: grey-975 (same as the empty slots, asked for), grey-800 border, radius 10, 24px padding, an H4 grey-200 title on top (asked for, the label was too small) | fades in when it appears
   the answers sit on the same rippling dot grid as the waiting slot (asked for), so a filled card keeps that texture
 */
-function Card({ className, children, label, title }: { className?: string; children: ReactNode; label: string; title?: string }) {
+function Card({ className, children, label, title, raised }: { className?: string; children: ReactNode; label: string; title?: string; raised?: boolean }) {
   return (
     <section
       aria-label={label}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 bg-grey-975 p-6 [&>*:not([data-ripple])]:relative",
+        "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 p-6 [&>*:not([data-ripple])]:relative",
+        raised ? "bg-grey-950" : "bg-grey-975",
         className,
       )}
     >
@@ -421,15 +422,132 @@ function Card({ className, children, label, title }: { className?: string; child
 const fade = "transition-opacity duration-state ease-out";
 
 /* Bento Avatar (1500:21915) | round, grey-600 to grey-900 at 135deg, grey-700 border, the initial (glow removed, asked for) */
-function BentoAvatar({ initial, className }: { initial: string; className?: string }) {
+function BentoAvatar({ initial, photo, className }: { initial: string; photo?: string; className?: string }) {
+  // the account photo when there is one (Google), falling back to the initial if it fails to load
+  const [broken, setBroken] = useState(false);
   return (
     <span
       aria-hidden
-      className={cn("flex size-11 shrink-0 items-center justify-center rounded-full border border-grey-700 text-h5 text-grey-000", className)}
+      className={cn("flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-grey-700 text-h5 text-grey-000", className)}
       style={{ backgroundImage: "linear-gradient(135deg, var(--grey-600) 0%, var(--grey-900) 71.4%)" }}
     >
-      {initial}
+      {photo && !broken ? (
+        <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="size-full object-cover" />
+      ) : (
+        initial
+      )}
     </span>
+  );
+}
+
+/*
+  Workspace folder art | original collage posters (asked for, in the spirit of a festival poster): torn paper shapes,
+  bold flat colour, stripes, a checkerboard patch, outlined frames and a pen-tool curve with its anchor handles,
+  all with a speckled print grain | SVG that crops to fill the tile, one composition per folder
+*/
+function FolderArt({ kind }: { kind: string }) {
+  const id = kind.replace(/\s/g, "");
+  const c = {
+    blue: "#33529A",
+    purple: "#5B2A6E",
+    red: "#E2432C",
+    orange: "#F07A2E",
+    mustard: "var(--yellow-400)",
+    green: "#3F8A4A",
+    white: "#F6F2EA",
+    ink: "#141418",
+  };
+  const torn = `url(#torn-${id})`;
+  // a pen-tool curve with two anchors and their handles, like a selected path in a design tool
+  const pen = (d: string, a: [number, number][], h: [number, number, number, number][]) => (
+    <g fill="none" stroke={c.ink} strokeWidth="0.7" opacity="0.85">
+      <path d={d} />
+      {h.map(([x1, y1, x2, y2], k) => (
+        <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth="0.5" />
+      ))}
+      {a.map(([x, y], k) => (
+        <rect key={k} x={x - 2} y={y - 2} width="4" height="4" fill={c.white} />
+      ))}
+    </g>
+  );
+  const art: Record<string, ReactNode> = {
+    "Case studies": (
+      <>
+        <rect width="100" height="140" fill={c.blue} />
+        <rect x="-20" y="-10" width="80" height="60" fill={`url(#stripes-${id})`} transform="rotate(-20)" />
+        <path d="M-10 70 L110 52 L110 150 L-10 150 Z" fill={c.red} filter={torn} />
+        <path d="M40 30 C 60 20, 84 32, 90 58 L 70 66 C 66 50, 56 44, 44 48 Z" fill={c.orange} filter={torn} />
+        <path d="M14 96 h 40 v 10 h -40 z M14 112 h 26 v 10 h -26 z" fill={c.white} />
+        {pen("M20 70 C 40 40, 70 90, 88 60", [[20, 70], [88, 60]], [[20, 70, 36, 50], [88, 60, 76, 82]])}
+      </>
+    ),
+    Drafts: (
+      <>
+        <rect width="100" height="140" fill={c.purple} />
+        <rect x="0" y="0" width="140" height="70" fill={`url(#stripes-${id})`} transform="rotate(30 0 0)" />
+        <path d="M-10 84 C 30 70, 60 96, 110 76 L110 150 L-10 150 Z" fill={c.orange} filter={torn} />
+        <rect x="58" y="96" width="50" height="50" fill={`url(#check-${id})`} filter={torn} />
+        <g fill="none" stroke={c.mustard} strokeWidth="1.4">
+          <rect x="52" y="10" width="40" height="30" transform="rotate(14 72 25)" />
+          <rect x="56" y="14" width="40" height="30" transform="rotate(22 76 29)" stroke={c.red} />
+        </g>
+        {pen("M14 118 C 24 96, 46 128, 56 104", [[14, 118], [56, 104]], [[14, 118, 22, 98], [56, 104, 48, 124]])}
+      </>
+    ),
+    Website: (
+      <>
+        <rect width="100" height="140" fill={c.red} />
+        <path d="M-10 -10 L80 -10 C 70 30, 30 40, -10 50 Z" fill={c.blue} filter={torn} />
+        <path d="M50 80 L110 70 L110 150 L60 150 Z" fill={`url(#check-${id})`} filter={torn} />
+        <g fill="none" strokeWidth="1.4">
+          <rect x="18" y="56" width="46" height="34" rx="2" stroke={c.white} />
+          <line x1="18" y1="63" x2="64" y2="63" stroke={c.white} />
+          <rect x="24" y="62" width="46" height="34" rx="2" stroke={c.mustard} transform="rotate(-8 47 79)" />
+        </g>
+        <circle cx="22" cy="59.5" r="1.2" fill={c.white} />
+        <circle cx="26" cy="59.5" r="1.2" fill={c.white} />
+        {pen("M10 116 C 30 100, 40 132, 62 110", [[10, 116], [62, 110]], [[10, 116, 24, 98], [62, 110, 52, 126]])}
+      </>
+    ),
+    Assets: (
+      <>
+        <rect width="100" height="140" fill={c.green} />
+        <rect width="100" height="140" fill={`url(#check-${id})`} opacity="0.35" />
+        <path d="M-10 60 C 20 40, 50 70, 110 44 L110 110 C 70 120, 30 96, -10 118 Z" fill={c.red} filter={torn} />
+        <circle cx="34" cy="30" r="16" fill={c.white} />
+        <path d="M62 14 L90 40 L58 44 Z" fill={c.mustard} />
+        <rect x="58" y="94" width="34" height="34" fill={c.purple} transform="rotate(10 75 111)" filter={torn} />
+        <path d="M12 126 q 6 -10 12 0 t 12 0 t 12 0" fill="none" stroke={c.ink} strokeWidth="2.5" strokeLinecap="round" />
+        {pen("M30 84 C 44 64, 64 96, 80 74", [[30, 84], [80, 74]], [[30, 84, 38, 66], [80, 74, 70, 92]])}
+      </>
+    ),
+  };
+  return (
+    <svg aria-hidden viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
+      <defs>
+        {/* torn paper: the edge is roughened by noise */}
+        <filter id={`torn-${id}`} x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed={id.length} />
+          <feDisplacementMap in="SourceGraphic" scale="4.5" />
+        </filter>
+        {/* print grain: dark specks scattered over everything */}
+        <filter id={`grain-${id}`}>
+          <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed={id.length + 3} />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -14 5.2" />
+        </filter>
+        <pattern id={`stripes-${id}`} width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="16" height="16" fill="transparent" />
+          <rect width="7" height="16" fill={c.mustard} />
+        </pattern>
+        <pattern id={`check-${id}`} width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill={c.green} />
+          <rect width="5" height="5" fill="#2F6E39" />
+          <rect x="5" y="5" width="5" height="5" fill="#2F6E39" />
+        </pattern>
+      </defs>
+      {art[kind]}
+      <rect width="100" height="140" filter={`url(#grain-${id})`} opacity="0.3" />
+    </svg>
   );
 }
 
@@ -489,17 +607,19 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
 }
 
 /*
-  Bento Workspace (1513:21981) | label, avatar with the workspace name (H3), then the folders it will hold as a 2 x 2 of tiles
+  Bento Workspace (1513:21981) | label, avatar with the workspace name (H3), then the folders it will hold as a 2 x 2 of tiles, each with its own flat poster art (FolderArt)
   naming: name and avatar full, folders 35% | named: folders full | counts are real (website is 1 when they have or start one)
 */
 export function BentoWorkspace({
   initial,
+  photo,
   name,
   stage,
   counts,
   className,
 }: {
   initial: string;
+  photo?: string;
   name: string;
   stage: "waiting" | "naming" | "named";
   counts: { caseStudies: number; drafts: number; website: number; assets: number };
@@ -514,17 +634,18 @@ export function BentoWorkspace({
   return (
     <Card label="Your workspace" title="Your workspace" className={className}>
       <div className={cn("flex min-w-0 items-center gap-3.5", fade, stage === "waiting" && "opacity-30")}>
-        <BentoAvatar initial={initial} />
+        <BentoAvatar initial={initial} photo={photo} />
         <p className="min-w-0 truncate text-h3 text-grey-000">{name.replace(/\n/g, " ")}</p>
       </div>
       {/* the four folders as a 2 x 2 of tiles that fill the card: folder mark on top, name and count at the bottom */}
       <ul className={cn("grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2", fade, stage !== "named" && "opacity-35")}>
         {folders.map(([label, n]) => (
-          <li key={label} className="flex min-h-0 flex-col justify-between rounded-field bg-grey-900 p-4">
-            <span aria-hidden className="h-3.5 w-[18px] rounded-[4px] bg-grey-700" />
-            <span className="flex items-end justify-between gap-2">
-              <span className="text-label-m text-grey-200">{label}</span>
-              <span className="text-h4 text-grey-000">{n}</span>
+          <li key={label} className="relative flex min-h-0 flex-col justify-end overflow-hidden rounded-field p-2.5">
+            <FolderArt kind={label} />
+            {/* name and count on a solid ink tab so they read on any of the posters */}
+            <span className="relative flex items-center justify-between gap-2 rounded-control bg-grey-975 px-3 py-2">
+              <span className="text-label-m text-grey-000">{label}</span>
+              <span className="text-h5 text-grey-000">{n}</span>
             </span>
           </li>
         ))}
@@ -540,12 +661,14 @@ export function BentoWorkspace({
 */
 export function BentoStudy({
   initial,
+  photo,
   stage,
   text,
   templates,
   className,
 }: {
   initial: string;
+  photo?: string;
   stage: "waiting" | "asking" | "answered" | "skipped";
   text: string;
   templates: string[];
@@ -558,7 +681,7 @@ export function BentoStudy({
       <div className="min-h-0 flex-1" />
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
-          <BentoAvatar initial={initial} className="!size-7 !text-label-s" />
+          <BentoAvatar initial={initial} photo={photo} className="!size-7 !text-label-s" />
           <span className="text-label-l text-grey-400">I’m studying</span>
         </div>
         <p className={cn("line-clamp-3 break-words text-h2", fade, placeholder ? "text-grey-500" : "text-grey-000")}>{statement}</p>
@@ -582,7 +705,7 @@ export function BentoStudy({
 }
 
 /*
-  Bento Work Fields (1493:21858) | redesigned (asked for): the rippling dots fill the top, the picked fields sit at the
+  Bento Work Fields (1493:21858) | redesigned (asked for), on grey-950, a step above the page (asked for a slightly lighter card): the rippling dots fill the top, the picked fields sit at the
   bottom as an index (01, 02 ... in grey-500, the field in H3, H4 from 4 fields, H5 from 6, a thin grey-800 rule between, past 6 a "+N more" row), the note under it
   Newest field at the bottom, each fades in | skipped: ghost rows at 35%
 */
@@ -606,7 +729,7 @@ export function BentoWorkFields({
   const more = all.length - rows.length;
   const size = all.length <= 3 ? "text-h3 py-3" : all.length <= 5 ? "text-h4 py-2.5" : "text-h5 py-2";
   return (
-    <Card label="Your work fields" title="Your work fields" className={className}>
+    <Card label="Your work fields" title="Your work fields" raised className={className}>
       <div className="min-h-0 flex-1" />
       <ol className={cn("flex min-h-0 shrink-0 flex-col", stage === "skipped" && "opacity-35")}>
         {rows.map((f, i) => (
@@ -629,28 +752,38 @@ export function BentoWorkFields({
 }
 
 /*
-  Bento Doodle Strip (1516:22072) | the card's rippling dots, a line of copy (H3) and seven tool slots
-  Tool slot: 60 square, radius 16, grey-950 | picked tools grey-600 border and full logo, the rest grey-800 and faded
+  Bento Doodle Strip (1516:22072) | redesigned (asked for) to match the other cards: on the card's rippling dots,
+  left: "Your tools" title (H4 grey-200), a line on what the tools are for, and how many are picked
+  right: the seven tools as 56px tiles with their name under them | picked: grey-900 fill, grey-600 border, full colour logo,
+  a small blue dot | not picked: grey-800 border, logo greyscale at 30%
 */
+/* shorter names under the tiles so none cut off */
+const SHORT: Partial<Record<ToolId, string>> = { photoshop: "Photoshop", gdocs: "Docs" };
+
 export function BentoDoodleStrip({ picking, tools, className }: { picking: boolean; tools: string[]; className?: string }) {
+  const count = picking ? tools.length : 0;
   return (
-    <Card label="Your tools" className={cn("!flex-row items-center !gap-6 !px-8", className)}>
-      <p className="relative min-w-0 flex-1 text-h3 text-grey-000">
-        {picking ? "Your AI agents will plug into the tools you use" : "Great case studies make your portfolio stand out"}
-      </p>
-      <ul className="relative flex shrink-0 gap-2.5">
+    <Card label="Your tools" className={cn("!flex-row items-center !gap-8 !px-7 !py-5", className)}>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <p className="text-h4 text-grey-200">Your tools</p>
+        <p className="text-body-m text-grey-400">Your AI agents will plug into the tools you use</p>
+        <p className="text-label-s text-grey-500">{count === 0 ? "Pick the ones you use" : `${count} of ${TOOLS.length} picked`}</p>
+      </div>
+      <ul className="flex shrink-0 gap-3">
         {TOOLS.map((t) => {
-          const on = picking ? tools.includes(t.id) : t.id === "figma";
+          const on = picking && tools.includes(t.id);
           return (
-            <li
-              key={t.id}
-              aria-label={t.label}
-              className={cn(
-                "flex size-[60px] items-center justify-center rounded-panel border bg-grey-950 transition-colors duration-state ease-out",
-                on ? "border-grey-600" : "border-grey-800",
-              )}
-            >
-              <ToolLogo id={t.id} size={26} className={cn("text-white", fade, !on && "opacity-30")} />
+            <li key={t.id} aria-label={`${t.label}${on ? ", picked" : ""}`} className="flex w-16 flex-col items-center gap-1.5">
+              <span
+                className={cn(
+                  "relative flex size-14 items-center justify-center rounded-tile border transition-colors duration-state ease-out",
+                  on ? "border-grey-600 bg-grey-900" : "border-grey-800 bg-grey-975",
+                )}
+              >
+                <ToolLogo id={t.id} size={26} className={cn("text-white transition-[opacity,filter] duration-state ease-out", !on && "opacity-30 grayscale")} />
+                {on && <span aria-hidden className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary-400 animate-dissolve motion-reduce:animate-none" />}
+              </span>
+              <span className={cn("w-full truncate text-center text-label-xs", on ? "text-grey-200" : "text-grey-500")}>{SHORT[t.id] ?? t.label}</span>
             </li>
           );
         })}

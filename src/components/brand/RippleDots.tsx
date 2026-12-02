@@ -20,7 +20,7 @@ const hex = (v: string, fallback: Rgb): Rgb => {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 };
 
-export function RippleDots({ className }: { className?: string }) {
+export function RippleDots({ className, dimVar = "--grey-900", litVar = "--grey-700" }: { className?: string; dimVar?: string; litVar?: string }) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
 
@@ -31,8 +31,8 @@ export function RippleDots({ className }: { className?: string }) {
     if (!el || !cv || !ctx) return;
 
     const css = getComputedStyle(document.documentElement);
-    const dim = hex(css.getPropertyValue("--grey-900"), [26, 26, 29]);
-    const lit = hex(css.getPropertyValue("--grey-700"), [43, 43, 48]);
+    const dim = hex(css.getPropertyValue(dimVar), [26, 26, 29]);
+    const lit = hex(css.getPropertyValue(litVar), [43, 43, 48]);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let w = 0;
@@ -95,7 +95,7 @@ export function RippleDots({ className }: { className?: string }) {
       cancelAnimationFrame(frame);
       ro.disconnect();
     };
-  }, []);
+  }, [dimVar, litVar]);
 
   return (
     <div ref={host} aria-hidden data-ripple className={cn("pointer-events-none overflow-hidden", className)}>

@@ -443,7 +443,7 @@ function BentoAvatar({ initial, photo, className }: { initial: string; photo?: s
 /*
   Workspace folder art | original collage posters (asked for, in the spirit of a festival poster): torn paper shapes,
   bold flat colour, stripes, a checkerboard patch, outlined frames and a pen-tool curve with its anchor handles,
-  all with a speckled print grain | SVG that crops to fill the tile, one composition per folder
+  all with a speckled print grain | toned down (asked for): 45% over the dark card, colour at 60% | SVG that crops to fill the tile, one composition per folder
 */
 function FolderArt({ kind }: { kind: string }) {
   const id = kind.replace(/\s/g, "");
@@ -523,7 +523,7 @@ function FolderArt({ kind }: { kind: string }) {
     ),
   };
   return (
-    <svg aria-hidden viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
+    <svg aria-hidden viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full opacity-45 saturate-[0.6]">
       <defs>
         {/* torn paper: the edge is roughened by noise */}
         <filter id={`torn-${id}`} x="-10%" y="-10%" width="120%" height="120%">

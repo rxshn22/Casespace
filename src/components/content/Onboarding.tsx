@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ChevronRight, CornerDownLeft } from "lucide-react";
+import { ChevronRight, CornerDownLeft, ExternalLink } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { OptionChip } from "../ui/Chips";
 import { SystemLogo } from "../brand/Logo";
@@ -573,36 +573,99 @@ export type WebsiteState =
 
 /*
   Bento Website (1510:21984) | "Your website" Label M grey-400, a browser with three dots, the address and three thumbs
-  Empty or skipped: yourportfolio.com, browser at 70% | Yes with a link: green "Linked" badge and their address
+  Empty or skipped: yourportfolio.com, browser at 70% | Yes with a link: green "Linked" badge, their address (favicon, opens the site)
+  and a live screenshot of the site in the browser (SitePreview)
   No: white "Starter template" badge, <name>.casespace.site and "+ Case study 1"
 */
 export function BentoWebsite({ state, className }: { state: WebsiteState; className?: string }) {
   const dim = state.kind === "empty";
   const host = state.kind === "linked" || state.kind === "starter" ? state.host : "yourportfolio.com";
+  // wait until they stop typing before asking for a preview of the address
+  const [previewHost, setPreviewHost] = useState<string | null>(null);
+  useEffect(() => {
+    if (state.kind !== "linked" || !/^[^\s/]+\.[a-z]{2,}$/i.test(state.host)) {
+      setPreviewHost(null);
+      return;
+    }
+    const t = window.setTimeout(() => setPreviewHost(state.host), 700);
+    return () => window.clearTimeout(t);
+  }, [state]);
   return (
-    <Card label="Your website" className={cn("!gap-3.5 !pt-5 !pb-0", className)}>
+    <Card label="Your website" className={cn("!gap-3.5 !pt-5", className)}>
       <div className="flex h-[26px] items-center gap-2.5">
         <p className="flex-1 text-h4 text-grey-200">Your website</p>
         {state.kind === "linked" && <span className="whitespace-pre rounded-full bg-green-700 px-2.5 py-[5px] text-label-xs text-green-200">{"✓  Linked"}</span>}
         {state.kind === "starter" && <span className="whitespace-pre rounded-full bg-grey-000 px-2.5 py-[5px] text-label-xs text-grey-975">{"✦  Starter template"}</span>}
       </div>
-      <div className={cn("flex min-h-0 flex-1 flex-col gap-3 rounded-tile border border-grey-800 bg-grey-950 px-4 pt-3 pb-4", fade, dim && "opacity-70")}>
+      {/* a smaller browser (asked for): 80% wide, about three quarters of the space, centred low in the card */}
+      <div className="flex min-h-0 flex-1 items-end justify-center">
+      <div className={cn("flex h-[78%] w-[80%] min-h-0 flex-col gap-2.5 rounded-tile border border-grey-800 bg-grey-950 px-3 pt-2.5", fade, dim && "opacity-70")}>
         <div className="flex items-center gap-1.5">
           {[0, 1, 2].map((i) => (
             <span key={i} aria-hidden className="size-2 rounded-full bg-grey-700" />
           ))}
           <span aria-hidden className="w-1.5" />
-          <span className="truncate rounded-control bg-grey-900 px-3 py-1.5 text-label-xs text-grey-000">{host}</span>
+          {previewHost ? (
+            <a
+              href={`https://${previewHost}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-w-0 items-center gap-1.5 rounded-control bg-grey-900 px-3 py-1.5 text-label-xs text-grey-000 transition-colors duration-hover hover:bg-grey-800"
+            >
+              <img src={`https://www.google.com/s2/favicons?domain=${previewHost}&sz=32`} alt="" onError={(e) => (e.currentTarget.style.display = "none")} className="size-3.5 shrink-0 rounded-[3px]" />
+              <span className="truncate">{previewHost}</span>
+              <ExternalLink aria-hidden className="size-3 shrink-0 text-grey-400" />
+            </a>
+          ) : (
+            <span className="truncate rounded-control bg-grey-900 px-3 py-1.5 text-label-xs text-grey-000">{host}</span>
+          )}
         </div>
-        <div className="flex min-h-0 flex-1 gap-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="flex flex-1 flex-col justify-end overflow-hidden rounded-field border border-grey-700 bg-gradient-to-b from-grey-700 to-grey-950 px-3 pb-2.5">
-              {state.kind === "starter" && i === 0 && <span className="whitespace-pre text-label-xs text-grey-000">{"+  Case study 1"}</span>}
-            </div>
-          ))}
-        </div>
+        {previewHost ? (
+          <SitePreview key={previewHost} host={previewHost} />
+        ) : (
+          <div className="flex min-h-0 flex-1 gap-2 pb-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex flex-1 flex-col justify-end overflow-hidden rounded-control border border-grey-700 bg-gradient-to-b from-grey-700 to-grey-950 px-2.5 pb-2">
+                {state.kind === "starter" && i === 0 && <span className="whitespace-pre text-label-xs text-grey-000">{"+  Case study 1"}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       </div>
     </Card>
+  );
+}
+
+/*
+  A live screenshot of the user's site (WordPress mShots, free, no key) | the service answers with a placeholder while it
+  renders a new site, so the image is asked for again a few times | shimmer while loading, a calm note if it never comes
+*/
+function SitePreview({ host }: { host: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const src = `https://s.wordpress.com/mshots/v1/${encodeURIComponent(`https://${host}`)}?w=1280&h=800&r=${attempt}`;
+  useEffect(() => {
+    if (attempt >= 3) return;
+    const t = window.setTimeout(() => setAttempt((a) => a + 1), attempt === 0 ? 4000 : 6000);
+    return () => window.clearTimeout(t);
+  }, [attempt]);
+  return (
+    <div className="relative mb-3 min-h-0 flex-1 overflow-hidden rounded-control border border-grey-700 bg-grey-900">
+      {!loaded && !failed && <div aria-hidden className="absolute inset-0 animate-pulse bg-gradient-to-b from-grey-800 to-grey-900" />}
+      {failed ? (
+        <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-label-m text-grey-400">We couldn’t load a preview, your link is saved</p>
+      ) : (
+        <img
+          src={src}
+          alt={`Preview of ${host}`}
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+          className={cn("size-full object-cover object-top", fade, loaded ? "opacity-100" : "opacity-0")}
+        />
+      )}
+    </div>
   );
 }
 
@@ -656,7 +719,7 @@ export function BentoWorkspace({
 
 /*
   Bento Study (1505:21926) | redesigned to match Work fields (asked for): the rippling dots fill the top, then at the bottom
-  a small avatar + "I'm studying" line, what they study in H2 (live as they type), a thin rule, the templates we'll suggest
+  a small avatar + "I'm studying" line, what they study in H2 (live as they type), a thin rule, the templates we'll suggest as blue-tinted tags (highlighted, asked for)
   skipped: "A designer, still exploring" and a note instead of templates
 */
 export function BentoStudy({
@@ -693,7 +756,7 @@ export function BentoStudy({
           <p className="text-label-s text-grey-500">Templates we’ll suggest</p>
           <div className="flex flex-wrap gap-1.5">
             {templates.map((t) => (
-              <span key={t} className="rounded-control border border-grey-800 bg-grey-950 px-2.5 py-1.5 text-label-m text-grey-200">
+              <span key={t} className="rounded-control border border-primary-tint-40 bg-primary-tint-16 px-2.5 py-1.5 text-label-m text-grey-000">
                 {t}
               </span>
             ))}
@@ -753,7 +816,8 @@ export function BentoWorkFields({
 
 /*
   Bento Doodle Strip (1516:22072) | redesigned (asked for) to match the other cards: on the card's rippling dots,
-  left: "Your tools" title (H4 grey-200), a line on what the tools are for, and how many are picked
+  left: "Your tools" title (H4 grey-200) with a count pill (blue tint once any are picked), and a line on what they are for
+  with "the tools you use" in white
   right: the seven tools as 56px tiles with their name under them | picked: grey-900 fill, grey-600 border, full colour logo,
   a small blue dot | not picked: grey-800 border, logo greyscale at 30%
 */
@@ -764,10 +828,21 @@ export function BentoDoodleStrip({ picking, tools, className }: { picking: boole
   const count = picking ? tools.length : 0;
   return (
     <Card label="Your tools" className={cn("!flex-row items-center !gap-8 !px-7 !py-5", className)}>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <p className="text-h4 text-grey-200">Your tools</p>
-        <p className="text-body-m text-grey-400">Your AI agents will plug into the tools you use</p>
-        <p className="text-label-s text-grey-500">{count === 0 ? "Pick the ones you use" : `${count} of ${TOOLS.length} picked`}</p>
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <p className="text-h4 text-grey-200">Your tools</p>
+          <span
+            className={cn(
+              "rounded-full px-2 py-[3px] text-label-xs tabular-nums transition-colors duration-state",
+              count ? "border border-primary-tint-40 bg-primary-tint-16 text-grey-000" : "bg-grey-800 text-grey-400",
+            )}
+          >
+            {count ? `${count} / ${TOOLS.length}` : "None yet"}
+          </span>
+        </div>
+        <p className="max-w-[300px] text-body-l text-grey-400">
+          Your AI agents will plug into <span className="text-grey-000">the tools you use</span>
+        </p>
       </div>
       <ul className="flex shrink-0 gap-3">
         {TOOLS.map((t) => {

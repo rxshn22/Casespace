@@ -402,16 +402,18 @@ export function ToolsPrompt({
   each card: grey-975 (same as the empty slots, asked for), grey-800 border, radius 10, 24px padding, an H4 grey-200 title on top (asked for, the label was too small) | fades in when it appears
   the answers sit on the same rippling dot grid as the waiting slot (asked for), so a filled card keeps that texture
 */
-function Card({ className, children, label, title }: { className?: string; children: ReactNode; label: string; title?: string }) {
+function Card({ className, children, label, title, raised }: { className?: string; children: ReactNode; label: string; title?: string; raised?: boolean }) {
   return (
     <section
       aria-label={label}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 bg-grey-975 p-6 [&>*:not([data-ripple])]:relative",
+        "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 p-6 [&>*:not([data-ripple])]:relative",
+        raised ? "bg-grey-900" : "bg-grey-975",
         className,
       )}
     >
-      <RippleDots className="absolute inset-0" />
+      {/* raised cards (grey-900) draw their dots a step lighter so they still show */}
+      <RippleDots className="absolute inset-0" {...(raised ? { dimVar: "--grey-800", litVar: "--grey-600" } : {})} />
       {title !== undefined && <p className="text-h4 text-grey-200">{title}</p>}
       {children}
     </section>
@@ -582,7 +584,7 @@ export function BentoStudy({
 }
 
 /*
-  Bento Work Fields (1493:21858) | redesigned (asked for): the rippling dots fill the top, the picked fields sit at the
+  Bento Work Fields (1493:21858) | redesigned (asked for), on grey-900 (asked for a lighter card) with grey-700 rules: the rippling dots fill the top, the picked fields sit at the
   bottom as an index (01, 02 ... in grey-500, the field in H3, H4 from 4 fields, H5 from 6, a thin grey-800 rule between, past 6 a "+N more" row), the note under it
   Newest field at the bottom, each fades in | skipped: ghost rows at 35%
 */
@@ -606,24 +608,24 @@ export function BentoWorkFields({
   const more = all.length - rows.length;
   const size = all.length <= 3 ? "text-h3 py-3" : all.length <= 5 ? "text-h4 py-2.5" : "text-h5 py-2";
   return (
-    <Card label="Your work fields" title="Your work fields" className={className}>
+    <Card label="Your work fields" title="Your work fields" raised className={className}>
       <div className="min-h-0 flex-1" />
       <ol className={cn("flex min-h-0 shrink-0 flex-col", stage === "skipped" && "opacity-35")}>
         {rows.map((f, i) => (
-          <li key={f} className={cn("flex items-baseline gap-4 border-t border-grey-800 first:border-t-0 animate-dissolve motion-reduce:animate-none", size.split(" ")[1])}>
+          <li key={f} className={cn("flex items-baseline gap-4 border-t border-grey-700 first:border-t-0 animate-dissolve motion-reduce:animate-none", size.split(" ")[1])}>
             <span className="w-5 shrink-0 text-label-s tabular-nums text-grey-500">{String(i + 1).padStart(2, "0")}</span>
             <span className={cn("min-w-0 flex-1 truncate text-grey-000", size.split(" ")[0])}>{f}</span>
             <span aria-hidden className="size-1.5 shrink-0 self-center rounded-full bg-primary-400" />
           </li>
         ))}
         {more > 0 && (
-          <li className="flex items-baseline gap-4 border-t border-grey-800 py-2">
+          <li className="flex items-baseline gap-4 border-t border-grey-700 py-2">
             <span className="w-5 shrink-0" />
             <span className="text-label-l text-grey-400">+{more} more</span>
           </li>
         )}
       </ol>
-      {note && <p className="border-t border-grey-800 pt-4 text-body-m text-grey-400">{note}</p>}
+      {note && <p className="border-t border-grey-700 pt-4 text-body-m text-grey-400">{note}</p>}
     </Card>
   );
 }

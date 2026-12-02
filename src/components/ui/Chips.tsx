@@ -26,21 +26,22 @@ export function OptionChip({ label, selected, onToggle, icon, onRemove, forceHov
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-control border px-2.5 py-1.5 text-label-l transition-colors duration-hover ease-out",
+        "relative inline-flex items-center gap-1 whitespace-nowrap rounded-control border px-2.5 py-1.5 text-label-l transition-colors duration-hover ease-out",
         selected
           ? isTool
             ? "bg-grey-000 border-transparent text-grey-950"
             : "bg-primary-tint-16 border-primary-tint-40 text-grey-000"
-          : cn("bg-grey-700 border-transparent", forceHover ? "text-grey-000" : "text-grey-300 hover:text-grey-000"),
+          : cn("bg-grey-700 border-transparent", forceHover ? "bg-grey-600 text-grey-000" : "text-grey-300 hover:bg-grey-600 hover:text-grey-000"),
         className,
       )}
     >
-      <button type="button" aria-pressed={!!selected} onClick={onToggle} className="inline-flex items-center gap-1 cursor-pointer">
+      {/* the whole chip is the hit area (the button's ::after covers it), so hovering anywhere lights the box */}
+      <button type="button" aria-pressed={!!selected} onClick={onToggle} className="inline-flex items-center gap-1 cursor-pointer after:absolute after:inset-0 after:rounded-control after:content-['']">
         {icon && <span className="flex size-4 shrink-0 items-center justify-center">{icon}</span>}
         {label}
       </button>
       {onRemove && (
-        <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className="flex size-3 shrink-0 items-center justify-center cursor-pointer opacity-70 hover:opacity-100">
+        <button type="button" aria-label={`Remove ${label}`} onClick={onRemove} className="relative z-10 flex size-3 shrink-0 items-center justify-center cursor-pointer opacity-70 hover:opacity-100">
           <X size={12} strokeWidth={2} />
         </button>
       )}

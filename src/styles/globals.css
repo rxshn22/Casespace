@@ -244,6 +244,7 @@
   --default-transition-duration: var(--motion-hover);
   --default-transition-timing-function: var(--motion-easing);
   --animate-dissolve: dissolve var(--motion-state) var(--motion-easing);
+  --animate-question-ring: question-ring 2.7s infinite;
   --animate-dot-drift: dot-drift 2s linear infinite;
   --animate-loader-blink: loader-blink 1300ms linear infinite;
   /* Welcome (182:805) loops from Figma motion data | bento 24s | glow: Figma's 12s of movement with the 12s hold removed, so it never stops */
@@ -255,6 +256,18 @@
   --animate-glow-pulse-pink: glow-pulse-pink 12s infinite;
 
   /* empty onboarding slots: the dot grid drifts one cell down and right, so the loop is seamless */
+  /* Question loader (.animation 264:2494): a ring grows from a dot to 24px, holds, swells to 32px as it fades, rests |
+     3 rings 0.9s apart, each move 0.6s ease-in-out with a 0.3s hold, as in Figma's 3-step smart animate */
+  @keyframes question-ring {
+    0% { transform: scale(0.083); opacity: 0; animation-timing-function: ease-in-out; }
+    22.2% { transform: scale(1); opacity: 1; }
+    33.3% { transform: scale(1); opacity: 1; animation-timing-function: ease-in-out; }
+    55.5% { transform: scale(1.333); opacity: 0; }
+    66.6% { transform: scale(1.333); opacity: 0; animation-timing-function: ease-in-out; }
+    88.8% { transform: scale(0.083); opacity: 0; }
+    100% { transform: scale(0.083); opacity: 0; }
+  }
+
   @keyframes dot-drift {
     from { background-position: 0 0; }
     to { background-position: 10px 10px; }

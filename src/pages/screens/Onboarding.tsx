@@ -216,13 +216,13 @@ function OnboardingFlow({ step }: { step: number }) {
     <div className="flex h-screen w-full gap-0 bg-grey-975 p-1">
       {/* Sidebar 1 (253:1780) | 372 wide, pt 28, px 4, pb 4 */}
       <aside className="flex w-[372px] shrink-0 flex-col items-center justify-between gap-8 overflow-y-auto overflow-x-hidden rounded-control bg-grey-975 px-1 pt-7 pb-1">
-        <div className="flex w-[312px] flex-col gap-[72px]">
+        <div className="flex w-[312px] flex-col gap-12">
           <SystemLogo />
           <div className="flex flex-col gap-8">
             <ProgressSystem filled={section.bars} />
             <div key={section.title} className="flex flex-col gap-4 animate-dissolve motion-reduce:animate-none">
               <h1 className="whitespace-pre-line text-h2 text-grey-200">{section.title}</h1>
-              <p className="text-body-m text-grey-200">
+              <p className="text-body-xl text-grey-200">
                 {section.text.map((line, i) => (
                   <span key={i} className="block whitespace-nowrap">
                     {line}
@@ -235,7 +235,7 @@ function OnboardingFlow({ step }: { step: number }) {
 
         {/* Prompt space (269:2915) | the question 20px in, then the prompt with the glow under it */}
         <div key={step} className="flex w-full shrink-0 flex-col gap-4 animate-dissolve motion-reduce:animate-none">
-          <div className="px-5">
+          <div className="px-[30px]">
             <OnboardingQuestion id={questionId} text={QUESTIONS[step]} />
           </div>
           <div className="relative flex flex-col px-3.5 pt-[21px] pb-4">

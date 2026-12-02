@@ -247,7 +247,13 @@ function OnboardingFlow({ step }: { step: number }) {
 
       <OnboardingBento
         className="flex-1"
-        step={step}
+        open={{
+          fields: fieldsStage !== "skipped" && fieldList.length > 0,
+          study: studyStage !== "skipped" && studyStage !== "waiting" && studyText.length > 0,
+          website: !!site,
+          workspace: workspaceStage === "named",
+          strip: toolList.length > 0,
+        }}
         website={<BentoWebsite state={websiteState} />}
         workspace={
           <BentoWorkspace

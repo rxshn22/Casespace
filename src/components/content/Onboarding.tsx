@@ -660,12 +660,22 @@ export function BentoDoodleStrip({ picking, tools, className }: { picking: boole
   );
 }
 
-/* an empty slot: same size and radius as a card, dashed grey-700 border, nothing inside */
+/*
+  an empty slot: same size and radius as a card, dashed grey-700 border, filled with the Login dot grid
+  (10px grid, grey-800 dots) drifting slowly and evenly, no rings | still with reduced motion
+*/
 function EmptySlot({ label }: { label: string }) {
-  return <div aria-label={`${label}, empty`} role="img" className="min-h-0 min-w-0 rounded-field border border-dashed border-grey-700" />;
+  return (
+    <div
+      aria-label={`${label}, empty`}
+      role="img"
+      className="min-h-0 min-w-0 rounded-field border border-dashed border-grey-700 animate-dot-drift motion-reduce:animate-none"
+      style={{ backgroundImage: "radial-gradient(circle, var(--grey-800) 0.9px, transparent 1.3px)", backgroundSize: "10px 10px" }}
+    />
+  );
 }
 
-/* a slot shows its card once the user reaches that step, fading in; before that it is an empty dashed slot */
+/* a slot shows its card once the user has answered (picked, typed or chosen), fading in; until then, or if they skip, it stays an empty dot slot */
 function Slot({ open, label, area, children }: { open: boolean; label: string; area: string; children: ReactNode }) {
   return (
     <div className={cn("grid min-h-0 min-w-0", area)}>
@@ -677,27 +687,27 @@ function Slot({ open, label, area, children }: { open: boolean; label: string; a
 /*
   Portfolio Grid Bento (rearranged, asked for) | no brand card | 3 columns and 3 rows, 8px gaps, 4px padding
   Work fields (step 1) and Study (step 2) tall on the left, Website (3) over Workspace (4) on the right, tools strip (5) across
-  Every slot starts empty and dashed, and fills in when the user reaches its step
+  Every slot starts as moving dots and fills in once the user answers that step | a skipped step stays dots
 */
 export function OnboardingBento({
-  step,
+  open,
   website,
   workspace,
   study,
   fields,
   strip,
   className,
-}: Record<"website" | "workspace" | "study" | "fields" | "strip", ReactNode> & { step: number; className?: string }) {
+}: Record<"website" | "workspace" | "study" | "fields" | "strip", ReactNode> & { open: Record<"website" | "workspace" | "study" | "fields" | "strip", boolean>; className?: string }) {
   return (
     <div
       className={cn("grid h-full min-w-0 gap-2 p-1", className)}
       style={{ gridTemplateColumns: "minmax(0,9fr) minmax(0,11fr) minmax(0,13fr)", gridTemplateRows: "minmax(0,300fr) minmax(0,477fr) minmax(0,185fr)" }}
     >
-      <Slot open={step >= 1} label="Your work fields" area="col-start-1 row-span-2 row-start-1">{fields}</Slot>
-      <Slot open={step >= 2} label="What you study" area="col-start-2 row-span-2 row-start-1">{study}</Slot>
-      <Slot open={step >= 3} label="Your website" area="col-start-3 row-start-1">{website}</Slot>
-      <Slot open={step >= 4} label="Your workspace" area="col-start-3 row-start-2">{workspace}</Slot>
-      <Slot open={step >= 5} label="Your tools" area="col-span-3 row-start-3">{strip}</Slot>
+      <Slot open={open.fields} label="Your work fields" area="col-start-1 row-span-2 row-start-1">{fields}</Slot>
+      <Slot open={open.study} label="What you study" area="col-start-2 row-span-2 row-start-1">{study}</Slot>
+      <Slot open={open.website} label="Your website" area="col-start-3 row-start-1">{website}</Slot>
+      <Slot open={open.workspace} label="Your workspace" area="col-start-3 row-start-2">{workspace}</Slot>
+      <Slot open={open.strip} label="Your tools" area="col-span-3 row-start-3">{strip}</Slot>
     </div>
   );
 }

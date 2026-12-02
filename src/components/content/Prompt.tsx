@@ -190,7 +190,7 @@ export function PromptInput({
           {error}
         </p>
       )}
-      <div className="flex items-center justify-between">
+      <div className="mt-auto flex items-center justify-between">
         <button
           type="button"
           aria-label="Add files"

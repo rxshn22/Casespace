@@ -15,7 +15,7 @@ const MARK_PATH =
 
 export function LogoMark({ size = 22, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 22 22" fill="none" className={cn("shrink-0 text-grey-200", className)} aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 22 22" fill="none" className={cn("shrink-0 text-grey-300", className)} aria-hidden="true">
       <path d={MARK_PATH} fill="currentColor" />
     </svg>
   );
@@ -28,7 +28,7 @@ const WORD_PATH =
 export function WordLogo({ className, cap = 17.77 }: { className?: string; cap?: number }) {
   const k = cap / 17.77;
   return (
-    <svg height={22.33 * k} width={114.02 * k} viewBox="0 0 114.02 22.33" fill="none" className={cn("shrink-0 text-grey-100", className)} aria-hidden="true">
+    <svg height={22.33 * k} width={114.02 * k} viewBox="0 0 114.02 22.33" fill="none" className={cn("shrink-0 text-grey-200", className)} aria-hidden="true">
       <path d={WORD_PATH} fill="currentColor" />
     </svg>
   );

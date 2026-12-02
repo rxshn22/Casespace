@@ -399,7 +399,7 @@ export function ToolsPrompt({
 /* ---------- bento ---------- */
 
 /*
-  each card: grey-975 (same as the empty slots, asked for), grey-800 border, radius 10, 24px padding, a small grey-400 label on top | fades in when it appears
+  each card: grey-975 (same as the empty slots, asked for), grey-800 border, radius 10, 24px padding, an H4 grey-200 title on top (asked for, the label was too small) | fades in when it appears
   the answers sit on the same rippling dot grid as the waiting slot (asked for), so a filled card keeps that texture
 */
 function Card({ className, children, label, title }: { className?: string; children: ReactNode; label: string; title?: string }) {
@@ -412,7 +412,7 @@ function Card({ className, children, label, title }: { className?: string; child
       )}
     >
       <RippleDots className="absolute inset-0" />
-      {title !== undefined && <p className="text-label-m text-grey-400">{title}</p>}
+      {title !== undefined && <p className="text-h4 text-grey-200">{title}</p>}
       {children}
     </section>
   );
@@ -464,7 +464,7 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
   return (
     <Card label="Your website" className={cn("!gap-3.5 !pt-5 !pb-0", className)}>
       <div className="flex h-[26px] items-center gap-2.5">
-        <p className="flex-1 text-label-m text-grey-400">Your website</p>
+        <p className="flex-1 text-h4 text-grey-200">Your website</p>
         {state.kind === "linked" && <span className="whitespace-pre rounded-full bg-green-700 px-2.5 py-[5px] text-label-xs text-green-200">{"✓  Linked"}</span>}
         {state.kind === "starter" && <span className="whitespace-pre rounded-full bg-grey-000 px-2.5 py-[5px] text-label-xs text-grey-975">{"✦  Starter template"}</span>}
       </div>

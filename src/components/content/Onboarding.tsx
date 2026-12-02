@@ -420,12 +420,12 @@ function Card({ className, children, label, title }: { className?: string; child
 
 const fade = "transition-opacity duration-state ease-out";
 
-/* Bento Avatar (1500:21915) | round, grey-600 to grey-900 at 135deg, grey-700 border, soft white glow, the initial */
+/* Bento Avatar (1500:21915) | round, grey-600 to grey-900 at 135deg, grey-700 border, the initial (glow removed, asked for) */
 function BentoAvatar({ initial, className }: { initial: string; className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn("flex size-11 shrink-0 items-center justify-center rounded-full border border-grey-700 text-h5 text-grey-000 drop-shadow-[0_0_6px_var(--white)]", className)}
+      className={cn("flex size-11 shrink-0 items-center justify-center rounded-full border border-grey-700 text-h5 text-grey-000", className)}
       style={{ backgroundImage: "linear-gradient(135deg, var(--grey-600) 0%, var(--grey-900) 71.4%)" }}
     >
       {initial}

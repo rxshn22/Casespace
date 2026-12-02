@@ -441,33 +441,115 @@ function BentoAvatar({ initial, photo, className }: { initial: string; photo?: s
 }
 
 /*
-  Workspace folder art | original abstract compositions in the brand blues and pinks (poster-like, asked for),
-  layered CSS gradients with a fine grain on top, one per folder, a dark fade at the bottom so the name reads
+  Workspace folder art | original collage posters (asked for, in the spirit of a festival poster): torn paper shapes,
+  bold flat colour, stripes, a checkerboard patch, outlined frames and a pen-tool curve with its anchor handles,
+  all with a speckled print grain | SVG that crops to fill the tile, one composition per folder
 */
-const FOLDER_ART: Record<string, string> = {
-  "Case studies": [
-    "radial-gradient(circle at 28% 78%, var(--secondary-400) 0 18%, transparent 19%)",
-    "radial-gradient(circle at 70% 30%, var(--primary-300) 0 26%, transparent 27%)",
-    "conic-gradient(from 210deg at 50% 60%, var(--primary-600), var(--secondary-500), var(--primary-400), var(--primary-700), var(--primary-600))",
-  ].join(","),
-  Drafts: [
-    "radial-gradient(120% 60% at 100% 0%, var(--secondary-300) 0%, transparent 55%)",
-    "repeating-linear-gradient(135deg, transparent 0 22px, color-mix(in srgb, var(--white) 10%, transparent) 22px 24px)",
-    "linear-gradient(160deg, var(--secondary-600) 0%, var(--primary-600) 60%, var(--primary-700) 100%)",
-  ].join(","),
-  Website: [
-    "radial-gradient(circle at 50% 42%, var(--primary-200) 0 9%, transparent 10%)",
-    "repeating-radial-gradient(circle at 50% 42%, transparent 0 18px, color-mix(in srgb, var(--primary-200) 22%, transparent) 18px 20px)",
-    "radial-gradient(90% 70% at 50% 42%, var(--primary-500) 0%, var(--primary-700) 75%)",
-  ].join(","),
-  Assets: [
-    "radial-gradient(50% 40% at 30% 30%, var(--secondary-200) 0%, transparent 70%)",
-    "radial-gradient(60% 50% at 75% 65%, var(--primary-400) 0%, transparent 70%)",
-    "linear-gradient(200deg, var(--secondary-500) 0%, var(--secondary-700) 55%, var(--primary-700) 100%)",
-  ].join(","),
-};
-const GRAIN =
-  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
+function FolderArt({ kind }: { kind: string }) {
+  const id = kind.replace(/\s/g, "");
+  const c = {
+    blue: "#33529A",
+    purple: "#5B2A6E",
+    red: "#E2432C",
+    orange: "#F07A2E",
+    mustard: "var(--yellow-400)",
+    green: "#3F8A4A",
+    white: "#F6F2EA",
+    ink: "#141418",
+  };
+  const torn = `url(#torn-${id})`;
+  // a pen-tool curve with two anchors and their handles, like a selected path in a design tool
+  const pen = (d: string, a: [number, number][], h: [number, number, number, number][]) => (
+    <g fill="none" stroke={c.ink} strokeWidth="0.7" opacity="0.85">
+      <path d={d} />
+      {h.map(([x1, y1, x2, y2], k) => (
+        <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} strokeWidth="0.5" />
+      ))}
+      {a.map(([x, y], k) => (
+        <rect key={k} x={x - 2} y={y - 2} width="4" height="4" fill={c.white} />
+      ))}
+    </g>
+  );
+  const art: Record<string, ReactNode> = {
+    "Case studies": (
+      <>
+        <rect width="100" height="140" fill={c.blue} />
+        <rect x="-20" y="-10" width="80" height="60" fill={`url(#stripes-${id})`} transform="rotate(-20)" />
+        <path d="M-10 70 L110 52 L110 150 L-10 150 Z" fill={c.red} filter={torn} />
+        <path d="M40 30 C 60 20, 84 32, 90 58 L 70 66 C 66 50, 56 44, 44 48 Z" fill={c.orange} filter={torn} />
+        <path d="M14 96 h 40 v 10 h -40 z M14 112 h 26 v 10 h -26 z" fill={c.white} />
+        {pen("M20 70 C 40 40, 70 90, 88 60", [[20, 70], [88, 60]], [[20, 70, 36, 50], [88, 60, 76, 82]])}
+      </>
+    ),
+    Drafts: (
+      <>
+        <rect width="100" height="140" fill={c.purple} />
+        <rect x="0" y="0" width="140" height="70" fill={`url(#stripes-${id})`} transform="rotate(30 0 0)" />
+        <path d="M-10 84 C 30 70, 60 96, 110 76 L110 150 L-10 150 Z" fill={c.orange} filter={torn} />
+        <rect x="58" y="96" width="50" height="50" fill={`url(#check-${id})`} filter={torn} />
+        <g fill="none" stroke={c.mustard} strokeWidth="1.4">
+          <rect x="52" y="10" width="40" height="30" transform="rotate(14 72 25)" />
+          <rect x="56" y="14" width="40" height="30" transform="rotate(22 76 29)" stroke={c.red} />
+        </g>
+        {pen("M14 118 C 24 96, 46 128, 56 104", [[14, 118], [56, 104]], [[14, 118, 22, 98], [56, 104, 48, 124]])}
+      </>
+    ),
+    Website: (
+      <>
+        <rect width="100" height="140" fill={c.red} />
+        <path d="M-10 -10 L80 -10 C 70 30, 30 40, -10 50 Z" fill={c.blue} filter={torn} />
+        <path d="M50 80 L110 70 L110 150 L60 150 Z" fill={`url(#check-${id})`} filter={torn} />
+        <g fill="none" strokeWidth="1.4">
+          <rect x="18" y="56" width="46" height="34" rx="2" stroke={c.white} />
+          <line x1="18" y1="63" x2="64" y2="63" stroke={c.white} />
+          <rect x="24" y="62" width="46" height="34" rx="2" stroke={c.mustard} transform="rotate(-8 47 79)" />
+        </g>
+        <circle cx="22" cy="59.5" r="1.2" fill={c.white} />
+        <circle cx="26" cy="59.5" r="1.2" fill={c.white} />
+        {pen("M10 116 C 30 100, 40 132, 62 110", [[10, 116], [62, 110]], [[10, 116, 24, 98], [62, 110, 52, 126]])}
+      </>
+    ),
+    Assets: (
+      <>
+        <rect width="100" height="140" fill={c.green} />
+        <rect width="100" height="140" fill={`url(#check-${id})`} opacity="0.35" />
+        <path d="M-10 60 C 20 40, 50 70, 110 44 L110 110 C 70 120, 30 96, -10 118 Z" fill={c.red} filter={torn} />
+        <circle cx="34" cy="30" r="16" fill={c.white} />
+        <path d="M62 14 L90 40 L58 44 Z" fill={c.mustard} />
+        <rect x="58" y="94" width="34" height="34" fill={c.purple} transform="rotate(10 75 111)" filter={torn} />
+        <path d="M12 126 q 6 -10 12 0 t 12 0 t 12 0" fill="none" stroke={c.ink} strokeWidth="2.5" strokeLinecap="round" />
+        {pen("M30 84 C 44 64, 64 96, 80 74", [[30, 84], [80, 74]], [[30, 84, 38, 66], [80, 74, 70, 92]])}
+      </>
+    ),
+  };
+  return (
+    <svg aria-hidden viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
+      <defs>
+        {/* torn paper: the edge is roughened by noise */}
+        <filter id={`torn-${id}`} x="-10%" y="-10%" width="120%" height="120%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed={id.length} />
+          <feDisplacementMap in="SourceGraphic" scale="4.5" />
+        </filter>
+        {/* print grain: dark specks scattered over everything */}
+        <filter id={`grain-${id}`}>
+          <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed={id.length + 3} />
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -14 5.2" />
+        </filter>
+        <pattern id={`stripes-${id}`} width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="16" height="16" fill="transparent" />
+          <rect width="7" height="16" fill={c.mustard} />
+        </pattern>
+        <pattern id={`check-${id}`} width="10" height="10" patternUnits="userSpaceOnUse">
+          <rect width="10" height="10" fill={c.green} />
+          <rect width="5" height="5" fill="#2F6E39" />
+          <rect x="5" y="5" width="5" height="5" fill="#2F6E39" />
+        </pattern>
+      </defs>
+      {art[kind]}
+      <rect width="100" height="140" filter={`url(#grain-${id})`} opacity="0.3" />
+    </svg>
+  );
+}
 
 /* Bento Brand (1517:22141) | the 55px logo centred, the blue to pink glow off the top right | no longer in onboarding */
 export function BentoBrand({ className }: { className?: string }) {
@@ -525,7 +607,7 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
 }
 
 /*
-  Bento Workspace (1513:21981) | label, avatar with the workspace name (H3), then the folders it will hold as a 2 x 2 of tiles, each with its own abstract art (FOLDER_ART)
+  Bento Workspace (1513:21981) | label, avatar with the workspace name (H3), then the folders it will hold as a 2 x 2 of tiles, each with its own flat poster art (FolderArt)
   naming: name and avatar full, folders 35% | named: folders full | counts are real (website is 1 when they have or start one)
 */
 export function BentoWorkspace({
@@ -558,12 +640,12 @@ export function BentoWorkspace({
       {/* the four folders as a 2 x 2 of tiles that fill the card: folder mark on top, name and count at the bottom */}
       <ul className={cn("grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2", fade, stage !== "named" && "opacity-35")}>
         {folders.map(([label, n]) => (
-          <li key={label} className="relative flex min-h-0 flex-col justify-end overflow-hidden rounded-field p-4">
-            <span aria-hidden className="absolute inset-0" style={{ backgroundImage: `${GRAIN}, ${FOLDER_ART[label]}` }} />
-            <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-grey-975/90 to-transparent" />
-            <span className="relative flex items-end justify-between gap-2">
+          <li key={label} className="relative flex min-h-0 flex-col justify-end overflow-hidden rounded-field p-2.5">
+            <FolderArt kind={label} />
+            {/* name and count on a solid ink tab so they read on any of the posters */}
+            <span className="relative flex items-center justify-between gap-2 rounded-control bg-grey-975 px-3 py-2">
               <span className="text-label-m text-grey-000">{label}</span>
-              <span className="text-h4 text-grey-000">{n}</span>
+              <span className="text-h5 text-grey-000">{n}</span>
             </span>
           </li>
         ))}

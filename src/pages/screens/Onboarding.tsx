@@ -259,12 +259,13 @@ function OnboardingFlow({ step }: { step: number }) {
         workspace={
           <BentoWorkspace
             initial={initial}
+            photo={account?.photoUrl ?? undefined}
             name={workspaceName ?? "Your\nworkspace"}
             stage={workspaceStage}
             counts={{ caseStudies: state.projects.length, drafts: 0, website: site ? 1 : 0, assets: state.files.length }}
           />
         }
-        study={<BentoStudy initial={initial} stage={studyStage} text={studyText} templates={templates} />}
+        study={<BentoStudy initial={initial} photo={account?.photoUrl ?? undefined} stage={studyStage} text={studyText} templates={templates} />}
         fields={<BentoWorkFields fields={fieldList} stage={fieldsStage} note={fieldsNoteText} ghosts={GHOST_FIELDS} />}
         strip={<BentoDoodleStrip picking={step === 5} tools={toolList} />}
       />

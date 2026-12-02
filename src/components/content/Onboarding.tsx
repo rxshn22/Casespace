@@ -422,17 +422,52 @@ function Card({ className, children, label, title, raised }: { className?: strin
 const fade = "transition-opacity duration-state ease-out";
 
 /* Bento Avatar (1500:21915) | round, grey-600 to grey-900 at 135deg, grey-700 border, the initial (glow removed, asked for) */
-function BentoAvatar({ initial, className }: { initial: string; className?: string }) {
+function BentoAvatar({ initial, photo, className }: { initial: string; photo?: string; className?: string }) {
+  // the account photo when there is one (Google), falling back to the initial if it fails to load
+  const [broken, setBroken] = useState(false);
   return (
     <span
       aria-hidden
-      className={cn("flex size-11 shrink-0 items-center justify-center rounded-full border border-grey-700 text-h5 text-grey-000", className)}
+      className={cn("flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-grey-700 text-h5 text-grey-000", className)}
       style={{ backgroundImage: "linear-gradient(135deg, var(--grey-600) 0%, var(--grey-900) 71.4%)" }}
     >
-      {initial}
+      {photo && !broken ? (
+        <img src={photo} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="size-full object-cover" />
+      ) : (
+        initial
+      )}
     </span>
   );
 }
+
+/*
+  Workspace folder art | original abstract compositions in the brand blues and pinks (poster-like, asked for),
+  layered CSS gradients with a fine grain on top, one per folder, a dark fade at the bottom so the name reads
+*/
+const FOLDER_ART: Record<string, string> = {
+  "Case studies": [
+    "radial-gradient(circle at 28% 78%, var(--secondary-400) 0 18%, transparent 19%)",
+    "radial-gradient(circle at 70% 30%, var(--primary-300) 0 26%, transparent 27%)",
+    "conic-gradient(from 210deg at 50% 60%, var(--primary-600), var(--secondary-500), var(--primary-400), var(--primary-700), var(--primary-600))",
+  ].join(","),
+  Drafts: [
+    "radial-gradient(120% 60% at 100% 0%, var(--secondary-300) 0%, transparent 55%)",
+    "repeating-linear-gradient(135deg, transparent 0 22px, color-mix(in srgb, var(--white) 10%, transparent) 22px 24px)",
+    "linear-gradient(160deg, var(--secondary-600) 0%, var(--primary-600) 60%, var(--primary-700) 100%)",
+  ].join(","),
+  Website: [
+    "radial-gradient(circle at 50% 42%, var(--primary-200) 0 9%, transparent 10%)",
+    "repeating-radial-gradient(circle at 50% 42%, transparent 0 18px, color-mix(in srgb, var(--primary-200) 22%, transparent) 18px 20px)",
+    "radial-gradient(90% 70% at 50% 42%, var(--primary-500) 0%, var(--primary-700) 75%)",
+  ].join(","),
+  Assets: [
+    "radial-gradient(50% 40% at 30% 30%, var(--secondary-200) 0%, transparent 70%)",
+    "radial-gradient(60% 50% at 75% 65%, var(--primary-400) 0%, transparent 70%)",
+    "linear-gradient(200deg, var(--secondary-500) 0%, var(--secondary-700) 55%, var(--primary-700) 100%)",
+  ].join(","),
+};
+const GRAIN =
+  "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 
 /* Bento Brand (1517:22141) | the 55px logo centred, the blue to pink glow off the top right | no longer in onboarding */
 export function BentoBrand({ className }: { className?: string }) {
@@ -490,17 +525,19 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
 }
 
 /*
-  Bento Workspace (1513:21981) | label, avatar with the workspace name (H3), then the folders it will hold as a 2 x 2 of tiles
+  Bento Workspace (1513:21981) | label, avatar with the workspace name (H3), then the folders it will hold as a 2 x 2 of tiles, each with its own abstract art (FOLDER_ART)
   naming: name and avatar full, folders 35% | named: folders full | counts are real (website is 1 when they have or start one)
 */
 export function BentoWorkspace({
   initial,
+  photo,
   name,
   stage,
   counts,
   className,
 }: {
   initial: string;
+  photo?: string;
   name: string;
   stage: "waiting" | "naming" | "named";
   counts: { caseStudies: number; drafts: number; website: number; assets: number };
@@ -515,16 +552,17 @@ export function BentoWorkspace({
   return (
     <Card label="Your workspace" title="Your workspace" className={className}>
       <div className={cn("flex min-w-0 items-center gap-3.5", fade, stage === "waiting" && "opacity-30")}>
-        <BentoAvatar initial={initial} />
+        <BentoAvatar initial={initial} photo={photo} />
         <p className="min-w-0 truncate text-h3 text-grey-000">{name.replace(/\n/g, " ")}</p>
       </div>
       {/* the four folders as a 2 x 2 of tiles that fill the card: folder mark on top, name and count at the bottom */}
       <ul className={cn("grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2", fade, stage !== "named" && "opacity-35")}>
         {folders.map(([label, n]) => (
-          <li key={label} className="flex min-h-0 flex-col justify-between rounded-field bg-grey-900 p-4">
-            <span aria-hidden className="h-3.5 w-[18px] rounded-[4px] bg-grey-700" />
-            <span className="flex items-end justify-between gap-2">
-              <span className="text-label-m text-grey-200">{label}</span>
+          <li key={label} className="relative flex min-h-0 flex-col justify-end overflow-hidden rounded-field p-4">
+            <span aria-hidden className="absolute inset-0" style={{ backgroundImage: `${GRAIN}, ${FOLDER_ART[label]}` }} />
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-grey-975/90 to-transparent" />
+            <span className="relative flex items-end justify-between gap-2">
+              <span className="text-label-m text-grey-000">{label}</span>
               <span className="text-h4 text-grey-000">{n}</span>
             </span>
           </li>
@@ -541,12 +579,14 @@ export function BentoWorkspace({
 */
 export function BentoStudy({
   initial,
+  photo,
   stage,
   text,
   templates,
   className,
 }: {
   initial: string;
+  photo?: string;
   stage: "waiting" | "asking" | "answered" | "skipped";
   text: string;
   templates: string[];
@@ -559,7 +599,7 @@ export function BentoStudy({
       <div className="min-h-0 flex-1" />
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2.5">
-          <BentoAvatar initial={initial} className="!size-7 !text-label-s" />
+          <BentoAvatar initial={initial} photo={photo} className="!size-7 !text-label-s" />
           <span className="text-label-l text-grey-400">I’m studying</span>
         </div>
         <p className={cn("line-clamp-3 break-words text-h2", fade, placeholder ? "text-grey-500" : "text-grey-000")}>{statement}</p>

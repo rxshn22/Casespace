@@ -216,7 +216,7 @@ function OnboardingFlow({ step }: { step: number }) {
     <div className="flex h-screen w-full gap-0 bg-grey-975 p-1">
       {/* Sidebar 1 (253:1780) | 372 wide, pt 28, px 4, pb 4 */}
       <aside className="flex w-[372px] shrink-0 flex-col items-center justify-between gap-8 overflow-y-auto overflow-x-hidden rounded-control bg-grey-975 px-1 pt-7 pb-1">
-        <div className="flex w-[312px] flex-col gap-[60px]">
+        <div className="flex w-[312px] flex-col gap-[72px]">
           <SystemLogo />
           <div className="flex flex-col gap-8">
             <ProgressSystem filled={section.bars} />

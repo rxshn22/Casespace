@@ -399,16 +399,16 @@ export function ToolsPrompt({
 /* ---------- bento ---------- */
 
 /*
-  each card: grey-975 (same as the empty slots, asked for), grey-800 border, radius 10, 24px padding, an H4 grey-200 title on top (asked for, the label was too small) | fades in when it appears
+  each card: grey-950, a step lighter than the page, the same on every filled card (asked for), grey-800 border, radius 10, 24px padding, an H4 grey-200 title on top (asked for, the label was too small) | fades in when it appears
   the answers sit on the same rippling dot grid as the waiting slot (asked for), so a filled card keeps that texture
 */
-function Card({ className, children, label, title, raised }: { className?: string; children: ReactNode; label: string; title?: string; raised?: boolean }) {
+function Card({ className, children, label, title }: { className?: string; children: ReactNode; label: string; title?: string }) {
   return (
     <section
       aria-label={label}
       className={cn(
         "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 p-6 [&>*:not([data-ripple])]:relative",
-        raised ? "bg-grey-950" : "bg-grey-975",
+        "bg-grey-950",
         className,
       )}
     >
@@ -729,7 +729,7 @@ export function BentoWorkFields({
   const more = all.length - rows.length;
   const size = all.length <= 3 ? "text-h3 py-3" : all.length <= 5 ? "text-h4 py-2.5" : "text-h5 py-2";
   return (
-    <Card label="Your work fields" title="Your work fields" raised className={className}>
+    <Card label="Your work fields" title="Your work fields" className={className}>
       <div className="min-h-0 flex-1" />
       <ol className={cn("flex min-h-0 shrink-0 flex-col", stage === "skipped" && "opacity-35")}>
         {rows.map((f, i) => (

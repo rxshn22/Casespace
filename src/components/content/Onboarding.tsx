@@ -399,7 +399,7 @@ export function ToolsPrompt({
 /* ---------- bento ---------- */
 
 /*
-  each card: grey-950, grey-800 border, radius 10, 24px padding, a small grey-400 label on top | fades in when it appears
+  each card: grey-975 (same as the empty slots, asked for), grey-800 border, radius 10, 24px padding, an H4 grey-200 title on top (asked for, the label was too small) | fades in when it appears
   the answers sit on the same rippling dot grid as the waiting slot (asked for), so a filled card keeps that texture
 */
 function Card({ className, children, label, title }: { className?: string; children: ReactNode; label: string; title?: string }) {
@@ -407,12 +407,12 @@ function Card({ className, children, label, title }: { className?: string; child
     <section
       aria-label={label}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 bg-grey-950 p-6 [&>*:not([data-ripple])]:relative",
+        "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 bg-grey-975 p-6 [&>*:not([data-ripple])]:relative",
         className,
       )}
     >
       <RippleDots className="absolute inset-0" />
-      {title !== undefined && <p className="text-label-m text-grey-400">{title}</p>}
+      {title !== undefined && <p className="text-h4 text-grey-200">{title}</p>}
       {children}
     </section>
   );
@@ -420,12 +420,12 @@ function Card({ className, children, label, title }: { className?: string; child
 
 const fade = "transition-opacity duration-state ease-out";
 
-/* Bento Avatar (1500:21915) | round, grey-600 to grey-900 at 135deg, grey-700 border, soft white glow, the initial */
+/* Bento Avatar (1500:21915) | round, grey-600 to grey-900 at 135deg, grey-700 border, the initial (glow removed, asked for) */
 function BentoAvatar({ initial, className }: { initial: string; className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn("flex size-11 shrink-0 items-center justify-center rounded-full border border-grey-700 text-h5 text-grey-000 drop-shadow-[0_0_6px_var(--white)]", className)}
+      className={cn("flex size-11 shrink-0 items-center justify-center rounded-full border border-grey-700 text-h5 text-grey-000", className)}
       style={{ backgroundImage: "linear-gradient(135deg, var(--grey-600) 0%, var(--grey-900) 71.4%)" }}
     >
       {initial}
@@ -464,7 +464,7 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
   return (
     <Card label="Your website" className={cn("!gap-3.5 !pt-5 !pb-0", className)}>
       <div className="flex h-[26px] items-center gap-2.5">
-        <p className="flex-1 text-label-m text-grey-400">Your website</p>
+        <p className="flex-1 text-h4 text-grey-200">Your website</p>
         {state.kind === "linked" && <span className="whitespace-pre rounded-full bg-green-700 px-2.5 py-[5px] text-label-xs text-green-200">{"✓  Linked"}</span>}
         {state.kind === "starter" && <span className="whitespace-pre rounded-full bg-grey-000 px-2.5 py-[5px] text-label-xs text-grey-975">{"✦  Starter template"}</span>}
       </div>
@@ -534,7 +534,8 @@ export function BentoWorkspace({
 }
 
 /*
-  Bento Study (1505:21926) | label, "I'm" + avatar, what they study (H3, live as they type), the templates Casespace will suggest
+  Bento Study (1505:21926) | redesigned to match Work fields (asked for): the rippling dots fill the top, then at the bottom
+  a small avatar + "I'm studying" line, what they study in H2 (live as they type), a thin rule, the templates we'll suggest
   skipped: "A designer, still exploring" and a note instead of templates
 */
 export function BentoStudy({
@@ -554,20 +555,22 @@ export function BentoStudy({
   const placeholder = stage === "waiting" || (stage === "asking" && !text);
   return (
     <Card label="What you study" title="What you study" className={className}>
-      <div className="flex items-center gap-3">
-        <BentoAvatar initial={initial} />
-        <span className="text-h3 text-grey-400">I’m studying</span>
-      </div>
-      <p className={cn("line-clamp-4 break-words text-h3", fade, placeholder ? "text-grey-500" : "text-grey-000")}>{statement}</p>
       <div className="min-h-0 flex-1" />
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2.5">
+          <BentoAvatar initial={initial} className="!size-7 !text-label-s" />
+          <span className="text-label-l text-grey-400">I’m studying</span>
+        </div>
+        <p className={cn("line-clamp-3 break-words text-h2", fade, placeholder ? "text-grey-500" : "text-grey-000")}>{statement}</p>
+      </div>
       {stage === "skipped" ? (
-        <p className="text-label-m text-grey-400">Add your study later to get tailored templates</p>
+        <p className="border-t border-grey-800 pt-4 text-body-m text-grey-400">Add your study later to get tailored templates</p>
       ) : (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5 border-t border-grey-800 pt-4">
           <p className="text-label-s text-grey-500">Templates we’ll suggest</p>
           <div className="flex flex-wrap gap-1.5">
             {templates.map((t) => (
-              <span key={t} className="rounded-control bg-grey-900 px-2.5 py-1.5 text-label-m text-grey-200">
+              <span key={t} className="rounded-control border border-grey-800 bg-grey-950 px-2.5 py-1.5 text-label-m text-grey-200">
                 {t}
               </span>
             ))}
@@ -580,7 +583,7 @@ export function BentoStudy({
 
 /*
   Bento Work Fields (1493:21858) | redesigned (asked for): the rippling dots fill the top, the picked fields sit at the
-  bottom as an index (01, 02 ... in grey-500, the field in H3 grey-000, a thin grey-800 rule between), the note under it
+  bottom as an index (01, 02 ... in grey-500, the field in H3, H4 from 4 fields, H5 from 6, a thin grey-800 rule between, past 6 a "+N more" row), the note under it
   Newest field at the bottom, each fades in | skipped: ghost rows at 35%
 */
 export function BentoWorkFields({
@@ -596,18 +599,29 @@ export function BentoWorkFields({
   ghosts: string[];
   className?: string;
 }) {
-  const rows = stage === "skipped" ? ghosts : fields;
+  const all = stage === "skipped" ? ghosts : fields;
+  // the list tightens as it grows so it never cuts off: up to 3 big rows, 4 to 5 medium, then small, and past 6 a "+N more" row
+  const MAX = 6;
+  const rows = all.length > MAX ? all.slice(0, MAX - 1) : all;
+  const more = all.length - rows.length;
+  const size = all.length <= 3 ? "text-h3 py-3" : all.length <= 5 ? "text-h4 py-2.5" : "text-h5 py-2";
   return (
     <Card label="Your work fields" title="Your work fields" className={className}>
       <div className="min-h-0 flex-1" />
-      <ol className={cn("flex min-h-0 flex-col overflow-hidden", stage === "skipped" && "opacity-35")}>
+      <ol className={cn("flex min-h-0 shrink-0 flex-col", stage === "skipped" && "opacity-35")}>
         {rows.map((f, i) => (
-          <li key={f} className="flex items-baseline gap-4 border-t border-grey-800 py-3 first:border-t-0 animate-dissolve motion-reduce:animate-none">
+          <li key={f} className={cn("flex items-baseline gap-4 border-t border-grey-800 first:border-t-0 animate-dissolve motion-reduce:animate-none", size.split(" ")[1])}>
             <span className="w-5 shrink-0 text-label-s tabular-nums text-grey-500">{String(i + 1).padStart(2, "0")}</span>
-            <span className="min-w-0 flex-1 truncate text-h3 text-grey-000">{f}</span>
+            <span className={cn("min-w-0 flex-1 truncate text-grey-000", size.split(" ")[0])}>{f}</span>
             <span aria-hidden className="size-1.5 shrink-0 self-center rounded-full bg-primary-400" />
           </li>
         ))}
+        {more > 0 && (
+          <li className="flex items-baseline gap-4 border-t border-grey-800 py-2">
+            <span className="w-5 shrink-0" />
+            <span className="text-label-l text-grey-400">+{more} more</span>
+          </li>
+        )}
       </ol>
       {note && <p className="border-t border-grey-800 pt-4 text-body-m text-grey-400">{note}</p>}
     </Card>

@@ -399,7 +399,7 @@ export function ToolsPrompt({
 /* ---------- bento ---------- */
 
 /*
-  each card: grey-950, grey-800 border, radius 10, 24px padding, a small grey-400 label on top | fades in when it appears
+  each card: grey-975 (same as the empty slots, asked for), grey-800 border, radius 10, 24px padding, a small grey-400 label on top | fades in when it appears
   the answers sit on the same rippling dot grid as the waiting slot (asked for), so a filled card keeps that texture
 */
 function Card({ className, children, label, title }: { className?: string; children: ReactNode; label: string; title?: string }) {
@@ -407,7 +407,7 @@ function Card({ className, children, label, title }: { className?: string; child
     <section
       aria-label={label}
       className={cn(
-        "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 bg-grey-950 p-6 [&>*:not([data-ripple])]:relative",
+        "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 bg-grey-975 p-6 [&>*:not([data-ripple])]:relative",
         className,
       )}
     >

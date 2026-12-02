@@ -3,7 +3,6 @@ import { ChevronRight, CornerDownLeft } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { OptionChip } from "../ui/Chips";
 import { SystemLogo } from "../brand/Logo";
-import { DotBackground } from "../brand/DotBackground";
 import { RippleDots } from "../brand/RippleDots";
 import {
   CanvaLogo,
@@ -399,10 +398,20 @@ export function ToolsPrompt({
 
 /* ---------- bento ---------- */
 
-/* each card: grey-950, grey-800 border, radius 10, 24px padding, a small grey-400 label on top | fades in when it appears */
+/*
+  each card: grey-950, grey-800 border, radius 10, 24px padding, a small grey-400 label on top | fades in when it appears
+  the answers sit on the same rippling dot grid as the waiting slot (asked for), so a filled card keeps that texture
+*/
 function Card({ className, children, label, title }: { className?: string; children: ReactNode; label: string; title?: string }) {
   return (
-    <section aria-label={label} className={cn("relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 bg-grey-950 p-6", className)}>
+    <section
+      aria-label={label}
+      className={cn(
+        "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 bg-grey-950 p-6 [&>*:not([data-ripple])]:relative",
+        className,
+      )}
+    >
+      <RippleDots className="absolute inset-0" />
       {title !== undefined && <p className="text-label-m text-grey-400">{title}</p>}
       {children}
     </section>
@@ -570,8 +579,9 @@ export function BentoStudy({
 }
 
 /*
-  Bento Work Fields (1493:21858) | label, the fields as compact tiles (dot + name), a note
-  Ghost tile (skipped): dashed grey-700 border, label at 35%
+  Bento Work Fields (1493:21858) | redesigned (asked for): the rippling dots fill the top, the picked fields sit at the
+  bottom as an index (01, 02 ... in grey-500, the field in H3 grey-000, a thin grey-800 rule between), the note under it
+  Newest field at the bottom, each fades in | skipped: ghost rows at 35%
 */
 export function BentoWorkFields({
   fields,
@@ -586,39 +596,31 @@ export function BentoWorkFields({
   ghosts: string[];
   className?: string;
 }) {
-  const tiles = stage === "skipped" ? ghosts : fields;
+  const rows = stage === "skipped" ? ghosts : fields;
   return (
     <Card label="Your work fields" title="Your work fields" className={className}>
-      <ul className="flex flex-wrap content-start gap-2 overflow-hidden">
-        {tiles.map((f) => (
-          <li
-            key={f}
-            className={cn(
-              "flex h-10 max-w-full items-center gap-2 rounded-field px-3.5 animate-dissolve motion-reduce:animate-none",
-              stage === "skipped" ? "border border-dashed border-grey-700" : "bg-grey-900",
-            )}
-          >
-            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", stage === "skipped" ? "bg-grey-600" : "bg-primary-400")} />
-            <span className={cn("truncate text-label-l text-grey-000", stage === "skipped" && "opacity-35")}>{f}</span>
+      <div className="min-h-0 flex-1" />
+      <ol className={cn("flex min-h-0 flex-col overflow-hidden", stage === "skipped" && "opacity-35")}>
+        {rows.map((f, i) => (
+          <li key={f} className="flex items-baseline gap-4 border-t border-grey-800 py-3 first:border-t-0 animate-dissolve motion-reduce:animate-none">
+            <span className="w-5 shrink-0 text-label-s tabular-nums text-grey-500">{String(i + 1).padStart(2, "0")}</span>
+            <span className="min-w-0 flex-1 truncate text-h3 text-grey-000">{f}</span>
+            <span aria-hidden className="size-1.5 shrink-0 self-center rounded-full bg-primary-400" />
           </li>
         ))}
-      </ul>
-      <div className="min-h-0 flex-1" />
-      <p className="text-body-m text-grey-400">{note}</p>
+      </ol>
+      {note && <p className="border-t border-grey-800 pt-4 text-body-m text-grey-400">{note}</p>}
     </Card>
   );
 }
 
 /*
-  Bento Doodle Strip (1516:22072) | the Login dot pattern at 35%, a line of copy (H3) and seven tool slots
+  Bento Doodle Strip (1516:22072) | the card's rippling dots, a line of copy (H3) and seven tool slots
   Tool slot: 60 square, radius 16, grey-950 | picked tools grey-600 border and full logo, the rest grey-800 and faded
 */
 export function BentoDoodleStrip({ picking, tools, className }: { picking: boolean; tools: string[]; className?: string }) {
   return (
     <Card label="Your tools" className={cn("!flex-row items-center !gap-6 !px-8", className)}>
-      <div aria-hidden className="pointer-events-none absolute top-[-402.5px] left-[-1px] h-[986px] w-[1684px] opacity-35">
-        <DotBackground className="size-full" />
-      </div>
       <p className="relative min-w-0 flex-1 text-h3 text-grey-000">
         {picking ? "Your AI agents will plug into the tools you use" : "Great case studies make your portfolio stand out"}
       </p>

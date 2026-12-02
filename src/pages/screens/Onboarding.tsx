@@ -3,7 +3,6 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { SystemLogo } from "../../components/brand/Logo";
 import { PromptGlow } from "../../components/content/Prompt";
 import {
-  BentoBrand,
   BentoDoodleStrip,
   BentoStudy,
   BentoWebsite,
@@ -248,7 +247,14 @@ function OnboardingFlow({ step }: { step: number }) {
 
       <OnboardingBento
         className="flex-1"
-        brand={<BentoBrand />}
+        current={(["fields", "study", "website", "workspace", "strip"] as const)[step - 1]}
+        open={{
+          fields: fieldsStage !== "skipped" && fieldList.length > 0,
+          study: studyStage !== "skipped" && studyStage !== "waiting" && studyText.length > 0,
+          website: !!site,
+          workspace: workspaceStage === "named",
+          strip: toolList.length > 0,
+        }}
         website={<BentoWebsite state={websiteState} />}
         workspace={
           <BentoWorkspace

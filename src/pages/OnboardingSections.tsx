@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  BentoBrand,
   BentoDoodleStrip,
   BentoStudy,
   BentoWebsite,
@@ -71,7 +70,8 @@ export function OnboardingSections() {
       >
         <div className="h-[860px] w-full overflow-hidden rounded-field bg-grey-975">
           <OnboardingBento
-            brand={<BentoBrand />}
+            current="strip"
+            open={{ fields: true, study: true, website: true, workspace: true, strip: true }}
             website={<BentoWebsite state={has === null ? { kind: "empty" } : has ? (url ? { kind: "linked", host: url } : { kind: "has" }) : { kind: "starter", host: "sam.casespace.site" }} />}
             workspace={<BentoWorkspace initial="S" name={S.workspace} stage="named" counts={{ caseStudies: 0, drafts: 0, website: 1, assets: 0 }} />}
             study={<BentoStudy initial="S" stage={study.trim() ? "answered" : "skipped"} text={study} templates={suggestTemplates(fields, study)} />}

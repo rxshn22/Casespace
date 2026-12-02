@@ -534,7 +534,8 @@ export function BentoWorkspace({
 }
 
 /*
-  Bento Study (1505:21926) | label, "I'm" + avatar, what they study (H3, live as they type), the templates Casespace will suggest
+  Bento Study (1505:21926) | redesigned to match Work fields (asked for): the rippling dots fill the top, then at the bottom
+  a small avatar + "I'm studying" line, what they study in H2 (live as they type), a thin rule, the templates we'll suggest
   skipped: "A designer, still exploring" and a note instead of templates
 */
 export function BentoStudy({
@@ -554,20 +555,22 @@ export function BentoStudy({
   const placeholder = stage === "waiting" || (stage === "asking" && !text);
   return (
     <Card label="What you study" title="What you study" className={className}>
-      <div className="flex items-center gap-3">
-        <BentoAvatar initial={initial} />
-        <span className="text-h3 text-grey-400">I’m studying</span>
-      </div>
-      <p className={cn("line-clamp-4 break-words text-h3", fade, placeholder ? "text-grey-500" : "text-grey-000")}>{statement}</p>
       <div className="min-h-0 flex-1" />
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2.5">
+          <BentoAvatar initial={initial} className="!size-7 !text-label-s" />
+          <span className="text-label-l text-grey-400">I’m studying</span>
+        </div>
+        <p className={cn("line-clamp-3 break-words text-h2", fade, placeholder ? "text-grey-500" : "text-grey-000")}>{statement}</p>
+      </div>
       {stage === "skipped" ? (
-        <p className="text-label-m text-grey-400">Add your study later to get tailored templates</p>
+        <p className="border-t border-grey-800 pt-4 text-body-m text-grey-400">Add your study later to get tailored templates</p>
       ) : (
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5 border-t border-grey-800 pt-4">
           <p className="text-label-s text-grey-500">Templates we’ll suggest</p>
           <div className="flex flex-wrap gap-1.5">
             {templates.map((t) => (
-              <span key={t} className="rounded-control bg-grey-900 px-2.5 py-1.5 text-label-m text-grey-200">
+              <span key={t} className="rounded-control border border-grey-800 bg-grey-950 px-2.5 py-1.5 text-label-m text-grey-200">
                 {t}
               </span>
             ))}

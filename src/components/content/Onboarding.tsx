@@ -813,7 +813,8 @@ export function BentoWorkFields({
 
 /*
   Bento Doodle Strip (1516:22072) | redesigned (asked for) to match the other cards: on the card's rippling dots,
-  left: "Your tools" title (H4 grey-200), a line on what the tools are for, and how many are picked
+  left: "Your tools" title (H4 grey-200) with a count pill (blue tint once any are picked), and a line on what they are for
+  with "the tools you use" in white
   right: the seven tools as 56px tiles with their name under them | picked: grey-900 fill, grey-600 border, full colour logo,
   a small blue dot | not picked: grey-800 border, logo greyscale at 30%
 */
@@ -824,10 +825,21 @@ export function BentoDoodleStrip({ picking, tools, className }: { picking: boole
   const count = picking ? tools.length : 0;
   return (
     <Card label="Your tools" className={cn("!flex-row items-center !gap-8 !px-7 !py-5", className)}>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <p className="text-h4 text-grey-200">Your tools</p>
-        <p className="text-body-m text-grey-400">Your AI agents will plug into the tools you use</p>
-        <p className="text-label-s text-grey-500">{count === 0 ? "Pick the ones you use" : `${count} of ${TOOLS.length} picked`}</p>
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <div className="flex items-center gap-2.5">
+          <p className="text-h4 text-grey-200">Your tools</p>
+          <span
+            className={cn(
+              "rounded-full px-2 py-[3px] text-label-xs tabular-nums transition-colors duration-state",
+              count ? "border border-primary-tint-40 bg-primary-tint-16 text-grey-000" : "bg-grey-800 text-grey-400",
+            )}
+          >
+            {count ? `${count} / ${TOOLS.length}` : "None yet"}
+          </span>
+        </div>
+        <p className="max-w-[300px] text-body-l text-grey-400">
+          Your AI agents will plug into <span className="text-grey-000">the tools you use</span>
+        </p>
       </div>
       <ul className="flex shrink-0 gap-3">
         {TOOLS.map((t) => {

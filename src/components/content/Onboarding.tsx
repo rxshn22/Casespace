@@ -4,6 +4,7 @@ import { cn } from "../../lib/cn";
 import { OptionChip } from "../ui/Chips";
 import { SystemLogo } from "../brand/Logo";
 import { DotBackground } from "../brand/DotBackground";
+import { RippleDots } from "../brand/RippleDots";
 import {
   CanvaLogo,
   FigmaLogo,
@@ -661,17 +662,19 @@ export function BentoDoodleStrip({ picking, tools, className }: { picking: boole
 }
 
 /*
-  an empty slot: same size and radius as a card, dashed grey-700 border | the slot for the current question is filled with the Login dot grid
-  (10px grid, grey-800 dots) drifting slowly and evenly, no rings | still with reduced motion
+  an empty slot: same size and radius as a card, dashed border
+  waiting slots: grey-800 border, nothing inside | the slot for the current question: grey-700 border and the dot grid
+  with soft ripples spreading from its middle (RippleDots)
 */
 function EmptySlot({ label, dots }: { label: string; dots: boolean }) {
   return (
     <div
       aria-label={`${label}, empty`}
       role="img"
-      className={cn("min-h-0 min-w-0 rounded-field border border-dashed border-grey-700", dots && "animate-dot-drift motion-reduce:animate-none")}
-      style={dots ? { backgroundImage: "radial-gradient(circle, var(--grey-800) 0.9px, transparent 1.3px)", backgroundSize: "10px 10px" } : undefined}
-    />
+      className={cn("relative min-h-0 min-w-0 overflow-hidden rounded-field border border-dashed", dots ? "border-grey-700" : "border-grey-800")}
+    >
+      {dots && <RippleDots className="absolute inset-0 animate-dissolve motion-reduce:animate-none" />}
+    </div>
   );
 }
 

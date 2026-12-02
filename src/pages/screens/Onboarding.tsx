@@ -247,6 +247,7 @@ function OnboardingFlow({ step }: { step: number }) {
 
       <OnboardingBento
         className="flex-1"
+        current={(["fields", "study", "website", "workspace", "strip"] as const)[step - 1]}
         open={{
           fields: fieldsStage !== "skipped" && fieldList.length > 0,
           study: studyStage !== "skipped" && studyStage !== "waiting" && studyText.length > 0,

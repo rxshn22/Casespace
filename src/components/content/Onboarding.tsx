@@ -661,25 +661,25 @@ export function BentoDoodleStrip({ picking, tools, className }: { picking: boole
 }
 
 /*
-  an empty slot: same size and radius as a card, dashed grey-700 border, filled with the Login dot grid
+  an empty slot: same size and radius as a card, dashed grey-700 border | the slot for the current question is filled with the Login dot grid
   (10px grid, grey-800 dots) drifting slowly and evenly, no rings | still with reduced motion
 */
-function EmptySlot({ label }: { label: string }) {
+function EmptySlot({ label, dots }: { label: string; dots: boolean }) {
   return (
     <div
       aria-label={`${label}, empty`}
       role="img"
-      className="min-h-0 min-w-0 rounded-field border border-dashed border-grey-700 animate-dot-drift motion-reduce:animate-none"
-      style={{ backgroundImage: "radial-gradient(circle, var(--grey-800) 0.9px, transparent 1.3px)", backgroundSize: "10px 10px" }}
+      className={cn("min-h-0 min-w-0 rounded-field border border-dashed border-grey-700", dots && "animate-dot-drift motion-reduce:animate-none")}
+      style={dots ? { backgroundImage: "radial-gradient(circle, var(--grey-800) 0.9px, transparent 1.3px)", backgroundSize: "10px 10px" } : undefined}
     />
   );
 }
 
 /* a slot shows its card once the user has answered (picked, typed or chosen), fading in; until then, or if they skip, it stays an empty dot slot */
-function Slot({ open, label, area, children }: { open: boolean; label: string; area: string; children: ReactNode }) {
+function Slot({ open, current, label, area, children }: { open: boolean; current: boolean; label: string; area: string; children: ReactNode }) {
   return (
     <div className={cn("grid min-h-0 min-w-0", area)}>
-      {open ? <div key="card" className="grid min-h-0 min-w-0 animate-dissolve motion-reduce:animate-none">{children}</div> : <EmptySlot label={label} />}
+      {open ? <div key="card" className="grid min-h-0 min-w-0 animate-dissolve motion-reduce:animate-none">{children}</div> : <EmptySlot label={label} dots={current} />}
     </div>
   );
 }
@@ -687,27 +687,28 @@ function Slot({ open, label, area, children }: { open: boolean; label: string; a
 /*
   Portfolio Grid Bento (rearranged, asked for) | no brand card | 3 columns and 3 rows, 8px gaps, 4px padding
   Work fields (step 1) and Study (step 2) tall on the left, Website (3) over Workspace (4) on the right, tools strip (5) across
-  Every slot starts as moving dots and fills in once the user answers that step | a skipped step stays dots
+  Every slot starts empty and dashed | the slot for the current question shows moving dots | it fills in once the user answers, a skipped step stays empty
 */
 export function OnboardingBento({
   open,
+  current,
   website,
   workspace,
   study,
   fields,
   strip,
   className,
-}: Record<"website" | "workspace" | "study" | "fields" | "strip", ReactNode> & { open: Record<"website" | "workspace" | "study" | "fields" | "strip", boolean>; className?: string }) {
+}: Record<"website" | "workspace" | "study" | "fields" | "strip", ReactNode> & { current: "website" | "workspace" | "study" | "fields" | "strip"; open: Record<"website" | "workspace" | "study" | "fields" | "strip", boolean>; className?: string }) {
   return (
     <div
       className={cn("grid h-full min-w-0 gap-2 p-1", className)}
       style={{ gridTemplateColumns: "minmax(0,9fr) minmax(0,11fr) minmax(0,13fr)", gridTemplateRows: "minmax(0,300fr) minmax(0,477fr) minmax(0,185fr)" }}
     >
-      <Slot open={open.fields} label="Your work fields" area="col-start-1 row-span-2 row-start-1">{fields}</Slot>
-      <Slot open={open.study} label="What you study" area="col-start-2 row-span-2 row-start-1">{study}</Slot>
-      <Slot open={open.website} label="Your website" area="col-start-3 row-start-1">{website}</Slot>
-      <Slot open={open.workspace} label="Your workspace" area="col-start-3 row-start-2">{workspace}</Slot>
-      <Slot open={open.strip} label="Your tools" area="col-span-3 row-start-3">{strip}</Slot>
+      <Slot open={open.fields} current={current === "fields"} label="Your work fields" area="col-start-1 row-span-2 row-start-1">{fields}</Slot>
+      <Slot open={open.study} current={current === "study"} label="What you study" area="col-start-2 row-span-2 row-start-1">{study}</Slot>
+      <Slot open={open.website} current={current === "website"} label="Your website" area="col-start-3 row-start-1">{website}</Slot>
+      <Slot open={open.workspace} current={current === "workspace"} label="Your workspace" area="col-start-3 row-start-2">{workspace}</Slot>
+      <Slot open={open.strip} current={current === "strip"} label="Your tools" area="col-span-3 row-start-3">{strip}</Slot>
     </div>
   );
 }

@@ -597,9 +597,9 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
         {state.kind === "linked" && <span className="whitespace-pre rounded-full bg-green-700 px-2.5 py-[5px] text-label-xs text-green-200">{"✓  Linked"}</span>}
         {state.kind === "starter" && <span className="whitespace-pre rounded-full bg-grey-000 px-2.5 py-[5px] text-label-xs text-grey-975">{"✦  Starter template"}</span>}
       </div>
-      {/* a smaller browser (asked for): 80% wide, about three quarters of the space, centred low in the card */}
+      {/* the browser: smaller while it is a skeleton (80% x 78%), growing to fill the card once it shows their site (asked for) */}
       <div className="flex min-h-0 flex-1 items-end justify-center">
-      <div className={cn("flex h-[78%] w-[80%] min-h-0 flex-col gap-2.5 rounded-tile border border-grey-800 bg-grey-950 px-3 pt-2.5", fade, dim && "opacity-70")}>
+      <div className={cn("flex min-h-0 flex-col gap-2.5 rounded-tile border border-grey-800 bg-grey-950 px-3 pt-2.5 transition-[width,height] duration-state ease-out", previewHost ? "h-full w-full" : "h-[78%] w-[80%]", fade, dim && "opacity-70")}>
         <div className="flex items-center gap-1.5">
           {[0, 1, 2].map((i) => (
             <span key={i} aria-hidden className="size-2 rounded-full bg-grey-700" />

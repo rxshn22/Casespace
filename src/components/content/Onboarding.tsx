@@ -580,7 +580,7 @@ export function BentoStudy({
 
 /*
   Bento Work Fields (1493:21858) | redesigned (asked for): the rippling dots fill the top, the picked fields sit at the
-  bottom as an index (01, 02 ... in grey-500, the field in H3 grey-000, a thin grey-800 rule between), the note under it
+  bottom as an index (01, 02 ... in grey-500, the field in H3, H4 from 4 fields, H5 from 6, a thin grey-800 rule between, past 6 a "+N more" row), the note under it
   Newest field at the bottom, each fades in | skipped: ghost rows at 35%
 */
 export function BentoWorkFields({
@@ -596,18 +596,29 @@ export function BentoWorkFields({
   ghosts: string[];
   className?: string;
 }) {
-  const rows = stage === "skipped" ? ghosts : fields;
+  const all = stage === "skipped" ? ghosts : fields;
+  // the list tightens as it grows so it never cuts off: up to 3 big rows, 4 to 5 medium, then small, and past 6 a "+N more" row
+  const MAX = 6;
+  const rows = all.length > MAX ? all.slice(0, MAX - 1) : all;
+  const more = all.length - rows.length;
+  const size = all.length <= 3 ? "text-h3 py-3" : all.length <= 5 ? "text-h4 py-2.5" : "text-h5 py-2";
   return (
     <Card label="Your work fields" title="Your work fields" className={className}>
       <div className="min-h-0 flex-1" />
-      <ol className={cn("flex min-h-0 flex-col overflow-hidden", stage === "skipped" && "opacity-35")}>
+      <ol className={cn("flex min-h-0 shrink-0 flex-col", stage === "skipped" && "opacity-35")}>
         {rows.map((f, i) => (
-          <li key={f} className="flex items-baseline gap-4 border-t border-grey-800 py-3 first:border-t-0 animate-dissolve motion-reduce:animate-none">
+          <li key={f} className={cn("flex items-baseline gap-4 border-t border-grey-800 first:border-t-0 animate-dissolve motion-reduce:animate-none", size.split(" ")[1])}>
             <span className="w-5 shrink-0 text-label-s tabular-nums text-grey-500">{String(i + 1).padStart(2, "0")}</span>
-            <span className="min-w-0 flex-1 truncate text-h3 text-grey-000">{f}</span>
+            <span className={cn("min-w-0 flex-1 truncate text-grey-000", size.split(" ")[0])}>{f}</span>
             <span aria-hidden className="size-1.5 shrink-0 self-center rounded-full bg-primary-400" />
           </li>
         ))}
+        {more > 0 && (
+          <li className="flex items-baseline gap-4 border-t border-grey-800 py-2">
+            <span className="w-5 shrink-0" />
+            <span className="text-label-l text-grey-400">+{more} more</span>
+          </li>
+        )}
       </ol>
       {note && <p className="border-t border-grey-800 pt-4 text-body-m text-grey-400">{note}</p>}
     </Card>

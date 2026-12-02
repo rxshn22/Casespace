@@ -98,7 +98,7 @@ export function RippleDots({ className }: { className?: string }) {
   }, []);
 
   return (
-    <div ref={host} aria-hidden className={cn("pointer-events-none overflow-hidden", className)}>
+    <div ref={host} aria-hidden data-ripple className={cn("pointer-events-none overflow-hidden", className)}>
       <canvas ref={canvas} className="absolute inset-0" />
     </div>
   );

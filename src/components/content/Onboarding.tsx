@@ -591,13 +591,15 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
     return () => window.clearTimeout(t);
   }, [state]);
   return (
-    <Card label="Your website" className={cn("!gap-3.5 !pt-5 !pb-0", className)}>
+    <Card label="Your website" className={cn("!gap-3.5 !pt-5", className)}>
       <div className="flex h-[26px] items-center gap-2.5">
         <p className="flex-1 text-h4 text-grey-200">Your website</p>
         {state.kind === "linked" && <span className="whitespace-pre rounded-full bg-green-700 px-2.5 py-[5px] text-label-xs text-green-200">{"✓  Linked"}</span>}
         {state.kind === "starter" && <span className="whitespace-pre rounded-full bg-grey-000 px-2.5 py-[5px] text-label-xs text-grey-975">{"✦  Starter template"}</span>}
       </div>
-      <div className={cn("flex min-h-0 flex-1 flex-col gap-3 rounded-tile rounded-b-none border border-b-0 border-grey-800 bg-grey-950 px-4 pt-3", fade, dim && "opacity-70")}>
+      {/* a smaller browser (asked for): 80% wide, about three quarters of the space, centred low in the card */}
+      <div className="flex min-h-0 flex-1 items-end justify-center">
+      <div className={cn("flex h-[78%] w-[80%] min-h-0 flex-col gap-2.5 rounded-tile border border-grey-800 bg-grey-950 px-3 pt-2.5", fade, dim && "opacity-70")}>
         <div className="flex items-center gap-1.5">
           {[0, 1, 2].map((i) => (
             <span key={i} aria-hidden className="size-2 rounded-full bg-grey-700" />
@@ -621,14 +623,15 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
         {previewHost ? (
           <SitePreview key={previewHost} host={previewHost} />
         ) : (
-          <div className="flex min-h-0 flex-1 gap-3 pb-4">
+          <div className="flex min-h-0 flex-1 gap-2 pb-3">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="flex flex-1 flex-col justify-end overflow-hidden rounded-field border border-grey-700 bg-gradient-to-b from-grey-700 to-grey-950 px-3 pb-2.5">
+              <div key={i} className="flex flex-1 flex-col justify-end overflow-hidden rounded-control border border-grey-700 bg-gradient-to-b from-grey-700 to-grey-950 px-2.5 pb-2">
                 {state.kind === "starter" && i === 0 && <span className="whitespace-pre text-label-xs text-grey-000">{"+  Case study 1"}</span>}
               </div>
             ))}
           </div>
         )}
+      </div>
       </div>
     </Card>
   );
@@ -649,7 +652,7 @@ function SitePreview({ host }: { host: string }) {
     return () => window.clearTimeout(t);
   }, [attempt]);
   return (
-    <div className="relative min-h-0 flex-1 overflow-hidden rounded-t-field border border-b-0 border-grey-700 bg-grey-900">
+    <div className="relative mb-3 min-h-0 flex-1 overflow-hidden rounded-control border border-grey-700 bg-grey-900">
       {!loaded && !failed && <div aria-hidden className="absolute inset-0 animate-pulse bg-gradient-to-b from-grey-800 to-grey-900" />}
       {failed ? (
         <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-label-m text-grey-400">We couldn’t load a preview, your link is saved</p>

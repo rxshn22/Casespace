@@ -408,12 +408,11 @@ function Card({ className, children, label, title, raised }: { className?: strin
       aria-label={label}
       className={cn(
         "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 p-6 [&>*:not([data-ripple])]:relative",
-        raised ? "bg-grey-900" : "bg-grey-975",
+        raised ? "bg-grey-950" : "bg-grey-975",
         className,
       )}
     >
-      {/* raised cards (grey-900) draw their dots a step lighter so they still show */}
-      <RippleDots className="absolute inset-0" {...(raised ? { dimVar: "--grey-800", litVar: "--grey-600" } : {})} />
+      <RippleDots className="absolute inset-0" />
       {title !== undefined && <p className="text-h4 text-grey-200">{title}</p>}
       {children}
     </section>
@@ -584,7 +583,7 @@ export function BentoStudy({
 }
 
 /*
-  Bento Work Fields (1493:21858) | redesigned (asked for), on grey-900 (asked for a lighter card) with grey-700 rules: the rippling dots fill the top, the picked fields sit at the
+  Bento Work Fields (1493:21858) | redesigned (asked for), on grey-950, a step above the page (asked for a slightly lighter card): the rippling dots fill the top, the picked fields sit at the
   bottom as an index (01, 02 ... in grey-500, the field in H3, H4 from 4 fields, H5 from 6, a thin grey-800 rule between, past 6 a "+N more" row), the note under it
   Newest field at the bottom, each fades in | skipped: ghost rows at 35%
 */
@@ -612,47 +611,57 @@ export function BentoWorkFields({
       <div className="min-h-0 flex-1" />
       <ol className={cn("flex min-h-0 shrink-0 flex-col", stage === "skipped" && "opacity-35")}>
         {rows.map((f, i) => (
-          <li key={f} className={cn("flex items-baseline gap-4 border-t border-grey-700 first:border-t-0 animate-dissolve motion-reduce:animate-none", size.split(" ")[1])}>
+          <li key={f} className={cn("flex items-baseline gap-4 border-t border-grey-800 first:border-t-0 animate-dissolve motion-reduce:animate-none", size.split(" ")[1])}>
             <span className="w-5 shrink-0 text-label-s tabular-nums text-grey-500">{String(i + 1).padStart(2, "0")}</span>
             <span className={cn("min-w-0 flex-1 truncate text-grey-000", size.split(" ")[0])}>{f}</span>
             <span aria-hidden className="size-1.5 shrink-0 self-center rounded-full bg-primary-400" />
           </li>
         ))}
         {more > 0 && (
-          <li className="flex items-baseline gap-4 border-t border-grey-700 py-2">
+          <li className="flex items-baseline gap-4 border-t border-grey-800 py-2">
             <span className="w-5 shrink-0" />
             <span className="text-label-l text-grey-400">+{more} more</span>
           </li>
         )}
       </ol>
-      {note && <p className="border-t border-grey-700 pt-4 text-body-m text-grey-400">{note}</p>}
+      {note && <p className="border-t border-grey-800 pt-4 text-body-m text-grey-400">{note}</p>}
     </Card>
   );
 }
 
 /*
-  Bento Doodle Strip (1516:22072) | the card's rippling dots, a line of copy (H3) and seven tool slots
-  Tool slot: 60 square, radius 16, grey-950 | picked tools grey-600 border and full logo, the rest grey-800 and faded
+  Bento Doodle Strip (1516:22072) | redesigned (asked for) to match the other cards: on the card's rippling dots,
+  left: "Your tools" title (H4 grey-200), a line on what the tools are for, and how many are picked
+  right: the seven tools as 56px tiles with their name under them | picked: grey-900 fill, grey-600 border, full colour logo,
+  a small blue dot | not picked: grey-800 border, logo greyscale at 30%
 */
+/* shorter names under the tiles so none cut off */
+const SHORT: Partial<Record<ToolId, string>> = { photoshop: "Photoshop", gdocs: "Docs" };
+
 export function BentoDoodleStrip({ picking, tools, className }: { picking: boolean; tools: string[]; className?: string }) {
+  const count = picking ? tools.length : 0;
   return (
-    <Card label="Your tools" className={cn("!flex-row items-center !gap-6 !px-8", className)}>
-      <p className="relative min-w-0 flex-1 text-h3 text-grey-000">
-        {picking ? "Your AI agents will plug into the tools you use" : "Great case studies make your portfolio stand out"}
-      </p>
-      <ul className="relative flex shrink-0 gap-2.5">
+    <Card label="Your tools" className={cn("!flex-row items-center !gap-8 !px-7 !py-5", className)}>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <p className="text-h4 text-grey-200">Your tools</p>
+        <p className="text-body-m text-grey-400">Your AI agents will plug into the tools you use</p>
+        <p className="text-label-s text-grey-500">{count === 0 ? "Pick the ones you use" : `${count} of ${TOOLS.length} picked`}</p>
+      </div>
+      <ul className="flex shrink-0 gap-3">
         {TOOLS.map((t) => {
-          const on = picking ? tools.includes(t.id) : t.id === "figma";
+          const on = picking && tools.includes(t.id);
           return (
-            <li
-              key={t.id}
-              aria-label={t.label}
-              className={cn(
-                "flex size-[60px] items-center justify-center rounded-panel border bg-grey-950 transition-colors duration-state ease-out",
-                on ? "border-grey-600" : "border-grey-800",
-              )}
-            >
-              <ToolLogo id={t.id} size={26} className={cn("text-white", fade, !on && "opacity-30")} />
+            <li key={t.id} aria-label={`${t.label}${on ? ", picked" : ""}`} className="flex w-16 flex-col items-center gap-1.5">
+              <span
+                className={cn(
+                  "relative flex size-14 items-center justify-center rounded-tile border transition-colors duration-state ease-out",
+                  on ? "border-grey-600 bg-grey-900" : "border-grey-800 bg-grey-975",
+                )}
+              >
+                <ToolLogo id={t.id} size={26} className={cn("text-white transition-[opacity,filter] duration-state ease-out", !on && "opacity-30 grayscale")} />
+                {on && <span aria-hidden className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-primary-400 animate-dissolve motion-reduce:animate-none" />}
+              </span>
+              <span className={cn("w-full truncate text-center text-label-xs", on ? "text-grey-200" : "text-grey-500")}>{SHORT[t.id] ?? t.label}</span>
             </li>
           );
         })}

@@ -20,7 +20,7 @@ const FRAME_H = 986;
   One ring (asked for, Figma has four) | Figma's ring size (250), wandering the whole space on a slow loop that never
   quite repeats (two periods that don't divide each other), about 90px a second at full size
 */
-const RINGS = [{ size: 250, ax: 0.36, ay: 0.32, px: 36, py: 27, phase: 0.6 }];
+const RINGS = [{ size: 250, ax: 0.36, ay: 0.32, px: 22, py: 17, phase: 0.6 }];
 const COLOUR_PERIOD = 30; // seconds for blue to pink and back
 
 const TRAIL = 1.4; // seconds for a lit dot to fade back to grey

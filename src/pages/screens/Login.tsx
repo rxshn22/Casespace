@@ -52,7 +52,7 @@ export default function Login() {
         <main className="flex w-full flex-1 items-center justify-center py-8">
           <section
             aria-labelledby="login-title"
-            className="flex w-[372px] max-w-full flex-col items-center rounded-panel border border-grey-800 bg-grey-950 px-[25px] pt-14 pb-10 shadow-[0_0_24px_10px_var(--grey-975)]"
+            className="flex w-[372px] max-w-full flex-col items-center rounded-panel border border-grey-900 bg-grey-950 px-[25px] pt-14 pb-10 shadow-[0_0_24px_10px_var(--grey-975)]"
           >
             <div className="flex w-[322px] max-w-full flex-col items-center text-center">
               <h1 id="login-title" className="text-h1 text-grey-200">
@@ -77,7 +77,7 @@ export default function Login() {
               </div>
 
               <div aria-hidden className="mt-9 h-px w-full bg-grey-800" />
-              <p className="mt-[33px] text-label-l text-grey-400">
+              <p className="mt-[33px] text-label-l text-grey-500">
                 By continuing you agree to our
                 <br />
                 terms &amp; conditions and privacy policy

@@ -49,16 +49,24 @@ export function ToolLogo({ id, size = 16, className }: { id: ToolId; size?: numb
 /* ---------- left column ---------- */
 
 /*
-  Question (264:2652) | 42px loader box with a ring, then the question in Body XL grey-200 just under it
-  Line breaks as set in the frames (\n in the text)
+  Question (264:2652) | the loader ring, then the question in Body XL grey-200 just under it
+  Ring (.animation 264:2494, 3 steps, each holds 0.3s then smart-animates 0.6s ease-in-out): three grey-200 rings take
+  turns growing from a dot to 24px, holding, then swelling to 32px as they fade, so one is always visible
+  The ring's left edge lines up with the question text (asked for) | still single ring with reduced motion
 */
 export function OnboardingQuestion({ text, id }: { text: string; id?: string }) {
   return (
-    <div className="flex flex-col">
-      <span aria-hidden className="flex size-[42px] items-center justify-center">
-        <span className="size-[14px] rounded-full border-[1.5px] border-grey-200" />
+    <div className="flex flex-col gap-3">
+      <span aria-hidden className="relative block size-6">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className="absolute inset-0 rounded-full border-[1.5px] border-grey-200 animate-question-ring motion-reduce:animate-none motion-reduce:[&:not(:first-child)]:hidden"
+            style={{ animationDelay: `${-0.9 * i}s` }}
+          />
+        ))}
       </span>
-      <p id={id} className="-mt-px whitespace-pre-line pl-1.5 text-body-xl text-grey-200">
+      <p id={id} className="whitespace-pre-line text-body-xl text-grey-200">
         {text}
       </p>
     </div>
@@ -391,10 +399,11 @@ export function ToolsPrompt({
 
 /* ---------- bento ---------- */
 
-/* each card: grey-950, grey-800 border, radius 10 | children fade between states (300ms) */
-function Card({ className, children, label }: { className?: string; children: ReactNode; label: string }) {
+/* each card: grey-950, grey-800 border, radius 10, 24px padding, a small grey-400 label on top | fades in when it appears */
+function Card({ className, children, label, title }: { className?: string; children: ReactNode; label: string; title?: string }) {
   return (
-    <section aria-label={label} className={cn("relative min-h-0 min-w-0 overflow-hidden rounded-field border border-grey-800 bg-grey-950", className)}>
+    <section aria-label={label} className={cn("relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 bg-grey-950 p-6", className)}>
+      {title !== undefined && <p className="text-label-m text-grey-400">{title}</p>}
       {children}
     </section>
   );
@@ -402,12 +411,12 @@ function Card({ className, children, label }: { className?: string; children: Re
 
 const fade = "transition-opacity duration-state ease-out";
 
-/* Bento Avatar (1500:21915) | 60 round, grey-600 to grey-900 at 135deg, grey-700 border, soft white glow, H3 initial */
+/* Bento Avatar (1500:21915) | round, grey-600 to grey-900 at 135deg, grey-700 border, soft white glow, the initial */
 function BentoAvatar({ initial, className }: { initial: string; className?: string }) {
   return (
     <span
       aria-hidden
-      className={cn("flex size-[60px] shrink-0 items-center justify-center rounded-full border border-grey-700 text-h3 text-grey-000 drop-shadow-[0_0_9px_var(--white)]", className)}
+      className={cn("flex size-11 shrink-0 items-center justify-center rounded-full border border-grey-700 text-h5 text-grey-000 drop-shadow-[0_0_6px_var(--white)]", className)}
       style={{ backgroundImage: "linear-gradient(135deg, var(--grey-600) 0%, var(--grey-900) 71.4%)" }}
     >
       {initial}
@@ -415,10 +424,10 @@ function BentoAvatar({ initial, className }: { initial: string; className?: stri
   );
 }
 
-/* Bento Brand (1517:22141) | the 55px logo centred, the blue to pink glow off the top right */
+/* Bento Brand (1517:22141) | the 55px logo centred, the blue to pink glow off the top right | no longer in onboarding */
 export function BentoBrand({ className }: { className?: string }) {
   return (
-    <Card label="Casespace" className={cn("flex items-center justify-center", className)}>
+    <Card label="Casespace" className={cn("items-center justify-center", className)}>
       <div
         aria-hidden
         className="pointer-events-none absolute top-[-111px] left-[48.6%] h-[220px] w-[420px] rounded-full opacity-70 blur-[40px]"
@@ -444,7 +453,7 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
   const dim = state.kind === "empty";
   const host = state.kind === "linked" || state.kind === "starter" ? state.host : "yourportfolio.com";
   return (
-    <Card label="Your website" className={cn("flex flex-col gap-3.5 px-6 pt-5", className)}>
+    <Card label="Your website" className={cn("!gap-3.5 !pt-5 !pb-0", className)}>
       <div className="flex h-[26px] items-center gap-2.5">
         <p className="flex-1 text-label-m text-grey-400">Your website</p>
         {state.kind === "linked" && <span className="whitespace-pre rounded-full bg-green-700 px-2.5 py-[5px] text-label-xs text-green-200">{"✓  Linked"}</span>}
@@ -471,9 +480,8 @@ export function BentoWebsite({ state, className }: { state: WebsiteState; classN
 }
 
 /*
-  Bento Workspace (1513:21981) | avatar, the workspace name (H2), then the folders it will hold
-  Before the user gets to it: avatar 30%, name 20%, folders 35% | while naming: avatar and name full |
-  once named: folders full | counts are real (website is 1 when they have or start one)
+  Bento Workspace (1513:21981) | label, avatar with the workspace name (H3), then the folders it will hold as a 2 x 2 of tiles
+  naming: name and avatar full, folders 35% | named: folders full | counts are real (website is 1 when they have or start one)
 */
 export function BentoWorkspace({
   initial,
@@ -495,16 +503,20 @@ export function BentoWorkspace({
     ["Assets", counts.assets],
   ];
   return (
-    <Card label="Your workspace" className={cn("flex flex-col gap-[22px] px-[22px] pt-[60px] pb-6", className)}>
-      <BentoAvatar initial={initial} className={cn(fade, stage === "waiting" && "opacity-30")} />
-      <p className={cn("whitespace-pre-line text-h2 break-words text-grey-000", fade, stage === "waiting" && "opacity-20")}>{name}</p>
-      <div className="min-h-0 flex-1" />
-      <ul className={cn("flex flex-col gap-1.5", fade, stage !== "named" && "opacity-35")}>
+    <Card label="Your workspace" title="Your workspace" className={className}>
+      <div className={cn("flex min-w-0 items-center gap-3.5", fade, stage === "waiting" && "opacity-30")}>
+        <BentoAvatar initial={initial} />
+        <p className="min-w-0 truncate text-h3 text-grey-000">{name.replace(/\n/g, " ")}</p>
+      </div>
+      {/* the four folders as a 2 x 2 of tiles that fill the card: folder mark on top, name and count at the bottom */}
+      <ul className={cn("grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2", fade, stage !== "named" && "opacity-35")}>
         {folders.map(([label, n]) => (
-          <li key={label} className="flex items-center gap-2.5 rounded-field border border-grey-800 bg-grey-950 px-3 py-2.5">
-            <span aria-hidden className="h-2.5 w-3 shrink-0 rounded-[3px] bg-grey-700" />
-            <span className="flex-1 text-label-m text-grey-200">{label}</span>
-            <span className="text-label-xxs font-medium text-grey-500">{n}</span>
+          <li key={label} className="flex min-h-0 flex-col justify-between rounded-field bg-grey-900 p-4">
+            <span aria-hidden className="h-3.5 w-[18px] rounded-[4px] bg-grey-700" />
+            <span className="flex items-end justify-between gap-2">
+              <span className="text-label-m text-grey-200">{label}</span>
+              <span className="text-h4 text-grey-000">{n}</span>
+            </span>
           </li>
         ))}
       </ul>
@@ -513,9 +525,8 @@ export function BentoWorkspace({
 }
 
 /*
-  Bento Study (1505:21926) | "I'm" + avatar, what they study (H2), the templates Casespace will suggest
-  waiting: intro 35%, placeholder 18%, templates 35% | asking: "What do you study" while empty, their words live as they type |
-  answered: full | skipped: "A designer, still exploring" and a note instead of templates
+  Bento Study (1505:21926) | label, "I'm" + avatar, what they study (H3, live as they type), the templates Casespace will suggest
+  skipped: "A designer, still exploring" and a note instead of templates
 */
 export function BentoStudy({
   initial,
@@ -530,33 +541,24 @@ export function BentoStudy({
   templates: string[];
   className?: string;
 }) {
-  const statement =
-    stage === "waiting" ? "Your study\nshows up\nhere" : stage === "skipped" ? "A designer,\nstill exploring" : text || "What do\nyou\nstudy";
+  const statement = stage === "skipped" ? "A designer, still exploring" : text || "What do you study";
   const placeholder = stage === "waiting" || (stage === "asking" && !text);
   return (
-    <Card label="What you study" className={cn("flex flex-col gap-6 px-10 pt-[72px] pb-9", className)}>
-      <div className={cn("flex items-center gap-4", fade, stage === "waiting" && "opacity-35")}>
-        <span className="text-h2 text-grey-000">I’m</span>
+    <Card label="What you study" title="What you study" className={className}>
+      <div className="flex items-center gap-3">
         <BentoAvatar initial={initial} />
+        <span className="text-h3 text-grey-400">I’m studying</span>
       </div>
-      <p
-        className={cn(
-          "max-w-[260px] whitespace-pre-line break-words text-h2",
-          fade,
-          stage === "waiting" ? "text-grey-000 opacity-[0.18]" : placeholder ? "text-grey-400" : "text-grey-000",
-        )}
-      >
-        {statement}
-      </p>
+      <p className={cn("line-clamp-4 break-words text-h3", fade, placeholder ? "text-grey-500" : "text-grey-000")}>{statement}</p>
       <div className="min-h-0 flex-1" />
       {stage === "skipped" ? (
         <p className="text-label-m text-grey-400">Add your study later to get tailored templates</p>
       ) : (
-        <div className={cn("flex flex-col gap-3", fade, stage === "waiting" && "opacity-35")}>
-          <p className="text-label-m text-grey-400">Templates we’ll suggest</p>
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2.5">
+          <p className="text-label-s text-grey-500">Templates we’ll suggest</p>
+          <div className="flex flex-wrap gap-1.5">
             {templates.map((t) => (
-              <span key={t} className="rounded-control bg-grey-700 px-2.5 py-1.5 text-label-l text-grey-300">
+              <span key={t} className="rounded-control bg-grey-900 px-2.5 py-1.5 text-label-m text-grey-200">
                 {t}
               </span>
             ))}
@@ -568,9 +570,8 @@ export function BentoStudy({
 }
 
 /*
-  Bento Work Fields (1493:21858) | title, the fields as tiles, a note
-  Field Tile (1486:21816): 168 x 56, radius 14, grey-900, 1.5px grey-950 border, 6px dot, Label M grey-000
-  Ghost tile (skipped): dashed grey-700 border, label at 35% | skipped: title 35%
+  Bento Work Fields (1493:21858) | label, the fields as compact tiles (dot + name), a note
+  Ghost tile (skipped): dashed grey-700 border, label at 35%
 */
 export function BentoWorkFields({
   fields,
@@ -587,60 +588,41 @@ export function BentoWorkFields({
 }) {
   const tiles = stage === "skipped" ? ghosts : fields;
   return (
-    <Card label="Your work fields" className={cn("flex flex-col gap-7 px-8 pt-14 pb-8", className)}>
-      <p className={cn("text-h2 text-grey-000", fade, stage === "skipped" && "opacity-35")}>
-        Your work
-        <br />
-        fields
-      </p>
-      <ul className="flex flex-wrap gap-2.5 overflow-hidden">
+    <Card label="Your work fields" title="Your work fields" className={className}>
+      <ul className="flex flex-wrap content-start gap-2 overflow-hidden">
         {tiles.map((f) => (
           <li
             key={f}
             className={cn(
-              "flex h-14 w-[168px] max-w-full items-center gap-2.5 rounded-tile pr-5 pl-[18px] animate-dissolve motion-reduce:animate-none",
-              stage === "skipped" ? "border border-dashed border-grey-700" : "border-[1.5px] border-grey-950 bg-grey-900",
+              "flex h-10 max-w-full items-center gap-2 rounded-field px-3.5 animate-dissolve motion-reduce:animate-none",
+              stage === "skipped" ? "border border-dashed border-grey-700" : "bg-grey-900",
             )}
           >
-            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", stage === "skipped" ? "bg-grey-600" : "bg-grey-000")} />
-            <span className={cn("truncate text-label-m text-grey-000", stage === "skipped" && "opacity-35")}>{f}</span>
+            <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", stage === "skipped" ? "bg-grey-600" : "bg-primary-400")} />
+            <span className={cn("truncate text-label-l text-grey-000", stage === "skipped" && "opacity-35")}>{f}</span>
           </li>
         ))}
       </ul>
       <div className="min-h-0 flex-1" />
-      <p className="text-body-l text-grey-400">{note}</p>
+      <p className="text-body-m text-grey-400">{note}</p>
     </Card>
   );
 }
 
 /*
-  Bento Doodle Strip (1516:22072) | the Login dot pattern at 35%, a line of copy (H2) and seven tool slots
-  Tool slot: 76 square, radius 20, grey-950
-  Before step 5: dashed grey-700 slots at 60%, logos at 25% (Figma stays full) | step 5: solid slots,
-  picked tools grey-600 border and full logo, the rest grey-700 and faded
+  Bento Doodle Strip (1516:22072) | the Login dot pattern at 35%, a line of copy (H3) and seven tool slots
+  Tool slot: 60 square, radius 16, grey-950 | picked tools grey-600 border and full logo, the rest grey-800 and faded
 */
 export function BentoDoodleStrip({ picking, tools, className }: { picking: boolean; tools: string[]; className?: string }) {
   return (
-    <Card label="Your tools" className={cn("flex items-center gap-6 px-10", className)}>
+    <Card label="Your tools" className={cn("!flex-row items-center !gap-6 !px-8", className)}>
       <div aria-hidden className="pointer-events-none absolute top-[-402.5px] left-[-1px] h-[986px] w-[1684px] opacity-35">
         <DotBackground className="size-full" />
       </div>
-      <p className="relative min-w-0 flex-1 text-h2 text-grey-000">
-        {picking ? (
-          <>
-            Your AI agents will plug
-            <br />
-            into the tools you use
-          </>
-        ) : (
-          <>
-            Great case studies make
-            <br />
-            your portfolio stand out
-          </>
-        )}
+      <p className="relative min-w-0 flex-1 text-h3 text-grey-000">
+        {picking ? "Your AI agents will plug into the tools you use" : "Great case studies make your portfolio stand out"}
       </p>
-      <ul className={cn("relative flex shrink-0 gap-3.5", fade, !picking && "opacity-60")}>
+      <ul className="relative flex shrink-0 gap-2.5">
         {TOOLS.map((t) => {
           const on = picking ? tools.includes(t.id) : t.id === "figma";
           return (
@@ -648,11 +630,11 @@ export function BentoDoodleStrip({ picking, tools, className }: { picking: boole
               key={t.id}
               aria-label={t.label}
               className={cn(
-                "flex size-[76px] items-center justify-center rounded-[20px] border bg-grey-950 transition-colors duration-state ease-out",
-                !picking ? "border-dashed border-grey-700" : on ? "border-grey-600" : "border-grey-700",
+                "flex size-[60px] items-center justify-center rounded-panel border bg-grey-950 transition-colors duration-state ease-out",
+                on ? "border-grey-600" : "border-grey-800",
               )}
             >
-              <ToolLogo id={t.id} size={32} className={cn("text-white", fade, !on && (picking ? "opacity-40" : "opacity-25"))} />
+              <ToolLogo id={t.id} size={26} className={cn("text-white", fade, !on && "opacity-30")} />
             </li>
           );
         })}
@@ -662,18 +644,26 @@ export function BentoDoodleStrip({ picking, tools, className }: { picking: boole
 }
 
 /*
-  an empty slot: same size and radius as a card, dashed border
-  waiting slots: grey-800 border, nothing inside | the slot for the current question: grey-700 border and the dot grid
+  an empty slot: same size and radius as a card, a dashed outline with long dashes and wide gaps (SVG, 6 on 8)
+  waiting slots: grey-800 outline, nothing inside | the slot for the current question: grey-700 outline and the dot grid
   with soft ripples spreading from its middle (RippleDots)
 */
 function EmptySlot({ label, dots }: { label: string; dots: boolean }) {
   return (
-    <div
-      aria-label={`${label}, empty`}
-      role="img"
-      className={cn("relative min-h-0 min-w-0 overflow-hidden rounded-field border border-dashed", dots ? "border-grey-700" : "border-grey-800")}
-    >
+    <div aria-label={`${label}, empty`} role="img" className="relative min-h-0 min-w-0 overflow-hidden rounded-field">
       {dots && <RippleDots className="absolute inset-0 animate-dissolve motion-reduce:animate-none" />}
+      <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
+        <rect
+          x="0.5"
+          y="0.5"
+          rx="9.5"
+          style={{ width: "calc(100% - 1px)", height: "calc(100% - 1px)" }}
+          fill="none"
+          strokeWidth="1"
+          strokeDasharray="6 8"
+          className={cn("transition-colors duration-state", dots ? "stroke-grey-700" : "stroke-grey-800")}
+        />
+      </svg>
     </div>
   );
 }
@@ -688,9 +678,11 @@ function Slot({ open, current, label, area, children }: { open: boolean; current
 }
 
 /*
-  Portfolio Grid Bento (rearranged, asked for) | no brand card | 3 columns and 3 rows, 8px gaps, 4px padding
-  Work fields (step 1) and Study (step 2) tall on the left, Website (3) over Workspace (4) on the right, tools strip (5) across
-  Every slot starts empty and dashed | the slot for the current question shows moving dots | it fills in once the user answers, a skipped step stays empty
+  Portfolio Grid Bento (rearranged, asked for) | no brand card | 3 columns, 3 rows, 8px gaps, 4px padding
+  Row 1: Work fields (step 1) | Study (step 2) | Workspace (step 4) tall on the right over rows 1 and 2
+  Row 2: Website (step 3) across the first two columns | Row 3: tools strip (step 5) across
+  Every slot starts empty and dashed | the slot for the current question shows rippling dots |
+  it fills in once the user answers, a skipped step goes back to empty
 */
 export function OnboardingBento({
   open,
@@ -705,12 +697,12 @@ export function OnboardingBento({
   return (
     <div
       className={cn("grid h-full min-w-0 gap-2 p-1", className)}
-      style={{ gridTemplateColumns: "minmax(0,9fr) minmax(0,11fr) minmax(0,13fr)", gridTemplateRows: "minmax(0,300fr) minmax(0,477fr) minmax(0,185fr)" }}
+      style={{ gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)", gridTemplateRows: "minmax(0,1fr) minmax(0,1fr) minmax(0,150px)" }}
     >
-      <Slot open={open.fields} current={current === "fields"} label="Your work fields" area="col-start-1 row-span-2 row-start-1">{fields}</Slot>
-      <Slot open={open.study} current={current === "study"} label="What you study" area="col-start-2 row-span-2 row-start-1">{study}</Slot>
-      <Slot open={open.website} current={current === "website"} label="Your website" area="col-start-3 row-start-1">{website}</Slot>
-      <Slot open={open.workspace} current={current === "workspace"} label="Your workspace" area="col-start-3 row-start-2">{workspace}</Slot>
+      <Slot open={open.fields} current={current === "fields"} label="Your work fields" area="col-start-1 row-start-1">{fields}</Slot>
+      <Slot open={open.study} current={current === "study"} label="What you study" area="col-start-2 row-start-1">{study}</Slot>
+      <Slot open={open.website} current={current === "website"} label="Your website" area="col-span-2 col-start-1 row-start-2">{website}</Slot>
+      <Slot open={open.workspace} current={current === "workspace"} label="Your workspace" area="col-start-3 row-span-2 row-start-1">{workspace}</Slot>
       <Slot open={open.strip} current={current === "strip"} label="Your tools" area="col-span-3 row-start-3">{strip}</Slot>
     </div>
   );

@@ -402,13 +402,13 @@ export function ToolsPrompt({
   each card: grey-975 (same as the empty slots, asked for), grey-800 border, radius 10, 24px padding, an H4 grey-200 title on top (asked for, the label was too small) | fades in when it appears
   the answers sit on the same rippling dot grid as the waiting slot (asked for), so a filled card keeps that texture
 */
-function Card({ className, children, label, title, raised }: { className?: string; children: ReactNode; label: string; title?: string; raised?: boolean }) {
+function Card({ className, children, label, title }: { className?: string; children: ReactNode; label: string; title?: string }) {
   return (
     <section
       aria-label={label}
       className={cn(
         "relative flex min-h-0 min-w-0 flex-col gap-5 overflow-hidden rounded-field border border-grey-800 p-6 [&>*:not([data-ripple])]:relative",
-        raised ? "bg-grey-950" : "bg-grey-975",
+        "bg-grey-975",
         className,
       )}
     >
@@ -443,7 +443,7 @@ function BentoAvatar({ initial, photo, className }: { initial: string; photo?: s
 /*
   Workspace folder art | original collage posters (asked for, in the spirit of a festival poster): torn paper shapes,
   bold flat colour, stripes, a checkerboard patch, outlined frames and a pen-tool curve with its anchor handles,
-  all with a speckled print grain | SVG that crops to fill the tile, one composition per folder
+  all with a speckled print grain | toned down (asked for): 45% over the dark card, colour at 60% | SVG that crops to fill the tile, one composition per folder
 */
 function FolderArt({ kind }: { kind: string }) {
   const id = kind.replace(/\s/g, "");
@@ -523,7 +523,7 @@ function FolderArt({ kind }: { kind: string }) {
     ),
   };
   return (
-    <svg aria-hidden viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
+    <svg aria-hidden viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full opacity-45 saturate-[0.6]">
       <defs>
         {/* torn paper: the edge is roughened by noise */}
         <filter id={`torn-${id}`} x="-10%" y="-10%" width="120%" height="120%">
@@ -705,7 +705,7 @@ export function BentoStudy({
 }
 
 /*
-  Bento Work Fields (1493:21858) | redesigned (asked for), on grey-950, a step above the page (asked for a slightly lighter card): the rippling dots fill the top, the picked fields sit at the
+  Bento Work Fields (1493:21858) | redesigned (asked for), on grey-975 like the other cards: the rippling dots fill the top, the picked fields sit at the
   bottom as an index (01, 02 ... in grey-500, the field in H3, H4 from 4 fields, H5 from 6, a thin grey-800 rule between, past 6 a "+N more" row), the note under it
   Newest field at the bottom, each fades in | skipped: ghost rows at 35%
 */
@@ -729,7 +729,7 @@ export function BentoWorkFields({
   const more = all.length - rows.length;
   const size = all.length <= 3 ? "text-h3 py-3" : all.length <= 5 ? "text-h4 py-2.5" : "text-h5 py-2";
   return (
-    <Card label="Your work fields" title="Your work fields" raised className={className}>
+    <Card label="Your work fields" title="Your work fields" className={className}>
       <div className="min-h-0 flex-1" />
       <ol className={cn("flex min-h-0 shrink-0 flex-col", stage === "skipped" && "opacity-35")}>
         {rows.map((f, i) => (

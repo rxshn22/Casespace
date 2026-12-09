@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
+import { cn } from "../../lib/cn";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { findCommunity } from "../../data/community";
 import { SortingCard } from "../../components/content/Files";
@@ -168,4 +170,27 @@ export function missingFor(name: string, items: SetupItem[]) {
   if (!items.length) return "Add at least one file or Figma frame";
   if (items.some((i) => i.progress < 100)) return "Wait for the uploads to finish";
   return null;
+}
+
+/* a numbered section title: the number turns into a blue check once the section has what it needs */
+export function StepTitle({ n, id, title, done, note }: { n: number; id: string; title: string; done: boolean; note?: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-full border text-label-s tabular-nums transition-colors duration-state",
+            done ? "border-primary-400 bg-primary-400 text-white" : "border-grey-700 text-grey-300",
+          )}
+        >
+          {done ? <Check size={14} strokeWidth={2.5} /> : n}
+        </span>
+        <h2 id={id} className="text-h5 text-grey-100">
+          {title}
+        </h2>
+      </div>
+      {note && <p className="pl-10 text-label-s text-grey-500">{note}</p>}
+    </div>
+  );
 }

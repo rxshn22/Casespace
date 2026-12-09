@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { DestinationOption } from "../../components/content/Publish";
 import { ReadingCard } from "../../components/content/Review";
-import { Button, SegmentedControl, Tag, TextField } from "../../components/ui";
+import { ArrowRight, Check, Folder, Plus, Upload } from "lucide-react";
+import { Button, TextField } from "../../components/ui";
+import { FigmaLogo } from "../../components/icons/BrandIcons";
+import { cn } from "../../lib/cn";
 import type { RecoverAnswer } from "../../data/types";
 import { useStore, useStoreActions } from "../../store/AppStore";
 import { buildContext } from "../../services/context";
@@ -13,9 +15,8 @@ import { useScreenImages } from "./useScreenImages";
 
 /*
   /#/recover | App Shell, Home highlighted (Start existing 1721:30180, Start new 1721:30338)
-  Before you start | How it works (3 steps) | Existing project | New project
-  Existing: the student's projects as radio rows, Find changes | New: name, Figma link, research notes (optional upload,
-  no Drive), Create project and find changes
+  3 step tracker | project tiles with a New project tile | New opens name, Figma link and notes inline (no Drive)
+  Footer: what will be compared + Find changes or Create and find changes
   Finding: the live AI reads the project and pre-fills the six questions (services/recoverFlow), then /recover/q/1
 */
 
@@ -107,87 +108,151 @@ export default function RecoverStart() {
   ];
   const shown = steps.slice(0, Math.max(1, steps.findIndex((s) => !s.done) + 1));
 
+  const pickedProject = projects.find((p) => p.id === picked);
+  const isNew = mode === "New project";
+  const rise = (n: number) => ({ className: "animate-rise motion-reduce:animate-none", style: { animationDelay: `${n * 70}ms` } });
+
   return (
-    <RecoverPage title="Recover why I made a decision" subtitle="Pick where this decision lives | We’ll compare its versions and find what changed">
+    /*
+      spacing: 32 between blocks (24 under the tracker), card padding 28, 24 inside the card, 20 between fields
+      redesigned flow (asked for): a small 3 step tracker (you are on 1) instead of the How it works cards |
+      one card asks "Which project is this decision from?" with your projects as tiles and a "New project" tile last
+      (no Existing | New toggle) | picking New opens its form inline (name, Figma link, notes) |
+      a footer says what will be compared and holds the one action | the reading card replaces it all while it works
+    */
+    <RecoverPage title="Recover why you made a decision" subtitle="We compare your screens and notes, find the change worth explaining and ask you 6 quick questions">
       {finding ? (
         <ReadingCard title="Finding changes" subtitle="Comparing your screens and notes | Usually under a minute" steps={shown.map((s, i) => ({ label: s.label, state: i < shown.length - 1 ? "Done" : "Working" }))} />
       ) : (
         <>
-          <div className="flex flex-col items-start gap-2">
-            <Tag>Before you start</Tag>
-            <h2 className="text-h3 text-grey-000">Which project is this decision from?</h2>
-            <p className="text-body-l text-grey-400">Use a project you already have, or start a new one from a Figma link</p>
-          </div>
-          <div className="flex flex-col gap-3">
-            <span className="text-label-s text-grey-400">How it works</span>
-            <div className="grid grid-cols-3 gap-3">
-              {[
-                ["Step 1", "Pick a project", "We compare its Figma screens and your notes and find the design change worth explaining"],
-                ["Step 2", "Answer 6 quick questions", "Each one comes filled in from your files | Confirm it, fix it or type your own answer"],
-                ["Step 3", "Get your rationale", "We write it up for you | Rewrite any part, then save it to your Decision Log"],
-              ].map(([step, title, body]) => (
-                <div key={step} className="flex flex-col gap-1.5 rounded-card border border-grey-800 p-4">
-                  <span className="text-label-xs text-grey-400">{step}</span>
-                  <span className="text-h5 text-grey-000">{title}</span>
-                  <span className="text-body-s text-grey-300">{body}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-          <SegmentedControl options={MODES} value={mode} onChange={setMode} label="Which project" />
+          <ol {...rise(0)} aria-label="Steps" className={cn("-mt-2 grid grid-cols-3 gap-3", rise(0).className)}>
+            {[
+              ["Pick a project", "We find the change"],
+              ["Answer 6 questions", "Pre-filled from your files"],
+              ["Get your rationale", "Saved to your Decision Log"],
+            ].map(([t, d], k) => (
+              <li
+                key={t}
+                aria-current={k === 0 ? "step" : undefined}
+                className={cn("flex items-center gap-3 rounded-field border px-4 py-3.5", k === 0 ? "border-primary-tint-40 bg-primary-tint-16" : "border-grey-800")}
+              >
+                <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-label-s", k === 0 ? "bg-primary-400 text-white" : "border border-grey-700 text-grey-400")}>{k + 1}</span>
+                <span className="flex min-w-0 flex-col">
+                  <span className={cn("truncate text-label-m", k === 0 ? "text-grey-000" : "text-grey-300")}>{t}</span>
+                  <span className="truncate text-label-xs text-grey-500">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
 
-          {mode === "Existing project" ? (
-            <>
-              {projects.length === 0 ? (
-                <p className="text-body-m text-grey-400">No projects yet | Start a new one from a Figma link</p>
-              ) : (
-                <div role="radiogroup" aria-label="Your projects" className="flex flex-col gap-2">
-                  {projects.map((p) => {
-                    const fs = state.files.filter((f) => f.projectId === p.id);
-                    const kinds = [fs.some((f) => f.source === "figma") && "Figma", fs.some((f) => f.source === "upload") && "Uploads"].filter(Boolean).join(" and ") || "No files";
-                    return (
-                      <DestinationOption
-                        key={p.id}
-                        title={p.title}
-                        detail={`${kinds} | ${fs.length} ${fs.length === 1 ? "file" : "files"} | Last edited ${short(p.updatedAt)}`}
-                        selected={picked === p.id}
-                        onSelect={() => setPicked(p.id)}
-                        className="w-full"
-                      />
-                    );
-                  })}
+          <section {...rise(1)} aria-labelledby="rc-project" className={cn("flex flex-col gap-6 rounded-panel border border-grey-800 bg-grey-950 p-7", rise(1).className)}>
+            <div className="flex flex-col gap-1.5">
+              <h2 id="rc-project" className="text-h4 text-grey-100">
+                Which project is this decision from?
+              </h2>
+              <p className="text-body-m text-grey-400">Pick one of yours, or start a new one from your Figma file</p>
+            </div>
+
+            <div role="radiogroup" aria-label="Project" className="grid grid-cols-2 gap-3">
+              {projects.map((p) => {
+                const fs = state.files.filter((f) => f.projectId === p.id);
+                const hasFigma = fs.some((f) => f.source === "figma");
+                const on = !isNew && picked === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => (setMode("Existing project"), setPicked(p.id))}
+                    className={cn(
+                      "group flex items-center gap-3.5 rounded-card border p-4 text-left cursor-pointer transition-[border-color,background-color,transform] duration-state ease-out hover:-translate-y-0.5",
+                      on ? "border-primary-400 bg-primary-tint-16" : "border-grey-800 hover:border-grey-700 hover:bg-grey-900",
+                    )}
+                  >
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-control bg-grey-800 text-grey-200">
+                      {hasFigma ? <FigmaLogo /> : <Folder size={18} strokeWidth={1.75} />}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-label-l text-grey-000">{p.title}</span>
+                      <span className="truncate text-label-s text-grey-400">
+                        {fs.length} {fs.length === 1 ? "file" : "files"} | Edited {short(p.updatedAt)}
+                      </span>
+                    </span>
+                    <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors", on ? "border-primary-400 bg-primary-400" : "border-grey-600")}>
+                      {on && <Check size={12} strokeWidth={3} className="text-white" />}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={isNew}
+                onClick={() => setMode("New project")}
+                className={cn(
+                  "flex items-center gap-3.5 rounded-card border border-dashed p-4 text-left cursor-pointer transition-[border-color,background-color] duration-state ease-out",
+                  isNew ? "border-primary-400 bg-primary-tint-16" : "border-grey-700 hover:border-grey-600 hover:bg-grey-900",
+                  projects.length % 2 === 0 && "col-span-2",
+                )}
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-grey-700 text-grey-200">
+                  <Plus size={18} />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-label-l text-grey-000">New project</span>
+                  <span className="text-label-s text-grey-400">From a Figma link and your notes</span>
+                </span>
+              </button>
+            </div>
+
+            {isNew && (
+              <div className="flex flex-col gap-5 border-t border-grey-800 pt-6 animate-rise motion-reduce:animate-none">
+                <div className="grid grid-cols-2 gap-5">
+                  <TextField label="Project name" icon={false} placeholder="Commute app v2" value={name} onChange={(e) => setName(e.target.value)} containerClassName="w-full!" autoFocus />
+                  <TextField label="Figma link" icon={<FigmaLogo />} placeholder="Paste a link to your Figma file" value={link} onChange={(e) => setLink(e.target.value)} containerClassName="w-full!" />
                 </div>
-              )}
-              <div className="flex justify-end">
-                <Button variant="primary" disabled={!picked || !ready} onClick={() => picked && void find(picked)}>
-                  Find changes
-                </Button>
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <TextField label="Project name" icon={false} placeholder="Commute app v2" value={name} onChange={(e) => setName(e.target.value)} containerClassName="w-full!" />
-              <TextField label="Figma link" placeholder="Paste a link to your Figma file" value={link} onChange={(e) => setLink(e.target.value)} containerClassName="w-full!" />
-              <div className="flex flex-col gap-2">
-                <span className="text-label-xs text-grey-400">Research notes | Optional</span>
-                <div className="flex items-center gap-3">
-                  <Button variant="neutral" onClick={() => notesInput.current?.click()}>
-                    Add notes
-                  </Button>
-                  <span className="truncate text-label-s text-grey-300">{notes.length ? notes.map((f) => f.name).join(" | ") : "PDF, Word or text | Interviews, test results, crit notes"}</span>
+                <div className="flex flex-col gap-2">
+                  <span className="text-label-s text-grey-400">Research notes | Optional</span>
+                  <button
+                    type="button"
+                    onClick={() => notesInput.current?.click()}
+                    className="flex items-center gap-3 rounded-field border border-dashed border-grey-700 px-4 py-3.5 text-left cursor-pointer transition-colors duration-hover hover:border-grey-600 hover:bg-grey-900"
+                  >
+                    <Upload size={16} className="shrink-0 text-grey-300" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate text-label-m text-grey-200">
+                      {notes.length ? notes.map((f) => f.name).join(" | ") : "Add interviews, test results or crit notes"}
+                    </span>
+                    <span className="shrink-0 text-label-xs text-grey-500">PDF, Word or text</span>
+                  </button>
                   <input ref={notesInput} type="file" multiple hidden accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg" onChange={(e) => setNotes([...(e.target.files ?? [])])} />
                 </div>
               </div>
-              <div className="flex justify-end">
-                <Button variant="primary" onClick={() => void create()}>
-                  Create project and find changes
-                </Button>
-              </div>
-            </div>
-          )}
+            )}
+          </section>
+
+          <div {...rise(2)} className={cn("flex items-center justify-between gap-4", rise(2).className)}>
+            <span className={cn("min-w-0 truncate text-label-s", note ? "text-yellow-400" : "text-grey-500")} role={note ? "alert" : undefined}>
+              {note ??
+                (isNew
+                  ? "We’ll create the project, read your file and find the change"
+                  : pickedProject
+                    ? `We’ll compare ${files.length} ${files.length === 1 ? "file" : "files"} in ${pickedProject.title}`
+                    : "Pick a project to compare")}
+            </span>
+            <Button
+              variant="primary"
+              disabled={!isNew && (!picked || !ready)}
+              onClick={() => (isNew ? void create() : picked && void find(picked))}
+              className="group shrink-0 transition-transform active:scale-[0.97]"
+            >
+              {isNew ? "Create and find changes" : "Find changes"}
+              <ArrowRight size={16} aria-hidden className="transition-transform duration-state group-hover:translate-x-0.5" />
+            </Button>
+          </div>
         </>
       )}
-      {note && (
+      {finding && note && (
         <p role="alert" className="text-label-s text-yellow-400">
           {note}
         </p>

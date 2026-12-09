@@ -31,9 +31,9 @@ export function useRecover() {
 export function RecoverPage({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   const navigate = useNavigate();
   return (
-    <div className="mx-auto flex w-full max-w-[820px] flex-col gap-6 pb-10">
-      <div className="flex flex-col gap-1">
-        <button type="button" onClick={() => navigate("/")} className="mb-2 inline-flex w-fit items-center gap-1.5 text-label-m text-grey-300 cursor-pointer hover:text-grey-000">
+    <div className="mx-auto flex w-full max-w-[820px] flex-col gap-8 pb-10">
+      <div className="flex flex-col gap-2">
+        <button type="button" onClick={() => navigate("/")} className="mb-3 inline-flex w-fit items-center gap-1.5 text-label-m text-grey-300 cursor-pointer hover:text-grey-000">
           <ArrowLeft size={14} /> Home
         </button>
         <h1 className="text-h2 text-grey-200">{title}</h1>

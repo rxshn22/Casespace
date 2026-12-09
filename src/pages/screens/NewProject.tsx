@@ -69,14 +69,15 @@ export default function NewProject() {
 
   return (
     /*
-      layout (cleaned up, asked for): one centred column up to 800 wide
+      layout (cleaned up, asked for): one centred column up to 800 wide | rhythm: 24 between cards, 24 card padding, 24 from a card title to its content,
+      content indented 40 so it lines up with the title text, the number centred on the title line
       breadcrumb, heading | 1 Project details card (name, semester and type in one row) | 2 Add your work card (dropzone,
       "or" divider, Figma link with Connect, the files added) | footer: what is in, Sort my project
       Google Drive button removed (Casespace does not open Drive, PDFs go in the dropzone)
     */
     <div className="flex justify-center px-2 pb-10">
-      <div className="flex w-full max-w-[800px] flex-col gap-8">
-        <div {...rise(0)} className={cn("flex flex-col gap-4", rise(0).className)}>
+      <div className="flex w-full max-w-[800px] flex-col gap-6">
+        <div {...rise(0)} className={cn("flex flex-col gap-4 pb-2", rise(0).className)}>
           <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-label-s text-grey-400">
             <button type="button" onClick={() => navigate("/projects")} className="cursor-pointer transition-colors duration-hover ease-out hover:text-grey-100">
               Projects
@@ -91,9 +92,9 @@ export default function NewProject() {
           </div>
         </div>
 
-        <section {...rise(1)} aria-labelledby="np-details" className={cn("flex flex-col gap-5 rounded-panel border border-grey-800 bg-grey-950 p-6", rise(1).className)}>
-          <StepTitle n={1} id="np-details" title="Project details" done={!!name.trim()} />
-          <div className="flex items-end gap-4">
+        <section {...rise(1)} aria-labelledby="np-details" className={cn("flex flex-col gap-6 rounded-panel border border-grey-800 bg-grey-950 p-6", rise(1).className)}>
+          <StepTitle n={1} id="np-details" title="Project details" done={!!name.trim()} note="Name it the way you’d title the case study" />
+          <div className="flex items-start gap-4 pl-10">
             <TextField label="Project name" icon={false} placeholder="Name your project" value={name} onChange={(e) => setName(e.target.value)} containerClassName="min-w-0 flex-1" autoFocus />
             <TextField label="Semester" icon={false} placeholder="Fall 2025" value={term} onChange={(e) => setTerm(e.target.value)} containerClassName="w-[160px]! shrink-0" />
             <div className="flex flex-col gap-2">
@@ -103,8 +104,9 @@ export default function NewProject() {
           </div>
         </section>
 
-        <section {...rise(2)} aria-labelledby="np-work" className={cn("flex flex-col gap-5 rounded-panel border border-grey-800 bg-grey-950 p-6", rise(2).className)}>
+        <section {...rise(2)} aria-labelledby="np-work" className={cn("flex flex-col gap-6 rounded-panel border border-grey-800 bg-grey-950 p-6", rise(2).className)}>
           <StepTitle n={2} id="np-work" title="Add your work" done={items.length > 0} note="Notes, research, slides, screens and your Figma file" />
+          <div className="flex flex-col gap-5 pl-10">
           <Dropzone onFiles={addFiles} accept=".pdf,.docx,.txt,.md,.csv,.png,.jpg,.jpeg,.webp,.gif" />
 
           <div className="flex items-center gap-3 text-label-s text-grey-500">
@@ -150,6 +152,7 @@ export default function NewProject() {
               ))}
             </div>
           )}
+          </div>
         </section>
 
         <div {...rise(3)} className={cn("flex items-center justify-between gap-4", rise(3).className)}>
@@ -169,22 +172,22 @@ export default function NewProject() {
 /* a numbered section title: the number turns into a blue check once the section has what it needs */
 function StepTitle({ n, id, title, done, note }: { n: number; id: string; title: string; done: boolean; note?: string }) {
   return (
-    <div className="flex items-start gap-3">
-      <span
-        aria-hidden
-        className={cn(
-          "flex size-7 shrink-0 items-center justify-center rounded-full border text-label-s transition-colors duration-state",
-          done ? "border-primary-400 bg-primary-400 text-white" : "border-grey-700 text-grey-300",
-        )}
-      >
-        {done ? <Check size={14} strokeWidth={2.5} /> : n}
-      </span>
-      <div className="flex flex-col gap-0.5 pt-0.5">
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-7 shrink-0 items-center justify-center rounded-full border text-label-s tabular-nums transition-colors duration-state",
+            done ? "border-primary-400 bg-primary-400 text-white" : "border-grey-700 text-grey-300",
+          )}
+        >
+          {done ? <Check size={14} strokeWidth={2.5} /> : n}
+        </span>
         <h2 id={id} className="text-h5 text-grey-100">
           {title}
         </h2>
-        {note && <p className="text-label-s text-grey-500">{note}</p>}
       </div>
+      {note && <p className="pl-10 text-label-s text-grey-500">{note}</p>}
     </div>
   );
 }

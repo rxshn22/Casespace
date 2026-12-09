@@ -31,10 +31,11 @@ function IconTile({ icon }: { icon?: ReactNode }) {
   Default grey-950 | Variant2 (hover) grey-900
   Icon tile + 16px arrow, title Body L SemiBold grey-100, description Body M grey-300
 */
-type ActionCardProps = { title: string; description: string; icon?: ReactNode; onClick?: () => void; forceHover?: boolean; fill?: boolean; className?: string };
+type ActionCardProps = { title: string; description: string; icon?: ReactNode; onClick?: () => void; forceHover?: boolean; fill?: boolean; noArrow?: boolean; className?: string };
 
 /** fill: grows to share its row (How Casespace works on Home | First visit) instead of the fixed 171 */
-export function ActionCard({ title, description, icon, onClick, forceHover, fill, className }: ActionCardProps) {
+/** noArrow: an explainer card with no arrow (Review | How a review works) */
+export function ActionCard({ title, description, icon, onClick, forceHover, fill, noArrow, className }: ActionCardProps) {
   return (
     <button
       type="button"
@@ -49,7 +50,7 @@ export function ActionCard({ title, description, icon, onClick, forceHover, fill
     >
       <span className="flex w-full items-start justify-between">
         <IconTile icon={icon} />
-        <ArrowRight size={16} className="text-grey-300 transition-transform duration-hover ease-out group-hover:translate-x-0.5" />
+        {!noArrow && <ArrowRight size={16} className="text-grey-300 transition-transform duration-hover ease-out group-hover:translate-x-0.5" />}
       </span>
       <span className="flex w-full flex-col gap-3">
         <span className="text-body-l font-semibold text-grey-100">{title}</span>

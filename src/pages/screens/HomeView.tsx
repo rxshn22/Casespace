@@ -52,12 +52,12 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
     <div className="relative -m-10 flex min-h-[calc(100vh-8px)] flex-col items-center overflow-hidden px-20 pt-[160px] pb-40">
       {/* the Welcome glow along the bottom of the screen (asked for): pink drifting right, blue drifting left, their tops
           rising out of the bottom edge | same drift, sway and pulse as the Welcome prompt glow */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 overflow-hidden">
-        <div className="absolute bottom-[-56px] left-[8%] h-24 w-[46%] animate-glow-drift-right motion-reduce:animate-none">
-          <div className="size-full rounded-full bg-secondary-400 opacity-70 blur-[48px] animate-glow-pulse-pink motion-reduce:animate-none" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-24 overflow-hidden">
+        <div className="absolute bottom-[-40px] left-[8%] h-14 w-[46%] animate-glow-drift-right motion-reduce:animate-none">
+          <div className="size-full rounded-full bg-secondary-400 opacity-70 blur-[32px] animate-glow-pulse-pink motion-reduce:animate-none" />
         </div>
-        <div className="absolute bottom-[-56px] right-[8%] h-24 w-[46%] animate-glow-drift-left motion-reduce:animate-none">
-          <div className="size-full rounded-full bg-primary-400 opacity-60 blur-[48px] animate-glow-pulse-blue motion-reduce:animate-none" />
+        <div className="absolute bottom-[-40px] right-[8%] h-14 w-[46%] animate-glow-drift-left motion-reduce:animate-none">
+          <div className="size-full rounded-full bg-primary-400 opacity-60 blur-[32px] animate-glow-pulse-blue motion-reduce:animate-none" />
         </div>
       </div>
 

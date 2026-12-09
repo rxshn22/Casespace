@@ -114,6 +114,7 @@ export default function RecoverStart() {
 
   return (
     /*
+      spacing: 32 between blocks (24 under the tracker), card padding 28, 24 inside the card, 20 between fields
       redesigned flow (asked for): a small 3 step tracker (you are on 1) instead of the How it works cards |
       one card asks "Which project is this decision from?" with your projects as tiles and a "New project" tile last
       (no Existing | New toggle) | picking New opens its form inline (name, Figma link, notes) |
@@ -124,7 +125,7 @@ export default function RecoverStart() {
         <ReadingCard title="Finding changes" subtitle="Comparing your screens and notes | Usually under a minute" steps={shown.map((s, i) => ({ label: s.label, state: i < shown.length - 1 ? "Done" : "Working" }))} />
       ) : (
         <>
-          <ol {...rise(0)} aria-label="Steps" className={cn("grid grid-cols-3 gap-2", rise(0).className)}>
+          <ol {...rise(0)} aria-label="Steps" className={cn("-mt-2 grid grid-cols-3 gap-3", rise(0).className)}>
             {[
               ["Pick a project", "We find the change"],
               ["Answer 6 questions", "Pre-filled from your files"],
@@ -133,7 +134,7 @@ export default function RecoverStart() {
               <li
                 key={t}
                 aria-current={k === 0 ? "step" : undefined}
-                className={cn("flex items-center gap-3 rounded-field border px-3.5 py-3", k === 0 ? "border-primary-tint-40 bg-primary-tint-16" : "border-grey-800")}
+                className={cn("flex items-center gap-3 rounded-field border px-4 py-3.5", k === 0 ? "border-primary-tint-40 bg-primary-tint-16" : "border-grey-800")}
               >
                 <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-full text-label-s", k === 0 ? "bg-primary-400 text-white" : "border border-grey-700 text-grey-400")}>{k + 1}</span>
                 <span className="flex min-w-0 flex-col">
@@ -144,15 +145,15 @@ export default function RecoverStart() {
             ))}
           </ol>
 
-          <section {...rise(1)} aria-labelledby="rc-project" className={cn("flex flex-col gap-5 rounded-panel border border-grey-800 bg-grey-950 p-6", rise(1).className)}>
-            <div className="flex flex-col gap-1">
+          <section {...rise(1)} aria-labelledby="rc-project" className={cn("flex flex-col gap-6 rounded-panel border border-grey-800 bg-grey-950 p-7", rise(1).className)}>
+            <div className="flex flex-col gap-1.5">
               <h2 id="rc-project" className="text-h4 text-grey-100">
                 Which project is this decision from?
               </h2>
               <p className="text-body-m text-grey-400">Pick one of yours, or start a new one from your Figma file</p>
             </div>
 
-            <div role="radiogroup" aria-label="Project" className="grid grid-cols-2 gap-2.5">
+            <div role="radiogroup" aria-label="Project" className="grid grid-cols-2 gap-3">
               {projects.map((p) => {
                 const fs = state.files.filter((f) => f.projectId === p.id);
                 const hasFigma = fs.some((f) => f.source === "figma");
@@ -165,7 +166,7 @@ export default function RecoverStart() {
                     aria-checked={on}
                     onClick={() => (setMode("Existing project"), setPicked(p.id))}
                     className={cn(
-                      "group flex items-center gap-3 rounded-card border p-3.5 text-left cursor-pointer transition-[border-color,background-color,transform] duration-state ease-out hover:-translate-y-0.5",
+                      "group flex items-center gap-3.5 rounded-card border p-4 text-left cursor-pointer transition-[border-color,background-color,transform] duration-state ease-out hover:-translate-y-0.5",
                       on ? "border-primary-400 bg-primary-tint-16" : "border-grey-800 hover:border-grey-700 hover:bg-grey-900",
                     )}
                   >
@@ -190,7 +191,7 @@ export default function RecoverStart() {
                 aria-checked={isNew}
                 onClick={() => setMode("New project")}
                 className={cn(
-                  "flex items-center gap-3 rounded-card border border-dashed p-3.5 text-left cursor-pointer transition-[border-color,background-color] duration-state ease-out",
+                  "flex items-center gap-3.5 rounded-card border border-dashed p-4 text-left cursor-pointer transition-[border-color,background-color] duration-state ease-out",
                   isNew ? "border-primary-400 bg-primary-tint-16" : "border-grey-700 hover:border-grey-600 hover:bg-grey-900",
                   projects.length % 2 === 0 && "col-span-2",
                 )}
@@ -206,8 +207,8 @@ export default function RecoverStart() {
             </div>
 
             {isNew && (
-              <div className="flex flex-col gap-4 border-t border-grey-800 pt-5 animate-rise motion-reduce:animate-none">
-                <div className="grid grid-cols-2 gap-4">
+              <div className="flex flex-col gap-5 border-t border-grey-800 pt-6 animate-rise motion-reduce:animate-none">
+                <div className="grid grid-cols-2 gap-5">
                   <TextField label="Project name" icon={false} placeholder="Commute app v2" value={name} onChange={(e) => setName(e.target.value)} containerClassName="w-full!" autoFocus />
                   <TextField label="Figma link" icon={<FigmaLogo />} placeholder="Paste a link to your Figma file" value={link} onChange={(e) => setLink(e.target.value)} containerClassName="w-full!" />
                 </div>
@@ -216,7 +217,7 @@ export default function RecoverStart() {
                   <button
                     type="button"
                     onClick={() => notesInput.current?.click()}
-                    className="flex items-center gap-3 rounded-field border border-dashed border-grey-700 px-4 py-3 text-left cursor-pointer transition-colors duration-hover hover:border-grey-600 hover:bg-grey-900"
+                    className="flex items-center gap-3 rounded-field border border-dashed border-grey-700 px-4 py-3.5 text-left cursor-pointer transition-colors duration-hover hover:border-grey-600 hover:bg-grey-900"
                   >
                     <Upload size={16} className="shrink-0 text-grey-300" aria-hidden />
                     <span className="min-w-0 flex-1 truncate text-label-m text-grey-200">

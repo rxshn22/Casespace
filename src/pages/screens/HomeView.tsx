@@ -1,7 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { ArrowDownToLine, FileSearch, Folder, RefreshCw, Signpost, Sparkles, SquarePen } from "lucide-react";
 import { ChatComposer, type ComposerMessage } from "../../components/content/Chat";
-import { PromptGlow } from "../../components/content/Prompt";
 import { ActionCard, RecentItem } from "../../components/content/Cards";
 import { Button } from "../../components/ui/Button";
 import { projectPath } from "../../app/paths";
@@ -48,10 +47,10 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
   return (
     /*
       polish (asked for, same design): a soft blue and pink aurora drifts behind the greeting, the name picks up the brand
-      gradient, the Welcome prompt glow sits under the composer (stretched to its width), blocks rise in one after
+      gradient, the Welcome glow runs along the bottom of the screen, blocks rise in one after
       another and the cards lift on hover | all still with reduced motion
     */
-    <div className="relative flex min-h-full flex-col items-center overflow-hidden px-10 pt-[120px] pb-16">
+    <div className="relative -m-10 flex min-h-[calc(100vh-8px)] flex-col items-center overflow-hidden px-20 pt-[160px] pb-40">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden"
@@ -59,6 +58,17 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
       >
         <div className="absolute left-1/2 top-[40px] h-[260px] w-[520px] -translate-x-[70%] rounded-full bg-secondary-400 opacity-[0.10] blur-[90px] animate-glow-drift-right motion-reduce:animate-none" />
         <div className="absolute left-1/2 top-[70px] h-[240px] w-[560px] -translate-x-[20%] rounded-full bg-primary-400 opacity-[0.12] blur-[90px] animate-glow-drift-left motion-reduce:animate-none" />
+      </div>
+
+      {/* the Welcome glow along the bottom of the screen (asked for): pink drifting right, blue drifting left, their tops
+          rising out of the bottom edge | same drift, sway and pulse as the Welcome prompt glow */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 overflow-hidden">
+        <div className="absolute bottom-[-56px] left-[8%] h-24 w-[46%] animate-glow-drift-right motion-reduce:animate-none">
+          <div className="size-full rounded-full bg-secondary-400 opacity-70 blur-[48px] animate-glow-pulse-pink motion-reduce:animate-none" />
+        </div>
+        <div className="absolute bottom-[-56px] right-[8%] h-24 w-[46%] animate-glow-drift-left motion-reduce:animate-none">
+          <div className="size-full rounded-full bg-primary-400 opacity-60 blur-[48px] animate-glow-pulse-blue motion-reduce:animate-none" />
+        </div>
       </div>
 
       <div className="relative flex w-full max-w-[720px] flex-col items-center">
@@ -76,8 +86,6 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
         </p>
 
         <div className="relative mt-8 w-full animate-rise motion-reduce:animate-none" style={{ animationDelay: "140ms" }}>
-          {/* the Welcome glow, drawn for a 372 column, stretched to the composer and peeking out under it */}
-          <PromptGlow className="absolute -bottom-7 left-0 h-[150px] w-[372px] origin-left scale-x-[1.935] opacity-90 [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" />
           <ChatComposer
           className="relative shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]"
           placeholder={firstVisit ? "Describe a class project, paste a Figma link, or drop files here" : "Describe a project, paste a link, or drop files here"}
@@ -125,7 +133,7 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
                 <RecentItem icon={icon(Folder)} title={recent.title} meta={recentMeta} onClick={() => navigate(projectPath(recent.id, toRecover > 0 ? "decisions" : "timeline"))} />
               </section>
             )}
-            <div className="mt-10 grid w-full grid-cols-4 gap-3 animate-rise motion-reduce:animate-none" style={{ animationDelay: "210ms" }}>
+            <div className="mt-6 grid w-full grid-cols-4 gap-3 animate-rise motion-reduce:animate-none" style={{ animationDelay: "210ms" }}>
               <ActionCard fill icon={icon(ArrowDownToLine)} title="Start from Figma" description="Pull your frames and notes into a new project" onClick={() => navigate("/start-from-figma")} />
               <ActionCard fill icon={icon(Signpost)} title="Recover decisions" description="Guided questions from your files to recover why you made each choice" onClick={() => navigate("/recover")} />
               <ActionCard fill icon={icon(FileSearch)} title="Review a case study" description="Paste a link or a doc and get suggestions on it" onClick={() => navigate("/review")} />

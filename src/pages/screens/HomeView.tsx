@@ -45,23 +45,50 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
   };
 
   return (
-    <div className="flex min-h-full flex-col items-center px-10 pt-[120px] pb-16">
-      <div className="flex w-full max-w-[720px] flex-col items-center">
-        <h1 className="text-center text-h2 text-grey-200">{name ? `${greeting()}, ${name}` : greeting()}</h1>
-        <p className="mt-3 text-center text-body-xl text-grey-300">What are you working on today?</p>
+    /*
+      polish (asked for, same design): the name picks up the brand gradient (no glow on top, asked for), the Welcome glow runs along the bottom of the screen, blocks rise in one after
+      another and the cards lift on hover | all still with reduced motion
+    */
+    <div className="relative -m-10 flex min-h-[calc(100vh-8px)] flex-col items-center overflow-hidden px-20 pt-[160px] pb-40">
+      {/* the Welcome glow along the bottom of the screen (asked for): pink drifting right, blue drifting left, their tops
+          rising out of the bottom edge | same drift, sway and pulse as the Welcome prompt glow */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-24 overflow-hidden">
+        <div className="absolute bottom-[-40px] left-[8%] h-14 w-[46%] animate-glow-drift-right motion-reduce:animate-none">
+          <div className="size-full rounded-full bg-secondary-400 opacity-70 blur-[32px] animate-glow-pulse-pink motion-reduce:animate-none" />
+        </div>
+        <div className="absolute bottom-[-40px] right-[8%] h-14 w-[46%] animate-glow-drift-left motion-reduce:animate-none">
+          <div className="size-full rounded-full bg-primary-400 opacity-60 blur-[32px] animate-glow-pulse-blue motion-reduce:animate-none" />
+        </div>
+      </div>
 
-        <ChatComposer
-          className="mt-8"
+      <div className="relative flex w-full max-w-[720px] flex-col items-center">
+        <h1 className="text-center text-h2 text-grey-200 animate-rise motion-reduce:animate-none">
+          {greeting()}
+          {name && (
+            <>
+              {", "}
+              <span className="bg-gradient-to-r from-primary-200 via-grey-000 to-secondary-200 bg-clip-text text-transparent">{name}</span>
+            </>
+          )}
+        </h1>
+        <p className="mt-3 text-center text-body-xl text-grey-300 animate-rise motion-reduce:animate-none" style={{ animationDelay: "70ms" }}>
+          What are you working on today?
+        </p>
+
+        <div className="relative mt-8 w-full animate-rise motion-reduce:animate-none" style={{ animationDelay: "140ms" }}>
+          <ChatComposer
+          className="relative shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]"
           placeholder={firstVisit ? "Describe a class project, paste a Figma link, or drop files here" : "Describe a project, paste a link, or drop files here"}
           projects={projects.map((p) => p.title)}
           onNewProject={() => navigate("/projects/new")}
           onConnect={() => navigate("/connections")}
           onSend={send}
-        />
+          />
+        </div>
 
         {firstVisit ? (
           <>
-            <section aria-labelledby="how-it-works" className="mt-10 flex w-full flex-col gap-5 rounded-tile border border-grey-800 bg-grey-900 p-6">
+            <section aria-labelledby="how-it-works" className="mt-10 flex w-full flex-col gap-5 rounded-tile border border-grey-800 bg-grey-900 p-6 animate-rise motion-reduce:animate-none" style={{ animationDelay: "210ms" }}>
               <h2 id="how-it-works" className="text-h4 text-grey-100">
                 How Casespace works
               </h2>
@@ -96,7 +123,7 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
                 <RecentItem icon={icon(Folder)} title={recent.title} meta={recentMeta} onClick={() => navigate(projectPath(recent.id, toRecover > 0 ? "decisions" : "timeline"))} />
               </section>
             )}
-            <div className="mt-6 grid w-full grid-cols-4 gap-3">
+            <div className="mt-6 grid w-full grid-cols-4 gap-3 animate-rise motion-reduce:animate-none" style={{ animationDelay: "210ms" }}>
               <ActionCard fill icon={icon(ArrowDownToLine)} title="Start from Figma" description="Pull your frames and notes into a new project" onClick={() => navigate("/start-from-figma")} />
               <ActionCard fill icon={icon(Signpost)} title="Recover decisions" description="Guided questions from your files to recover why you made each choice" onClick={() => navigate("/recover")} />
               <ActionCard fill icon={icon(FileSearch)} title="Review a case study" description="Paste a link or a doc and get suggestions on it" onClick={() => navigate("/review")} />

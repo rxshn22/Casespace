@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, FileSearch, Gauge, History, Link2, Upload, Wand2 } from "lucide-react";
 import { Button } from "../../components/ui";
+import { ActionCard } from "../../components/content/Cards";
 import { cn } from "../../lib/cn";
 import { newId, useStore } from "../../store/AppStore";
 import { saveFile } from "../../services/fileStore";
@@ -84,8 +85,8 @@ export default function ReviewStart() {
     /*
       layout (cleaned up, asked for): one centred column up to 720 wide, 96 from the top when empty
       heading | composer card (link field, divider, drop a file row, Review) | what happens next | recent reviews
-      motion: blocks rise in one after another | the card glows blue when focused, answers what you pasted (a link with
-      its icon, or a word count), the Review arrow slides in once it is ready | dragging a file lifts the card with a
+      motion: blocks rise in one after another | the card has the AI chat box colours (grey-900, thin border that shows on hover, grey-100 once ready) and glows blue when focused, answers what you pasted (a link with
+      its icon, or a word count), Review always full colour with its arrow, which nudges forward once there is something to review | dragging a file lifts the card with a
       "Drop to review" overlay | the note cards lift on hover | all still with reduced motion
     */
     <div className="-m-10 flex min-h-[calc(100vh-8px)] flex-col items-center overflow-y-auto px-10 pb-10">
@@ -121,12 +122,14 @@ export default function ReviewStart() {
               void onUpload(e.dataTransfer.files?.[0]);
             }}
             className={cn(
-              "relative flex flex-col rounded-card border bg-grey-950 transition-[border-color,box-shadow,transform] duration-state ease-out",
+              "relative flex flex-col rounded-card border-[0.8px] bg-grey-900 transition-[border-color,box-shadow,transform] duration-state ease-out",
               dragging
                 ? "scale-[1.015] border-primary-400 shadow-[0_0_0_4px_var(--primary-tint-16),0_20px_60px_-20px_var(--primary-tint-40)]"
                 : focused
                   ? "border-primary-400/70 shadow-[0_0_0_4px_var(--primary-tint-16),0_16px_48px_-24px_var(--primary-tint-40)]"
-                  : "border-grey-800 hover:border-grey-700",
+                  : ready
+                    ? "border-grey-100"
+                    : "border-transparent hover:border-grey-300",
             )}
           >
             <label className="flex items-center gap-3 px-5 py-4">
@@ -148,6 +151,7 @@ export default function ReviewStart() {
                 value={value}
                 onChange={(e) => (setValue(e.target.value), setNote(null))}
                 onKeyDown={(e) => e.key === "Enter" && onReview()}
+                id="review-input"
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 placeholder="Paste a Behance, Notion or portfolio link"
@@ -164,7 +168,7 @@ export default function ReviewStart() {
                 type="button"
                 onClick={() => input.current?.click()}
                 disabled={busy}
-                className="group flex h-10 items-center gap-2 rounded-field border border-grey-700 bg-grey-900 px-3.5 text-label-m text-grey-100 cursor-pointer transition-[background-color,border-color,color,transform] duration-hover hover:border-grey-600 hover:bg-grey-800 hover:text-grey-000 active:scale-[0.97] disabled:cursor-default disabled:opacity-60"
+                className="group flex h-10 items-center gap-2 rounded-field border border-grey-700 bg-grey-800 px-3.5 text-label-m text-grey-100 cursor-pointer transition-[background-color,border-color,color,transform] duration-hover hover:border-grey-600 hover:bg-grey-700 hover:text-grey-000 active:scale-[0.97] disabled:cursor-default disabled:opacity-60"
               >
                 <Upload size={15} aria-hidden className={cn("transition-transform duration-state ease-out group-hover:-translate-y-0.5", busy && "animate-pulse")} />
                 {busy ? "Reading your file" : "Upload file"}
@@ -174,16 +178,13 @@ export default function ReviewStart() {
                 variant="primary"
                 onClick={onReview}
                 disabled={busy}
-                className={cn("group ml-auto transition-[background-color,opacity,transform] active:scale-[0.97]", !ready && "opacity-60")}
+                className="group ml-auto transition-[background-color,transform] active:scale-[0.97]"
               >
                 Review
                 <ArrowRight
                   size={15}
                   aria-hidden
-                  className={cn(
-                    "-mr-1 transition-[opacity,transform,width] duration-state ease-out",
-                    ready ? "w-[15px] translate-x-0 opacity-100 group-hover:translate-x-0.5" : "w-0 -translate-x-2 opacity-0",
-                  )}
+                  className={cn("-mr-0.5 transition-transform duration-state ease-out group-hover:translate-x-0.5", ready && "translate-x-0.5")}
                 />
               </Button>
               <input ref={input} type="file" hidden accept={ACCEPT} onChange={(e) => (void onUpload(e.target.files?.[0]), (e.target.value = ""))} />
@@ -202,30 +203,23 @@ export default function ReviewStart() {
           )}
         </div>
 
-        <ul className="grid grid-cols-3 gap-3">
-          {(
-            [
-              [Gauge, "Score", "How clearly the story, process and outcome read"],
-              [Wand2, "Fix", "Suggestions for each part, applied with one click"],
-              [History, "Track", "Every new version is saved, so you can see it improve"],
-            ] as const
-          ).map(([Icon, t, d], k) => (
-            <li
-              key={t}
-              {...rise(4 + k)}
-              className={cn(
-                "group flex flex-col gap-2 rounded-field border border-grey-800 px-4 py-3.5 transition-[border-color,background-color,transform] duration-state ease-out hover:-translate-y-0.5 hover:border-grey-700 hover:bg-grey-950",
-                rise(4 + k).className,
-              )}
-            >
-              <span className="flex items-center gap-2 text-label-m text-grey-200">
-                <Icon size={15} aria-hidden className="text-grey-400 transition-colors duration-state group-hover:text-primary-300" />
-                {t}
-              </span>
-              <span className="text-label-s text-grey-500">{d}</span>
-            </li>
-          ))}
-        </ul>
+        {/* same as Home's "How Casespace works": a grey-900 panel with three Action Cards | each one puts you in the box */}
+        <section {...rise(4)} aria-labelledby="how-reviews-work" className={cn("flex w-full flex-col gap-5 rounded-tile border border-grey-800 bg-grey-900 p-6", rise(4).className)}>
+          <h2 id="how-reviews-work" className="text-h4 text-grey-100">
+            How a review works
+          </h2>
+          <div className="flex gap-3">
+            {(
+              [
+                [Gauge, "Get a score", "How clearly the story, process and outcome read"],
+                [Wand2, "Fix each part", "Suggestions for every section, applied with one click"],
+                [History, "Track versions", "Every new version is saved, so you can see it improve"],
+              ] as const
+            ).map(([Icon, t, d]) => (
+              <ActionCard key={t} fill noArrow icon={<Icon strokeWidth={1.5} />} title={t} description={d} onClick={() => document.querySelector<HTMLInputElement>("#review-input")?.focus()} />
+            ))}
+          </div>
+        </section>
 
         {reviews.length > 0 && (
           <section {...rise(7)} className={cn("flex flex-col gap-3 pt-2", rise(7).className)}>

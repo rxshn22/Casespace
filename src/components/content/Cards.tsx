@@ -20,7 +20,7 @@ export function ImageSlot({ src, alt = "", className }: { src?: string; alt?: st
 /* 40px grey-700 tile with an 18px icon, used by Action Card and Recent Item */
 function IconTile({ icon }: { icon?: ReactNode }) {
   return (
-    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-grey-700 text-grey-200 [&_svg]:size-[18px]">
+    <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-grey-700 text-grey-200 transition-colors duration-state group-hover:bg-primary-tint-16 group-hover:text-primary-100 [&_svg]:size-[18px]">
       {icon ?? <Folder />}
     </span>
   );
@@ -28,13 +28,14 @@ function IconTile({ icon }: { icon?: ReactNode }) {
 
 /*
   Action Card (349:183165) | Home action cards, 171 wide, p 14, 14px gap, radius 12, grey-800 border
-  Default grey-950 | Variant2 (hover) grey-900
+  Default grey-950 | Variant2 (hover) grey-900, lifts 2px, grey-700 border, icon tile picks up the blue tint
   Icon tile + 16px arrow, title Body L SemiBold grey-100, description Body M grey-300
 */
-type ActionCardProps = { title: string; description: string; icon?: ReactNode; onClick?: () => void; forceHover?: boolean; fill?: boolean; className?: string };
+type ActionCardProps = { title: string; description: string; icon?: ReactNode; onClick?: () => void; forceHover?: boolean; fill?: boolean; noArrow?: boolean; className?: string };
 
 /** fill: grows to share its row (How Casespace works on Home | First visit) instead of the fixed 171 */
-export function ActionCard({ title, description, icon, onClick, forceHover, fill, className }: ActionCardProps) {
+/** noArrow: an explainer card with no arrow (Review | How a review works) */
+export function ActionCard({ title, description, icon, onClick, forceHover, fill, noArrow, className }: ActionCardProps) {
   return (
     <button
       type="button"
@@ -42,14 +43,14 @@ export function ActionCard({ title, description, icon, onClick, forceHover, fill
       className={cn(
         "group flex flex-col items-start gap-3.5",
         fill ? "min-w-0 flex-1" : "w-[171px]",
-        " rounded-card border border-grey-800 p-3.5 text-left cursor-pointer transition-colors duration-hover ease-out",
-        forceHover ? "bg-grey-900" : "bg-grey-950 hover:bg-grey-900",
+        " rounded-card border border-grey-800 p-3.5 text-left cursor-pointer transition-[background-color,border-color,transform] duration-state ease-out active:scale-[0.99] motion-reduce:transition-colors",
+        forceHover ? "bg-grey-900" : "bg-grey-950 hover:-translate-y-0.5 hover:border-grey-700 hover:bg-grey-900",
         className,
       )}
     >
       <span className="flex w-full items-start justify-between">
         <IconTile icon={icon} />
-        <ArrowRight size={16} className="text-grey-300 transition-transform duration-hover ease-out group-hover:translate-x-0.5" />
+        {!noArrow && <ArrowRight size={16} className="text-grey-300 transition-transform duration-hover ease-out group-hover:translate-x-0.5" />}
       </span>
       <span className="flex w-full flex-col gap-3">
         <span className="text-body-l font-semibold text-grey-100">{title}</span>

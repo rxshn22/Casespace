@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { ArrowDownToLine, FileSearch, Folder, RefreshCw, Signpost, Sparkles, SquarePen } from "lucide-react";
 import { ChatComposer, type ComposerMessage } from "../../components/content/Chat";
+import { PromptGlow } from "../../components/content/Prompt";
 import { ActionCard, RecentItem } from "../../components/content/Cards";
 import { Button } from "../../components/ui/Button";
 import { projectPath } from "../../app/paths";
@@ -45,23 +46,51 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
   };
 
   return (
-    <div className="flex min-h-full flex-col items-center px-10 pt-[120px] pb-16">
-      <div className="flex w-full max-w-[720px] flex-col items-center">
-        <h1 className="text-center text-h2 text-grey-200">{name ? `${greeting()}, ${name}` : greeting()}</h1>
-        <p className="mt-3 text-center text-body-xl text-grey-300">What are you working on today?</p>
+    /*
+      polish (asked for, same design): a soft blue and pink aurora drifts behind the greeting, the name picks up the brand
+      gradient, the Welcome prompt glow sits under the composer (stretched to its width), blocks rise in one after
+      another and the cards lift on hover | all still with reduced motion
+    */
+    <div className="relative flex min-h-full flex-col items-center overflow-hidden px-10 pt-[120px] pb-16">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden"
+        style={{ maskImage: "linear-gradient(to bottom, transparent 0%, black 35%, black 55%, transparent 100%)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 35%, black 55%, transparent 100%)" }}
+      >
+        <div className="absolute left-1/2 top-[40px] h-[260px] w-[520px] -translate-x-[70%] rounded-full bg-secondary-400 opacity-[0.10] blur-[90px] animate-glow-drift-right motion-reduce:animate-none" />
+        <div className="absolute left-1/2 top-[70px] h-[240px] w-[560px] -translate-x-[20%] rounded-full bg-primary-400 opacity-[0.12] blur-[90px] animate-glow-drift-left motion-reduce:animate-none" />
+      </div>
 
-        <ChatComposer
-          className="mt-8"
+      <div className="relative flex w-full max-w-[720px] flex-col items-center">
+        <h1 className="text-center text-h2 text-grey-200 animate-rise motion-reduce:animate-none">
+          {greeting()}
+          {name && (
+            <>
+              {", "}
+              <span className="bg-gradient-to-r from-primary-200 via-grey-000 to-secondary-200 bg-clip-text text-transparent">{name}</span>
+            </>
+          )}
+        </h1>
+        <p className="mt-3 text-center text-body-xl text-grey-300 animate-rise motion-reduce:animate-none" style={{ animationDelay: "70ms" }}>
+          What are you working on today?
+        </p>
+
+        <div className="relative mt-8 w-full animate-rise motion-reduce:animate-none" style={{ animationDelay: "140ms" }}>
+          {/* the Welcome glow, drawn for a 372 column, stretched to the composer and peeking out under it */}
+          <PromptGlow className="absolute -bottom-7 left-0 h-[150px] w-[372px] origin-left scale-x-[1.935] opacity-90 [mask-image:linear-gradient(to_bottom,black_70%,transparent)]" />
+          <ChatComposer
+          className="relative shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]"
           placeholder={firstVisit ? "Describe a class project, paste a Figma link, or drop files here" : "Describe a project, paste a link, or drop files here"}
           projects={projects.map((p) => p.title)}
           onNewProject={() => navigate("/projects/new")}
           onConnect={() => navigate("/connections")}
           onSend={send}
-        />
+          />
+        </div>
 
         {firstVisit ? (
           <>
-            <section aria-labelledby="how-it-works" className="mt-10 flex w-full flex-col gap-5 rounded-tile border border-grey-800 bg-grey-900 p-6">
+            <section aria-labelledby="how-it-works" className="mt-10 flex w-full flex-col gap-5 rounded-tile border border-grey-800 bg-grey-900 p-6 animate-rise motion-reduce:animate-none" style={{ animationDelay: "210ms" }}>
               <h2 id="how-it-works" className="text-h4 text-grey-100">
                 How Casespace works
               </h2>
@@ -96,7 +125,7 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
                 <RecentItem icon={icon(Folder)} title={recent.title} meta={recentMeta} onClick={() => navigate(projectPath(recent.id, toRecover > 0 ? "decisions" : "timeline"))} />
               </section>
             )}
-            <div className="mt-6 grid w-full grid-cols-4 gap-3">
+            <div className="mt-10 grid w-full grid-cols-4 gap-3 animate-rise motion-reduce:animate-none" style={{ animationDelay: "210ms" }}>
               <ActionCard fill icon={icon(ArrowDownToLine)} title="Start from Figma" description="Pull your frames and notes into a new project" onClick={() => navigate("/start-from-figma")} />
               <ActionCard fill icon={icon(Signpost)} title="Recover decisions" description="Guided questions from your files to recover why you made each choice" onClick={() => navigate("/recover")} />
               <ActionCard fill icon={icon(FileSearch)} title="Review a case study" description="Paste a link or a doc and get suggestions on it" onClick={() => navigate("/review")} />

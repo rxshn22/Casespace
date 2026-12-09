@@ -34,14 +34,26 @@ export function Dropzone({ label = "Drop PDFs, Word files, slides and images", a
         const files = Array.from(e.dataTransfer.files);
         if (files.length) onFiles?.(files);
       }}
+      onClick={(e) => e.target === e.currentTarget && input.current?.click()}
       className={cn(
-        "flex h-[150px] w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-tile border border-dashed transition-colors duration-hover ease-out",
-        over ? "border-grey-600 bg-grey-900" : "border-grey-700",
+        "flex min-h-[150px] w-full cursor-pointer flex-col items-center justify-center gap-3 overflow-hidden rounded-tile border border-dashed px-6 py-6 text-center transition-[background-color,border-color] duration-state ease-out",
+        over ? "border-primary-400 bg-primary-tint-16" : "border-grey-700 hover:border-grey-600 hover:bg-grey-950",
         className,
       )}
     >
-      <Upload size={16} className="text-grey-300" />
-      <p className="text-body-s text-grey-100">{label}</p>
+      {/* icon tile that lifts while a file is held over the zone */}
+      <span
+        className={cn(
+          "pointer-events-none flex size-11 items-center justify-center rounded-field border transition-[transform,border-color,color] duration-state ease-out",
+          over ? "-translate-y-1 border-primary-400 text-primary-100" : "border-grey-700 bg-grey-900 text-grey-300",
+        )}
+      >
+        <Upload size={18} />
+      </span>
+      <span className="pointer-events-none flex flex-col gap-1">
+        <span className="text-label-l text-grey-100">{over ? "Drop to add" : label}</span>
+        <span className="text-label-s text-grey-500">Drag files here, or</span>
+      </span>
       <Button variant="accent" onClick={() => input.current?.click()}>
         {action}
       </Button>

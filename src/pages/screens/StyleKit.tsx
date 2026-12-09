@@ -64,10 +64,15 @@ export default function StyleKit() {
 
   return (
     <div className="-m-10 flex h-[calc(100vh-8px)] min-h-0">
-      <div className="flex w-[360px] shrink-0 flex-col gap-5 overflow-y-auto rounded-r-panel bg-grey-950 px-6 pb-6 pt-8">
-        <div className="flex flex-col gap-1">
+      {/* spacing: 32 padding on every side, 28 between fields, 40 under the heading, 8 from a label to its control */}
+      <div className="flex w-[360px] shrink-0 flex-col gap-7 overflow-y-auto rounded-r-panel bg-grey-950 p-8">
+        <div className="flex flex-col gap-2 pb-3">
           <h1 className="text-h2 text-grey-200">Your style kit</h1>
-          <p className="text-body-l text-grey-400">Applied to every case study and template | Change it any time</p>
+          <p className="text-body-l text-grey-400">
+            Applied to every case study and template
+            <br />
+            <span className="text-grey-500">Change it any time</span>
+          </p>
         </div>
 
         <div className="flex flex-col gap-2">
@@ -130,7 +135,7 @@ export default function StyleKit() {
 
         <div className="flex flex-col gap-2">
           <span className="text-label-s text-grey-300">Accent colour</span>
-          <div role="radiogroup" aria-label="Accent colour" className="flex items-center gap-1.5">
+          <div role="radiogroup" aria-label="Accent colour" className="flex items-center gap-2.5">
             {ACCENTS.map((c) => (
               <ColorSwatch
                 key={c}
@@ -151,7 +156,7 @@ export default function StyleKit() {
                 if (isHex(v)) set({ accent: v.toUpperCase() });
               }}
               className={cn(
-                "ml-1 h-9 w-[92px] rounded-control border bg-grey-950 px-2.5 text-label-m uppercase text-grey-000 outline-none",
+                "ml-auto h-9 w-[84px] min-w-0 rounded-control border bg-grey-950 px-2.5 text-label-m uppercase text-grey-000 outline-none",
                 isHex(hex) ? "border-grey-700 focus:border-grey-600" : "border-red-400",
               )}
             />
@@ -166,7 +171,7 @@ export default function StyleKit() {
 
         <Button
           variant="primary"
-          className="mt-auto w-full"
+          className="mt-auto w-full shrink-0"
           disabled={!dirty && !!state.styleKit}
           onClick={() => {
             dispatch({ type: "styleKit/set", kit: { ...kit, savedAt: new Date().toISOString() } });
@@ -177,11 +182,14 @@ export default function StyleKit() {
         </Button>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto px-10 py-10">
-        <span className="text-overline-s uppercase text-grey-000/55">Live preview</span>
-        <span className="pb-3 text-label-s text-grey-400">Preview updates as you change fonts and colours</span>
-        <article style={{ ...kitStyle(kit), borderRadius: r.card }} className="flex w-[520px] max-w-full flex-col gap-4 bg-grey-000 p-7 text-grey-900">
-          <div className="flex items-center gap-2.5">
+      {/* preview: 8 between the overline and its line, 32 to the card | card: 32 padding, 24 between blocks, 8 title to body */}
+      <div className="flex min-w-0 flex-1 flex-col items-center justify-center overflow-y-auto p-10">
+        <div className="flex flex-col items-center gap-2 pb-8 text-center">
+          <span className="text-overline-s uppercase text-grey-000/55">Live preview</span>
+          <span className="text-label-s text-grey-400">Preview updates as you change fonts and colours</span>
+        </div>
+        <article style={{ ...kitStyle(kit), borderRadius: r.card }} className="flex w-[520px] max-w-full flex-col bg-grey-000 p-8 text-grey-900">
+          <div className="mb-6 flex items-center gap-2.5">
             {kit.logoFileId && logo ? (
               <img src={logo} alt="" className="size-8 object-contain" style={{ borderRadius: Math.min(r.button, 8) }} />
             ) : (
@@ -191,13 +199,13 @@ export default function StyleKit() {
             )}
             <span className="text-label-m text-grey-900">{name}</span>
           </div>
-          <div className="relative flex h-[220px] items-center justify-center overflow-hidden bg-grey-100" style={{ borderRadius: r.image }}>
+          <div className="relative mb-6 flex h-[220px] items-center justify-center overflow-hidden bg-grey-100" style={{ borderRadius: r.image }}>
             {cover ? <img src={cover} alt="" className="absolute inset-0 size-full object-cover object-top" /> : <ImageIcon size={22} className="text-grey-500" />}
           </div>
-          <h2 className="text-h4 text-grey-900" style={{ fontFamily: `"${kit.headingFont}", var(--family-sans)` }}>
+          <h2 className="mb-2 text-h4 text-grey-900" style={{ fontFamily: `"${kit.headingFont}", var(--family-sans)` }}>
             {cs?.title ?? "Your case study title"}
           </h2>
-          <p className="text-body-m text-grey-600">{body ?? "The first line of your case study shows here once you write one"}</p>
+          <p className="mb-6 text-body-m text-grey-600">{body ?? "The first line of your case study shows here once you write one"}</p>
           <span className="self-start px-4 py-2.5 text-label-m font-semibold" style={{ background: kit.accent, color: onColor(kit.accent), borderRadius: r.button }}>
             Read case study
           </span>

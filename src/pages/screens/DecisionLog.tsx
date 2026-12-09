@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, Sparkles } from "lucide-react";
+import { Download, Signpost, Sparkles } from "lucide-react";
 import { DecisionDetailPanel, DecisionTable } from "../../components/content/Decisions";
 import { Button, Modal, OptionChip, SearchField } from "../../components/ui";
 import { projectPath } from "../../app/paths";
@@ -107,34 +107,66 @@ export default function DecisionLog() {
 
   return (
     <div className="-m-10 flex h-[calc(100vh-8px)] min-h-0">
-      <div className="flex min-w-0 flex-1 flex-col gap-5 overflow-y-auto px-8 pb-8 pt-8">
-        <SearchField placeholder="Search decisions" value={query} onChange={(e) => setQuery(e.target.value)} containerClassName="w-[320px]!" />
-        <div className="flex items-start justify-between gap-6">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-h2 text-grey-200">Decision log</h1>
-            <p className="text-body-l text-grey-400">Every reason you recovered, with its source | Reuse them in your case studies and interviews</p>
+      {/*
+        layout (cleaned up, asked for): 40 padding, content up to 1200 wide
+        search on top (asked for) | 32 to the header: title and line on the left, export on the right | 32 to the toolbar
+        toolbar: filter chips, the count on the right | 20 to the table or the empty state
+      */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-y-auto p-10">
+        <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col">
+          <SearchField placeholder="Search decisions" value={query} onChange={(e) => setQuery(e.target.value)} containerClassName="w-[320px]!" />
+
+          <header className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+            <div className="flex min-w-0 flex-col gap-2">
+              <h1 className="text-h2 text-grey-200">Decision log</h1>
+              <p className="text-body-l text-grey-400">
+                Every reason you recovered, with its source
+                <br />
+                <span className="text-grey-500">Reuse them in your case studies and interviews</span>
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Button variant="accent" icon={<Download />} disabled={!shown.length} onClick={exportLog}>
+                Export for interview prep
+              </Button>
+            </div>
+          </header>
+
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-grey-800 pb-5">
+            <div className="flex flex-wrap gap-2">
+              {FILTERS.map((f) => (
+                <OptionChip key={f} label={f} selected={filter === f} onToggle={() => setFilter(f)} className={f === "AI suggestion, accepted" && filter !== f ? "text-secondary-300!" : undefined} />
+              ))}
+            </div>
+            <span className="text-label-s text-grey-500">
+              {shown.length} {shown.length === 1 ? "decision" : "decisions"}
+            </span>
           </div>
-          <Button variant="accent" icon={<Download />} disabled={!shown.length} onClick={exportLog}>
-            Export for interview prep
-          </Button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <OptionChip key={f} label={f} selected={filter === f} onToggle={() => setFilter(f)} className={f === "AI suggestion, accepted" && filter !== f ? "text-secondary-300!" : undefined} />
-          ))}
-        </div>
-        {all.length === 0 ? (
-          <div className="flex flex-col items-start gap-3 rounded-field border border-grey-800 p-6">
-            <p className="text-body-m text-grey-400">No decisions yet | They show up here as you recover them in your projects</p>
-            <Button variant="primary" onClick={() => navigate("/recover")}>
-              Recover a decision
-            </Button>
+
+          <div className="mt-5 flex min-h-0 flex-1 flex-col">
+            {all.length === 0 ? (
+              <div className="flex min-h-[360px] flex-1 flex-col items-center justify-center gap-5 rounded-panel border border-dashed border-grey-700 px-8 py-16 text-center">
+                <span aria-hidden className="flex size-12 items-center justify-center rounded-field border border-grey-800 bg-grey-950 text-grey-300">
+                  <Signpost size={22} strokeWidth={1.5} />
+                </span>
+                <div className="flex max-w-[380px] flex-col gap-2">
+                  <p className="text-h4 text-grey-200">No decisions yet</p>
+                  <p className="text-body-m text-grey-400">They show up here as you recover them in your projects, each with the file it came from</p>
+                </div>
+                <Button variant="primary" onClick={() => navigate("/recover")}>
+                  Recover a decision
+                </Button>
+              </div>
+            ) : shown.length === 0 ? (
+              <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 text-center">
+                <p className="text-h5 text-grey-200">Nothing matches</p>
+                <p className="text-body-m text-grey-400">No decisions match {query.trim() ? `“${query.trim()}”` : "this filter"} | Try another word or filter</p>
+              </div>
+            ) : (
+              <DecisionTable decisions={shown} selectedId={selected?.id} onSelect={select} className="w-full" />
+            )}
           </div>
-        ) : shown.length === 0 ? (
-          <p className="text-body-m text-grey-400">No decisions match {query.trim() ? `“${query.trim()}”` : "this filter"}</p>
-        ) : (
-          <DecisionTable decisions={shown} selectedId={selected?.id} onSelect={select} className="w-full" />
-        )}
+        </div>
       </div>
 
       {view && (

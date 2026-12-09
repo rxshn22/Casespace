@@ -164,12 +164,12 @@ export default function ReviewStart() {
                 type="button"
                 onClick={() => input.current?.click()}
                 disabled={busy}
-                className="group -ml-2 flex items-center gap-2 rounded-control px-2 py-1.5 text-label-m text-grey-300 cursor-pointer transition-[background-color,color,transform] duration-hover hover:bg-grey-900 hover:text-grey-000 active:scale-[0.97] disabled:cursor-default disabled:opacity-60"
+                className="group flex h-10 items-center gap-2 rounded-field border border-grey-700 bg-grey-900 px-3.5 text-label-m text-grey-100 cursor-pointer transition-[background-color,border-color,color,transform] duration-hover hover:border-grey-600 hover:bg-grey-800 hover:text-grey-000 active:scale-[0.97] disabled:cursor-default disabled:opacity-60"
               >
                 <Upload size={15} aria-hidden className={cn("transition-transform duration-state ease-out group-hover:-translate-y-0.5", busy && "animate-pulse")} />
-                {busy ? "Reading your file" : "Upload a PDF, Word or text file"}
+                {busy ? "Reading your file" : "Upload file"}
               </button>
-              <span className="hidden text-label-s text-grey-500 sm:inline">or drop it here</span>
+              <span className="hidden text-label-s text-grey-500 sm:inline">PDF, Word or text | or drop it here</span>
               <Button
                 variant="primary"
                 onClick={onReview}

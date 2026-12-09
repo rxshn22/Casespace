@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { findCommunity } from "../../data/community";
 import { Tag } from "../../components/ui/Chips";
-import { ArrowRight, Check, Image as ImageIcon, StickyNote } from "lucide-react";
+import { ArrowRight, Image as ImageIcon, StickyNote } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { Dropzone, FileRow } from "../../components/content/Files";
 import { Button } from "../../components/ui/Button";
@@ -11,7 +11,7 @@ import { SegmentedControl } from "../../components/ui/Segments";
 import { FigmaLogo } from "../../components/icons/BrandIcons";
 import { findLinks, readLink } from "../../services/linkReader";
 import { newId } from "../../store/AppStore";
-import { PROJECT_TYPES, missingFor, useSetupItems, useSortProject, type ProjectType } from "./projectSetup";
+import { PROJECT_TYPES, StepTitle, missingFor, useSetupItems, useSortProject, type ProjectType } from "./projectSetup";
 
 /*
   New project (610:6680) and New project – Sorting (610:6682) | App Shell, Projects highlighted
@@ -165,29 +165,6 @@ export default function NewProject() {
           </Button>
         </div>
       </div>
-    </div>
-  );
-}
-
-/* a numbered section title: the number turns into a blue check once the section has what it needs */
-function StepTitle({ n, id, title, done, note }: { n: number; id: string; title: string; done: boolean; note?: string }) {
-  return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className={cn(
-            "flex size-7 shrink-0 items-center justify-center rounded-full border text-label-s tabular-nums transition-colors duration-state",
-            done ? "border-primary-400 bg-primary-400 text-white" : "border-grey-700 text-grey-300",
-          )}
-        >
-          {done ? <Check size={14} strokeWidth={2.5} /> : n}
-        </span>
-        <h2 id={id} className="text-h5 text-grey-100">
-          {title}
-        </h2>
-      </div>
-      {note && <p className="pl-10 text-label-s text-grey-500">{note}</p>}
     </div>
   );
 }

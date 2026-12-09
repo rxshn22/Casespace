@@ -46,20 +46,10 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
 
   return (
     /*
-      polish (asked for, same design): a soft blue and pink aurora drifts behind the greeting, the name picks up the brand
-      gradient, the Welcome glow runs along the bottom of the screen, blocks rise in one after
+      polish (asked for, same design): the name picks up the brand gradient (no glow on top, asked for), the Welcome glow runs along the bottom of the screen, blocks rise in one after
       another and the cards lift on hover | all still with reduced motion
     */
     <div className="relative -m-10 flex min-h-[calc(100vh-8px)] flex-col items-center overflow-hidden px-20 pt-[160px] pb-40">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[460px] overflow-hidden"
-        style={{ maskImage: "linear-gradient(to bottom, transparent 0%, black 35%, black 55%, transparent 100%)", WebkitMaskImage: "linear-gradient(to bottom, transparent 0%, black 35%, black 55%, transparent 100%)" }}
-      >
-        <div className="absolute left-1/2 top-[40px] h-[260px] w-[520px] -translate-x-[70%] rounded-full bg-secondary-400 opacity-[0.10] blur-[90px] animate-glow-drift-right motion-reduce:animate-none" />
-        <div className="absolute left-1/2 top-[70px] h-[240px] w-[560px] -translate-x-[20%] rounded-full bg-primary-400 opacity-[0.12] blur-[90px] animate-glow-drift-left motion-reduce:animate-none" />
-      </div>
-
       {/* the Welcome glow along the bottom of the screen (asked for): pink drifting right, blue drifting left, their tops
           rising out of the bottom edge | same drift, sway and pulse as the Welcome prompt glow */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 overflow-hidden">

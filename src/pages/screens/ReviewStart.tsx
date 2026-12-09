@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, FileSearch, Gauge, History, Wand2 } from "lucide-react";
 import { PromptInput } from "../../components/content/Prompt";
+import { ActionCard } from "../../components/content/Cards";
 import { cn } from "../../lib/cn";
 import { newId, useStore } from "../../store/AppStore";
 import { saveFile } from "../../services/fileStore";
@@ -109,30 +110,23 @@ export default function ReviewStart() {
           )}
         </div>
 
-        <ul className="grid grid-cols-3 gap-3">
-          {(
-            [
-              [Gauge, "Score", "How clearly the story, process and outcome read"],
-              [Wand2, "Fix", "Suggestions for each part, applied with one click"],
-              [History, "Track", "Every new version is saved, so you can see it improve"],
-            ] as const
-          ).map(([Icon, t, d], k) => (
-            <li
-              key={t}
-              {...rise(4 + k)}
-              className={cn(
-                "group flex flex-col gap-2 rounded-field border border-grey-800 px-4 py-3.5 transition-[border-color,background-color,transform] duration-state ease-out hover:-translate-y-0.5 hover:border-grey-700 hover:bg-grey-950",
-                rise(4 + k).className,
-              )}
-            >
-              <span className="flex items-center gap-2 text-label-m text-grey-200">
-                <Icon size={15} aria-hidden className="text-grey-400 transition-colors duration-state group-hover:text-primary-300" />
-                {t}
-              </span>
-              <span className="text-label-s text-grey-500">{d}</span>
-            </li>
-          ))}
-        </ul>
+        {/* same as Home's "How Casespace works": a grey-900 panel with three Action Cards | each one puts you in the box */}
+        <section {...rise(4)} aria-labelledby="how-reviews-work" className={cn("flex w-full flex-col gap-5 rounded-tile border border-grey-800 bg-grey-900 p-6", rise(4).className)}>
+          <h2 id="how-reviews-work" className="text-h4 text-grey-100">
+            How a review works
+          </h2>
+          <div className="flex gap-3">
+            {(
+              [
+                [Gauge, "Get a score", "How clearly the story, process and outcome read"],
+                [Wand2, "Fix each part", "Suggestions for every section, applied with one click"],
+                [History, "Track versions", "Every new version is saved, so you can see it improve"],
+              ] as const
+            ).map(([Icon, t, d]) => (
+              <ActionCard key={t} fill icon={<Icon strokeWidth={1.5} />} title={t} description={d} onClick={() => document.querySelector<HTMLTextAreaElement>("textarea")?.focus()} />
+            ))}
+          </div>
+        </section>
 
         {reviews.length > 0 && (
           <section {...rise(7)} className={cn("flex flex-col gap-3 pt-2", rise(7).className)}>

@@ -85,7 +85,7 @@ export default function ReviewStart() {
       layout (cleaned up, asked for): one centred column up to 720 wide, 96 from the top when empty
       heading | composer card (link field, divider, drop a file row, Review) | what happens next | recent reviews
       motion: blocks rise in one after another | the card glows blue when focused, answers what you pasted (a link with
-      its icon, or a word count), the Review arrow slides in once it is ready | dragging a file lifts the card with a
+      its icon, or a word count), Review always full colour with its arrow, which nudges forward once there is something to review | dragging a file lifts the card with a
       "Drop to review" overlay | the note cards lift on hover | all still with reduced motion
     */
     <div className="-m-10 flex min-h-[calc(100vh-8px)] flex-col items-center overflow-y-auto px-10 pb-10">
@@ -174,16 +174,13 @@ export default function ReviewStart() {
                 variant="primary"
                 onClick={onReview}
                 disabled={busy}
-                className={cn("group ml-auto transition-[background-color,opacity,transform] active:scale-[0.97]", !ready && "opacity-60")}
+                className="group ml-auto transition-[background-color,transform] active:scale-[0.97]"
               >
                 Review
                 <ArrowRight
                   size={15}
                   aria-hidden
-                  className={cn(
-                    "-mr-1 transition-[opacity,transform,width] duration-state ease-out",
-                    ready ? "w-[15px] translate-x-0 opacity-100 group-hover:translate-x-0.5" : "w-0 -translate-x-2 opacity-0",
-                  )}
+                  className={cn("-mr-0.5 transition-transform duration-state ease-out group-hover:translate-x-0.5", ready && "translate-x-0.5")}
                 />
               </Button>
               <input ref={input} type="file" hidden accept={ACCEPT} onChange={(e) => (void onUpload(e.target.files?.[0]), (e.target.value = ""))} />

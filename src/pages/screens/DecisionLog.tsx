@@ -109,12 +109,14 @@ export default function DecisionLog() {
     <div className="-m-10 flex h-[calc(100vh-8px)] min-h-0">
       {/*
         layout (cleaned up, asked for): 40 padding, content up to 1200 wide
-        header: title and line on the left, search and export on the right | 32 to the toolbar
+        search on top (asked for) | 32 to the header: title and line on the left, export on the right | 32 to the toolbar
         toolbar: filter chips, the count on the right | 20 to the table or the empty state
       */}
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto p-10">
         <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col">
-          <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+          <SearchField placeholder="Search decisions" value={query} onChange={(e) => setQuery(e.target.value)} containerClassName="w-[320px]!" />
+
+          <header className="mt-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
             <div className="flex min-w-0 flex-col gap-2">
               <h1 className="text-h2 text-grey-200">Decision log</h1>
               <p className="text-body-l text-grey-400">
@@ -124,7 +126,6 @@ export default function DecisionLog() {
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <SearchField placeholder="Search decisions" value={query} onChange={(e) => setQuery(e.target.value)} containerClassName="w-[260px]!" />
               <Button variant="accent" icon={<Download />} disabled={!shown.length} onClick={exportLog}>
                 Export for interview prep
               </Button>

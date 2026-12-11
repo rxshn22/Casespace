@@ -21,8 +21,8 @@ import { useStore } from "../../store/AppStore";
   sample case studies that fill the template previews (asked for, so they look real) | each template gets its own
   made-up student project, author, palette and a flat cover illustration drawn in SVG | layouts reuse one sample
 */
-type Sample = { project: string; author: string; kicker: string; bg: string; ink: string; muted: string; accent: string; accent2: string; motif: "notes" | "timeline" | "branches" | "team" | "map" | "screens" | "brand" };
-const SAMPLES: Record<string, Sample> = {
+export type Sample = { project: string; author: string; kicker: string; bg: string; ink: string; muted: string; accent: string; accent2: string; motif: "notes" | "timeline" | "branches" | "team" | "map" | "screens" | "brand" };
+export const SAMPLES: Record<string, Sample> = {
   "research-first": { project: "Making dining hall wait times visible", author: "Maya Chen", kicker: "UX research | 8 weeks", bg: "#F6F1E7", ink: "#1E2233", muted: "#7A7466", accent: "#3D5AFE", accent2: "#FFC857", motif: "notes" },
   "process-diary": { project: "A study planner built in one semester", author: "Jordan Lee", kicker: "Product design | Studio", bg: "#F4EDE4", ink: "#2B1D16", muted: "#8A7768", accent: "#D9653B", accent2: "#F2B880", motif: "timeline" },
   "decision-led": { project: "Rethinking checkout for a campus store", author: "Priya Nair", kicker: "Product design | 6 weeks", bg: "#F5F6FB", ink: "#151A33", muted: "#6B7090", accent: "#5B4BDB", accent2: "#F25F8B", motif: "branches" },
@@ -33,7 +33,7 @@ const SAMPLES: Record<string, Sample> = {
 };
 const LAYOUT_SAMPLE: Sample = { project: "Redesigning library room booking", author: "Noah Kim", kicker: "Product design | Class project", bg: "#F4F5F7", ink: "#161A22", muted: "#6E7482", accent: "#5B7CFA", accent2: "#F26B8A", motif: "screens" };
 
-function Cover({ sample: x, className }: { sample: Sample; className?: string }) {
+export function Cover({ sample: x, className }: { sample: Sample; className?: string }) {
   const art: Record<Sample["motif"], ReactNode> = {
     notes: (
       <>

@@ -414,7 +414,7 @@ export async function suggestReason(input: { screen: string; decision: string; e
 export type ReviewResult = {
   scores: ReviewScore[];
   suggestions: ReviewSuggestion[];
-  howItReads: { label: string; level: ReadLevel }[];
+  howItReads: { label: string; level: ReadLevel; why?: string }[];
   /** version 2: earlier suggestions the new upload fixed, with what changed */
   fixed: { id: string; note: string }[];
 };
@@ -431,6 +431,7 @@ export async function reviewCaseStudy(caseStudyText: string, context = "", previ
       "Review this case study the way a design hiring manager would | Answer in exactly this format and nothing else",
       "SCORES | Clarity <1-10> | Story <1-10> | Visuals <1-10>",
       "READS | Your role <Weak|Okay|Strong> | Reasoning behind decisions <Weak|Okay|Strong> | Process <Weak|Okay|Strong> | Visuals <Weak|Okay|Strong> | Results <Weak|Okay|Strong>",
+      "Then 5 lines, one per READS row, why it got that rating: WHY | <row name> | <under 22 words, point at what the case study says or leaves out, talk to the student as you>",
       ...(previous?.length
         ? [
             "FIXED | <id>: <what changed, under 15 words> | <id>: <what changed> ... list only earlier suggestions this version really fixed, or FIXED | none",
@@ -445,7 +446,7 @@ export async function reviewCaseStudy(caseStudyText: string, context = "", previ
       "CASE STUDY",
       text,
     ].join("\n"),
-    900,
+    1300,
   );
   if (!r.ok) return r;
   const parsed = parseReview(r.text, text, previous);
@@ -712,6 +713,12 @@ function parseReview(answer: string, text = "", previous?: ReviewSuggestion[]): 
         })
         .filter((x) => x !== null)
     : [];
+  // WHY | Your role | ... gives each row the reason behind its rating
+  for (const l of lines.filter((l) => /^why\b/i.test(l))) {
+    const [, label, why] = cells(l);
+    const row = howItReads.find((r) => label && r.label.toLowerCase() === label.trim().toLowerCase());
+    if (row && why) (row as { why?: string }).why = cleanText(why);
+  }
 
   const known = new Set((previous ?? []).map((p) => p.id));
   const fixedLine = lines.find((l) => /^fixed\b/i.test(l));

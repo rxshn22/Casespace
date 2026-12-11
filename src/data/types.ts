@@ -106,7 +106,7 @@ export type DocChange = { id: string; why: string; ids: string[]; before: DocBlo
 /** version B chat | focus: the text the student highlighted */
 export type ReviewChatTurn = { id: string; role: "user" | "assistant"; text: string; focus?: string; changes?: DocChange[]; failed?: boolean };
 
-export type ReviewScore = { label: string; value: number };
+export type ReviewScore = { label: string; value: number; /** why it got this score and what would raise it */ why?: string };
 export type ReadLevel = "Weak" | "Okay" | "Strong";
 
 export type Review = {
@@ -134,6 +134,8 @@ export type Review = {
   mode?: "A" | "B";
   /** the case study as an editable doc, what Export PDF saves */
   doc?: DocBlock[];
+  /** version A: the first scores, so the tiles can show 4 → 6/10 as fixes go in */
+  baseScores?: ReviewScore[];
   /** version A: the change each applied suggestion made, so it can be undone */
   appliedChanges?: Record<string, DocChange>;
   /** version B: the conversation, its first answer holds the one go fix */

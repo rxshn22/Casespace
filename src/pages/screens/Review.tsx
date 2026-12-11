@@ -12,7 +12,7 @@ import { DocEditor, type DocMark } from "./reviewDoc";
 import { ReviewChat } from "./reviewChat";
 import type { DocChange, Review as ReviewT, ReviewChatTurn, ReviewSuggestion } from "../../data/types";
 import { newId } from "../../store/AppStore";
-import { openSuggestions, READS_LABEL, ReadsList, readId, readSuggestion, ScoreTile, useRunReview } from "./reviewParts";
+import { openSuggestions, READS_LABEL, ReadsList, readId, readSuggestion, ScoreRow, useRunReview } from "./reviewParts";
 
 /*
   /#/review/:id | App Shell, Review a case study highlighted
@@ -45,6 +45,11 @@ export default function Review() {
   // the latest store, for answers that land after the doc changed
   const stateRef = useRef(state);
   const lastFocus = useRef<string | null>(null);
+  // version A: scores again a moment after the doc changes, so the tiles move with the fixes
+  const [scoring, setScoring] = useState(false);
+  const rescoreTimer = useRef<number | undefined>(undefined);
+  const pendingFixes = useRef<string[]>([]);
+  const onlyUp = useRef(true);
   stateRef.current = state;
 
   // reviews made before the doc existed get one from their text
@@ -108,7 +113,34 @@ export default function Review() {
   const busySuggestion = busy ? (suggestions.find((x) => x.id === busy) ?? (review.howItReads ?? []).map(readSuggestion).find((x) => x.id === busy)) : undefined;
   const workingId = busySuggestion?.where ? blockWith(doc, busySuggestion.where)?.id : thinking ? (lastFocus.current ? blockWith(doc, lastFocus.current)?.id : undefined) : undefined;
 
-  const onEdit = (blockId: string, text: string) => update({ doc: doc.map((b) => (b.id === blockId ? { ...b, text } : b)) });
+  const rescoreSoon = (fix: string, wait = 1200, up = true) => {
+    if (mode !== "A" || !review.scores?.length) return;
+    pendingFixes.current.push(fix);
+    onlyUp.current = onlyUp.current && up;
+    window.clearTimeout(rescoreTimer.current);
+    rescoreTimer.current = window.setTimeout(async () => {
+      const fixes = pendingFixes.current.splice(0);
+      const up = onlyUp.current;
+      onlyUp.current = true;
+      const now = stateRef.current.reviews.find((x) => x.id === review.id);
+      if (!now?.doc || !now.scores) return;
+      setScoring(true);
+      const r = await ai.rescoreDoc(docToText(now.doc), { scores: now.scores, howItReads: now.howItReads ?? [] }, fixes);
+      setScoring(false);
+      if (!r.ok) return;
+      // a fix only ever raises a score | an undo or the student's own edit can lower it
+      const scores = r.data.scores.map((x) => {
+        const old = now.scores?.find((o) => o.label.toLowerCase() === x.label.toLowerCase());
+        return up && old && x.value < old.value ? { ...x, value: old.value } : x;
+      });
+      update({ scores, howItReads: r.data.howItReads.length ? r.data.howItReads : now.howItReads, baseScores: now.baseScores ?? now.scores });
+    }, wait);
+  };
+
+  const onEdit = (blockId: string, text: string) => {
+    update({ doc: doc.map((b) => (b.id === blockId ? { ...b, text } : b)) });
+    rescoreSoon("the student edited the text", 4000, false);
+  };
 
   /* A | accept one suggestion, the doc changes right there */
   const apply = async (s: ReviewSuggestion) => {
@@ -124,6 +156,7 @@ export default function Review() {
     update({ doc: blocks, appliedChanges: { ...(review.appliedChanges ?? {}), [s.id]: change } });
     dispatch({ type: "review/feedback", id: review.id, suggestionId: s.id, value: "applied" });
     flash(change.ids);
+    rescoreSoon(`${s.title}: ${s.body}`);
   };
   const undoApplied = (s: ReviewSuggestion) => {
     const change = review.appliedChanges?.[s.id];
@@ -131,6 +164,7 @@ export default function Review() {
     const { [s.id]: _, ...rest } = review.appliedChanges ?? {};
     update({ doc: undoChange(doc, change), appliedChanges: rest });
     dispatch({ type: "review/feedback", id: review.id, suggestionId: s.id, value: null });
+    rescoreSoon(`undid: ${s.title}`, 1200, false);
     const back = change.before[0]?.id;
     if (back) flash([back]);
   };
@@ -272,11 +306,11 @@ export default function Review() {
             {status === "ready" && (
               <>
                 {!!review.scores?.length && (
-                  <div className="flex gap-2">
-                    {review.scores.map((s) => (
-                      <ScoreTile key={s.label} score={s} before={review.previous?.scores.find((p) => p.label.toLowerCase() === s.label.toLowerCase())?.value} />
-                    ))}
-                  </div>
+                  <ScoreRow
+                    scores={review.scores}
+                    scoring={scoring}
+                    before={(label) => (review.previous?.scores ?? review.baseScores)?.find((p) => p.label.toLowerCase() === label.toLowerCase())?.value}
+                  />
                 )}
 
                 <div role="radiogroup" aria-label="Review view" className="grid grid-cols-2 gap-0.5 rounded-field border border-grey-700 bg-grey-950 p-[3px]">

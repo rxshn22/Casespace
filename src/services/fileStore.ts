@@ -135,3 +135,8 @@ export function fileMeta(source: string, file: File, pages?: number) {
   const size = file.size >= 1_000_000 ? `${(file.size / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1000))} KB`;
   return [source, pages ? `${pages} ${pages === 1 ? "page" : "pages"}` : size].join(" | ");
 }
+
+/** Keeps a blob the app made (a cropped page image in a review doc) | read it back with getFileBlob */
+export async function putBlob(id: string, blob: Blob, name: string): Promise<void> {
+  await tx("readwrite", (s) => s.put({ id, blob, name, text: null } satisfies StoredFile));
+}

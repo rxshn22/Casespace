@@ -39,6 +39,9 @@ export function useAi(projectId?: string) {
       /** previous: the earlier version's suggestions, for Upload new version */
       reviewText: (text: string, previous?: ReviewSuggestion[]) => ai.reviewCaseStudy(text, "", previous),
       applySuggestion: ai.applySuggestion,
+      suggestionEdits: ai.suggestionEdits,
+      fixWholeDoc: ai.fixWholeDoc,
+      docChat: ai.docChat,
       readLink: ai.readLink,
     };
   }, [state, projectId, connected]);

@@ -99,6 +99,13 @@ export type ReviewSuggestion = {
   /** version 2: what changed, when this suggestion was fixed in the new upload */
   fixedNote?: string;
 };
+/** a paragraph, heading or image of the case study as an editable doc (services/caseDoc) */
+export type DocBlock = { id: string; kind: "title" | "heading" | "text" | "image"; text: string; imageId?: string; ratio?: number };
+/** one AI change to the doc, kept so it can be undone | before: the block as it was, ids: the blocks it wrote */
+export type DocChange = { id: string; why: string; ids: string[]; before: DocBlock[]; undone?: boolean };
+/** version B chat | focus: the text the student highlighted */
+export type ReviewChatTurn = { id: string; role: "user" | "assistant"; text: string; focus?: string; changes?: DocChange[]; failed?: boolean };
+
 export type ReviewScore = { label: string; value: number };
 export type ReadLevel = "Weak" | "Okay" | "Strong";
 
@@ -123,6 +130,14 @@ export type Review = {
   version?: number;
   /** the version before this one, kept to show 7 → 8/10 and what got fixed */
   previous?: { fileName: string; scores: ReviewScore[]; suggestions: ReviewSuggestion[] };
+  /** user test | A: suggestions you accept one by one | B: the AI fixes it in one go and you chat about it */
+  mode?: "A" | "B";
+  /** the case study as an editable doc, what Export PDF saves */
+  doc?: DocBlock[];
+  /** version A: the change each applied suggestion made, so it can be undone */
+  appliedChanges?: Record<string, DocChange>;
+  /** version B: the conversation, its first answer holds the one go fix */
+  chat?: ReviewChatTurn[];
 };
 
 export type ConnectionId = "figma" | "framer" | "sketch" | "google-drive" | "notion" | "dropbox";

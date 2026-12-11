@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CircleCheck, Download, FileText, RefreshCw } from "lucide-react";
 import { Button, Count, Modal, Segment } from "../../components/ui";
@@ -6,9 +6,13 @@ import { Dropzone, FeedbackItem, ReadingCard, ScoreCard } from "../../components
 import { useStore } from "../../store/AppStore";
 import { useAi } from "../../services/useAi";
 import { extractText, saveFile } from "../../services/fileStore";
-import type { Review as ReviewT, ReviewSuggestion } from "../../data/types";
+import { applyEdits, blockWith, docFromText, docToText, exportDocPdf, undoChange } from "../../services/caseDoc";
+import { cn } from "../../lib/cn";
+import { DocEditor, type DocMark } from "./reviewDoc";
+import { ReviewChat } from "./reviewChat";
+import type { DocChange, Review as ReviewT, ReviewChatTurn, ReviewSuggestion } from "../../data/types";
 import { newId } from "../../store/AppStore";
-import { DocPreview, openSuggestions, READS_LABEL, ScoreTile, useRunReview } from "./reviewParts";
+import { openSuggestions, READS_LABEL, ScoreTile, useRunReview } from "./reviewParts";
 
 /*
   /#/review/:id | App Shell, Review a case study highlighted
@@ -32,10 +36,27 @@ export default function Review() {
   const [busy, setBusy] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [quote, setQuote] = useState<string | null>(null);
+  const [thinking, setThinking] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const freshTimer = useRef<number | undefined>(undefined);
+  // the latest store, for answers that land after the doc changed
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  // reviews made before the doc existed get one from their text
+  useEffect(() => {
+    if (review && review.status === "ready" && !review.doc?.length && (review.revised ?? review.text))
+      dispatch({ type: "review/update", id: review.id, patch: { doc: docFromText(review.revised ?? review.text ?? "") } });
+  }, [review, dispatch]);
+
   if (!review) return <Navigate to="/review" replace />;
 
+  const mode = review.mode ?? "A";
   const status = review.status ?? (review.scores ? "ready" : "reading");
-  const text = review.revised ?? review.text ?? "";
+  const doc = review.doc ?? [];
   const version = review.version ?? 1;
   const suggestions = review.suggestions ?? [];
   const open = openSuggestions(review);
@@ -45,41 +66,104 @@ export default function Review() {
   const number = (s: ReviewSuggestion) => Number(s.id.slice(1)) || 1;
   const doneCount = applied.length + fixedBefore.length;
   const shownCount = open.length + doneCount;
+  const chat = review.chat ?? [];
+
+  const update = (patch: Partial<ReviewT>) => dispatch({ type: "review/update", id: review.id, patch });
+  const flash = (ids: string[]) => {
+    setFresh(new Set(ids));
+    window.clearTimeout(freshTimer.current);
+    freshTimer.current = window.setTimeout(() => setFresh(new Set()), 2600);
+    if (ids[0]) setFocusId(null), requestAnimationFrame(() => setFocusId(ids[0]));
+  };
+
+  // every block an AI change wrote and is still in the doc, numbered in B
+  const changes: DocChange[] = mode === "B" ? chat.flatMap((t) => t.changes ?? []).filter((c) => !c.undone) : Object.values(review.appliedChanges ?? {});
+  const changed = new Set(changes.flatMap((c) => c.ids));
+  const numbers = new Map<string, number>();
+  chat.flatMap((t) => t.changes ?? []).forEach((c, i) => numbers.set(c.id, i + 1));
+
+  const marks: Record<string, DocMark> = {};
+  if (mode === "B") changes.forEach((c) => c.ids[0] && (marks[c.ids[0]] = { number: numbers.get(c.id) ?? 0, tone: "change" }));
+  else if (status === "ready")
+    open.forEach((s) => {
+      const b = s.where ? blockWith(doc, s.where) : undefined;
+      if (b && !marks[b.id]) marks[b.id] = { number: number(s), tone: "suggestion" };
+    });
 
   const subtitle =
     status === "reading"
-      ? `${review.fileName}, reading it now, this usually takes under a minute`
+      ? `${review.fileName}, reading it now, a long PDF can take a minute`
       : status === "failed"
         ? `${review.fileName}, the review did not finish`
-        : review.previous
-          ? `${review.fileName}, ${fixedBefore.length} of ${review.previous.suggestions.length} fixed since version ${version - 1}, ${open.length} left`
-          : open.length
-            ? `${review.fileName}, ${open.length} ${open.length === 1 ? "suggestion" : "suggestions"} to make the story land faster`
-            : `${review.fileName}, nothing left to fix`;
+        : mode === "B"
+          ? `${review.fileName}, ${changes.length} ${changes.length === 1 ? "change" : "changes"} made | edit anything, or ask for more`
+          : review.previous
+            ? `${review.fileName}, ${fixedBefore.length} of ${review.previous.suggestions.length} fixed since version ${version - 1}, ${open.length} left`
+            : open.length
+              ? `${review.fileName}, ${open.length} ${open.length === 1 ? "suggestion" : "suggestions"} to make the story land faster`
+              : `${review.fileName}, nothing left to fix | export your new version`;
 
+  const onEdit = (blockId: string, text: string) => update({ doc: doc.map((b) => (b.id === blockId ? { ...b, text } : b)) });
+
+  /* A | accept one suggestion, the doc changes right there */
   const apply = async (s: ReviewSuggestion) => {
     setBusy(s.id);
     setErrors((e) => ({ ...e, [s.id]: "" }));
-    const r = await ai.applySuggestion(text, s);
+    const r = await ai.suggestionEdits(docToText(doc), s);
     setBusy(null);
     if (!r.ok) return setErrors((e) => ({ ...e, [s.id]: r.message }));
-    dispatch({ type: "review/update", id: review.id, patch: { revised: r.data } });
+    const current = stateRef.current.reviews.find((x) => x.id === review.id)?.doc ?? doc;
+    const { blocks, landed } = applyEdits(current, r.data);
+    if (!landed.length) return setErrors((e) => ({ ...e, [s.id]: "The AI could not find where to make this change | Try again, or edit the doc yourself" }));
+    const change: DocChange = { id: newId("ch"), why: s.title, ids: landed.flatMap((l) => l.ids), before: landed.flatMap((l) => l.before) };
+    update({ doc: blocks, appliedChanges: { ...(review.appliedChanges ?? {}), [s.id]: change } });
     dispatch({ type: "review/feedback", id: review.id, suggestionId: s.id, value: "applied" });
+    flash(change.ids);
+  };
+  const undoApplied = (s: ReviewSuggestion) => {
+    const change = review.appliedChanges?.[s.id];
+    if (!change) return;
+    const { [s.id]: _, ...rest } = review.appliedChanges ?? {};
+    update({ doc: undoChange(doc, change), appliedChanges: rest });
+    dispatch({ type: "review/feedback", id: review.id, suggestionId: s.id, value: null });
+    const back = change.before[0]?.id;
+    if (back) flash([back]);
   };
 
-  const download = () => {
-    const blob = new Blob([text], { type: "text/markdown" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${review.fileName.replace(/\.[a-z0-9]+$/i, "").replace(/[\\/:*?"<>|]+/g, "-")} v${version + 1}.md`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  /* B | chat turns, each answer can change the doc */
+  const send = async (text: string) => {
+    const focus = quote ?? undefined;
+    const userTurn: ReviewChatTurn = { id: newId("m"), role: "user", text, focus };
+    const history = chat.map((t) => ({ role: t.role, content: t.focus ? `About: "${t.focus}"\n${t.text}` : t.text }));
+    update({ chat: [...chat, userTurn] });
+    setQuote(null);
+    setThinking(true);
+    const r = await ai.docChat(docToText(doc), history, text, focus);
+    setThinking(false);
+    const now = stateRef.current.reviews.find((x) => x.id === review.id);
+    const nowChat = now?.chat ?? [...chat, userTurn];
+    const nowDoc = now?.doc ?? doc;
+    if (!r.ok) return update({ chat: [...nowChat, { id: newId("m"), role: "assistant", text: r.message, failed: true }] });
+    const { blocks, landed } = applyEdits(nowDoc, r.data.changes);
+    const made: DocChange[] = landed.map((l) => ({ id: newId("ch"), why: l.edit.why ?? "", ids: l.ids, before: l.before }));
+    const missed = r.data.changes.length - landed.length;
+    update({
+      doc: blocks,
+      chat: [...nowChat, { id: newId("m"), role: "assistant", text: missed && !made.length ? `${r.data.reply}\nI could not place that change in the doc | Try highlighting the exact part` : r.data.reply, changes: made }],
+    });
+    if (made.length) flash(made.flatMap((c) => c.ids));
+  };
+  const undoChat = (c: DocChange) => {
+    update({ doc: undoChange(doc, c), chat: chat.map((t) => (t.changes?.some((x) => x.id === c.id) ? { ...t, changes: t.changes.map((x) => (x.id === c.id ? { ...x, undone: true } : x)) } : t)) });
+    const back = c.before[0]?.id;
+    if (back) flash([back]);
   };
 
-  const beforeScore = (label: string) => review.previous?.scores.find((p) => p.label.toLowerCase() === label.toLowerCase())?.value;
-  const marks = open.filter((s) => s.where).map((s) => ({ number: number(s), where: s.where! }));
-  const weakLabels = new Set((review.howItReads ?? []).filter((r) => r.level === "Weak").map((r) => r.label.toLowerCase()));
-  const behindWeak = open.filter((s) => weakLabels.has(READS_LABEL[s.category].toLowerCase()));
+  const exportPdf = async () => {
+    setExporting(true);
+    await exportDocPdf(doc, review.fileName).catch(() => undefined);
+    setExporting(false);
+  };
 
   const item = (s: ReviewSuggestion, tag?: string) => (
     <FeedbackItem
@@ -92,6 +176,10 @@ export default function Review() {
       body={s.body}
       busy={busy === s.id}
       note={errors[s.id] || undefined}
+      onShow={() => {
+        const b = s.where ? blockWith(doc, s.where) : undefined;
+        if (b) setFocusId(null), requestAnimationFrame(() => setFocusId(b.id));
+      }}
       onApply={() => void apply(s)}
       onDismiss={() => dispatch({ type: "review/feedback", id: review.id, suggestionId: s.id, value: "dismissed" })}
     />
@@ -104,95 +192,150 @@ export default function Review() {
           <button type="button" onClick={() => navigate("/review")} className="mb-2 flex w-fit items-center gap-1.5 text-label-s text-grey-300 cursor-pointer hover:text-grey-000">
             <ArrowLeft size={14} /> Reviews
           </button>
-          <h1 className="text-h2 text-grey-200">Review a case study</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-h2 text-grey-200">Review a case study</h1>
+            <span className="rounded-full border border-grey-700 px-2.5 py-1 text-label-xs text-grey-300">Version {mode}</span>
+          </div>
           <p className="truncate text-body-l text-grey-400">{subtitle}</p>
         </div>
         {status === "ready" && (
           <div className="flex shrink-0 items-center gap-2">
-            <Button variant="accent" icon={<RefreshCw size={14} />} onClick={() => setUploadOpen(true)}>
-              Upload new version
-            </Button>
-            <Button variant="primary" icon={<Download size={14} />} onClick={download} disabled={!review.revised} title={review.revised ? undefined : "Apply a suggestion first"}>
-              Download new version
+            {mode === "A" && (
+              <Button variant="accent" icon={<RefreshCw size={14} />} onClick={() => setUploadOpen(true)}>
+                Upload new version
+              </Button>
+            )}
+            <Button variant="primary" icon={<Download size={14} />} onClick={() => void exportPdf()} disabled={!doc.length || exporting} aria-busy={exporting}>
+              {exporting ? "Making your PDF" : "Export PDF"}
             </Button>
           </div>
         )}
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[1fr_340px] gap-5 xl:grid-cols-[1fr_400px]">
-        {text ? (
-          <DocPreview text={text} marks={status === "ready" ? marks : []} className="min-h-0" />
+      <div className={cn("grid min-h-0 flex-1 gap-5", mode === "B" ? "grid-cols-[1fr_380px] xl:grid-cols-[1fr_440px]" : "grid-cols-[1fr_340px] xl:grid-cols-[1fr_400px]")}>
+        {doc.length ? (
+          <DocEditor
+            doc={doc}
+            onEdit={onEdit}
+            marks={marks}
+            fresh={fresh}
+            changed={changed}
+            focusId={focusId}
+            onAsk={mode === "B" && status === "ready" ? (q) => setQuote(q) : undefined}
+            className="min-h-0"
+          />
         ) : (
-          <div className="flex items-center justify-center rounded-card border border-grey-800 text-label-m text-grey-400">{review.link ? "Opening the page" : "Nothing to show yet"}</div>
+          <div className="flex items-center justify-center rounded-card border border-grey-800 text-label-m text-grey-400">{review.link ? "Opening the page" : "Building your doc"}</div>
         )}
 
-        <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto pb-2">
-          {status === "reading" && <ReadingCard className="w-full!" steps={steps.length ? steps : [{ label: "Getting started", state: "Working" }]} />}
+        {mode === "B" && status === "ready" ? (
+          <ReviewChat
+            turns={chat}
+            thinking={thinking}
+            numbers={numbers}
+            focus={quote}
+            onClearFocus={() => setQuote(null)}
+            onSend={(t) => void send(t)}
+            onShow={(c) => c.ids[0] && (setFocusId(null), requestAnimationFrame(() => setFocusId(c.ids[0])))}
+            onUndo={undoChat}
+            className="min-h-0"
+          />
+        ) : (
+          <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto pb-2">
+            {status === "reading" && (
+              <ReadingCard
+                className="w-full!"
+                title={mode === "B" ? "Reading and fixing your case study" : "Reading your case study"}
+                subtitle={mode === "B" ? "Usually under two minutes" : undefined}
+                steps={steps.length ? steps : [{ label: "Getting started", state: "Working" }]}
+              />
+            )}
 
-          {status === "failed" && (
-            <div role="alert" className="flex flex-col gap-3 rounded-card border border-grey-700 bg-grey-900 p-5">
-              <h3 className="text-h5 text-grey-200">The review did not finish</h3>
-              <p className="text-body-s text-grey-400">{review.error || "Something went wrong | Try again"}</p>
-              <Button variant="primary" className="w-fit" onClick={() => dispatch({ type: "review/update", id: review.id, patch: { status: "reading", error: undefined } })}>
-                Try again
-              </Button>
-            </div>
-          )}
-
-          {status === "ready" && (
-            <>
-              {!!review.scores?.length && (
-                <div className="flex gap-2">
-                  {review.scores.map((s) => (
-                    <ScoreTile key={s.label} score={s} before={beforeScore(s.label)} />
-                  ))}
-                </div>
-              )}
-
-              <div role="radiogroup" aria-label="Review view" className="grid grid-cols-2 gap-0.5 rounded-field border border-grey-700 bg-grey-950 p-[3px]">
-                <Segment label={review.previous ? `Suggestions (${open.length} left)` : `Suggestions (${open.length})`} selected={tab === "Suggestions"} onSelect={() => setTab("Suggestions")} />
-                <Segment label="How it reads" selected={tab === "How it reads"} onSelect={() => setTab("How it reads")} />
+            {status === "failed" && (
+              <div role="alert" className="flex flex-col gap-3 rounded-card border border-grey-700 bg-grey-900 p-5">
+                <h3 className="text-h5 text-grey-200">The review did not finish</h3>
+                <p className="text-body-s text-grey-400">{review.error || "Something went wrong | Try again"}</p>
+                <Button variant="primary" className="w-fit" onClick={() => update({ status: "reading", error: undefined })}>
+                  Try again
+                </Button>
               </div>
+            )}
 
-              {tab === "Suggestions" ? (
-                <>
-                  <div className="flex items-center justify-between pt-1">
-                    <h2 className="text-label-l text-grey-200">{review.previous ? "Still to fix" : "Fix these first"}</h2>
-                    {shownCount > 0 && <Count tone={review.previous && doneCount ? "Success" : "Default"}>{`${doneCount} of ${shownCount} applied`}</Count>}
+            {status === "ready" && (
+              <>
+                {!!review.scores?.length && (
+                  <div className="flex gap-2">
+                    {review.scores.map((s) => (
+                      <ScoreTile key={s.label} score={s} before={review.previous?.scores.find((p) => p.label.toLowerCase() === s.label.toLowerCase())?.value} />
+                    ))}
                   </div>
-                  {open.map((s) => item(s))}
-                  {!open.length && (
-                    <p className="flex items-center gap-2 rounded-card border border-grey-800 p-4 text-label-m text-grey-300">
-                      <CircleCheck size={16} className="text-green-300" /> Nothing left to fix | Upload a new version to check it again
-                    </p>
-                  )}
-                  {[...applied, ...fixedBefore].map((s) => (
-                    <FeedbackItem key={`done-${s.id}`} className="w-full!" number={number(s)} category={s.category} title={s.title} body={s.fixedNote ? `${s.fixedNote}` : s.body} applied />
-                  ))}
-                  {dismissed.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => dismissed.forEach((s) => dispatch({ type: "review/feedback", id: review.id, suggestionId: s.id, value: null }))}
-                      className="w-fit text-label-s text-grey-400 cursor-pointer hover:text-grey-000"
-                    >
-                      {dismissed.length} dismissed | Bring {dismissed.length === 1 ? "it" : "them"} back
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>
-                  {!!review.howItReads?.length && <ScoreCard className="w-full!" scores={review.howItReads} />}
-                  <h2 className="pt-2 text-label-l text-grey-200">Behind the weak ratings</h2>
-                  {behindWeak.length ? (
-                    behindWeak.map((s) => item(s, READS_LABEL[s.category]))
-                  ) : (
-                    <p className="rounded-card border border-grey-800 p-4 text-label-m text-grey-300">Nothing open reads weak | Check Suggestions for the rest</p>
-                  )}
-                </>
-              )}
-            </>
-          )}
-        </aside>
+                )}
+
+                <div role="radiogroup" aria-label="Review view" className="grid grid-cols-2 gap-0.5 rounded-field border border-grey-700 bg-grey-950 p-[3px]">
+                  <Segment label={review.previous ? `Suggestions (${open.length} left)` : `Suggestions (${open.length})`} selected={tab === "Suggestions"} onSelect={() => setTab("Suggestions")} />
+                  <Segment label="How it reads" selected={tab === "How it reads"} onSelect={() => setTab("How it reads")} />
+                </div>
+
+                {tab === "Suggestions" ? (
+                  <>
+                    <div className="flex items-center justify-between pt-1">
+                      <h2 className="text-label-l text-grey-200">{review.previous ? "Still to fix" : "Fix these first"}</h2>
+                      {shownCount > 0 && <Count tone={doneCount ? "Success" : "Default"}>{`${doneCount} of ${shownCount} applied`}</Count>}
+                    </div>
+                    {open.map((s) => item(s))}
+                    {!open.length && (
+                      <p className="flex items-center gap-2 rounded-card border border-grey-800 p-4 text-label-m text-grey-300">
+                        <CircleCheck size={16} className="text-green-300" /> Nothing left to fix | Export your new version as a PDF
+                      </p>
+                    )}
+                    {applied.map((s) => (
+                      <FeedbackItem
+                        key={`done-${s.id}`}
+                        className="w-full!"
+                        number={number(s)}
+                        category={s.category}
+                        title={s.title}
+                        body={s.body}
+                        applied
+                        onUndo={review.appliedChanges?.[s.id] ? () => undoApplied(s) : undefined}
+                        onShow={() => {
+                          const first = review.appliedChanges?.[s.id]?.ids[0];
+                          if (first) setFocusId(null), requestAnimationFrame(() => setFocusId(first));
+                        }}
+                      />
+                    ))}
+                    {fixedBefore.map((s) => (
+                      <FeedbackItem key={`fixed-${s.id}`} className="w-full!" number={number(s)} category={s.category} title={s.title} body={s.fixedNote ?? s.body} applied />
+                    ))}
+                    {dismissed.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => dismissed.forEach((s) => dispatch({ type: "review/feedback", id: review.id, suggestionId: s.id, value: null }))}
+                        className="w-fit text-label-s text-grey-400 cursor-pointer hover:text-grey-000"
+                      >
+                        {dismissed.length} dismissed | Bring {dismissed.length === 1 ? "it" : "them"} back
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {!!review.howItReads?.length && <ScoreCard className="w-full!" scores={review.howItReads} />}
+                    <h2 className="pt-2 text-label-l text-grey-200">Behind the weak ratings</h2>
+                    {(() => {
+                      const weak = new Set((review.howItReads ?? []).filter((r) => r.level === "Weak").map((r) => r.label.toLowerCase()));
+                      const behind = open.filter((s) => weak.has(READS_LABEL[s.category].toLowerCase()));
+                      return behind.length ? (
+                        behind.map((s) => item(s, READS_LABEL[s.category]))
+                      ) : (
+                        <p className="rounded-card border border-grey-800 p-4 text-label-m text-grey-300">Nothing open reads weak | Check Suggestions for the rest</p>
+                      );
+                    })()}
+                  </>
+                )}
+              </>
+            )}
+          </aside>
+        )}
       </div>
 
       <UploadVersionModal open={uploadOpen} onClose={() => setUploadOpen(false)} review={review} />
@@ -236,6 +379,8 @@ function UploadVersionModal({ open, onClose, review }: { open: boolean; onClose:
         fileName: picked.file.name,
         text: picked.text,
         revised: undefined,
+        doc: undefined,
+        appliedChanges: {},
         link: undefined,
         status: "reading",
         error: undefined,

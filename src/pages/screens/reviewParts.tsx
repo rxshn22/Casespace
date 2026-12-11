@@ -190,7 +190,7 @@ export function useRunReview(review: Review | undefined) {
       if (review.mode === "B") {
         setSteps([
           { label: found, state: "Done" },
-          { label: "Reading it like a hiring manager and fixing what holds it back", state: "Working" },
+          { label: "Fixing what holds it back", state: "Working" },
         ]);
         const r = await aiRef.current.fixWholeDoc(text);
         if (!r.ok) return update({ status: "failed", error: r.message });
@@ -218,14 +218,14 @@ export function useRunReview(review: Review | undefined) {
       // 2A | scores and suggestions you accept one by one
       setSteps([
         { label: found, state: "Done" },
-        { label: "Checking how clearly your role, reasoning and results come across", state: "Working" },
+        { label: "Checking your role, reasoning and results", state: "Working" },
       ]);
       const prev = review.previous?.suggestions;
       const r = await aiRef.current.reviewText(text, prev);
       if (!r.ok) return update({ status: "failed", error: r.message });
       setSteps([
         { label: found, state: "Done" },
-        { label: "Checking how clearly your role, reasoning and results come across", state: "Done" },
+        { label: "Checking your role, reasoning and results", state: "Done" },
         { label: "Matching suggestions to your text", state: "Working" },
       ]);
       const fixed = new Map(r.data.fixed.map((f) => [f.id, f.note]));

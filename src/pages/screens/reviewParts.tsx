@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { DocChange, Review, ReviewScore, ReviewSuggestion } from "../../data/types";
+import type { DocChange, ReadLevel, Review, ReviewScore, ReviewSuggestion } from "../../data/types";
 import { cn } from "../../lib/cn";
 import { useStore } from "../../store/AppStore";
 import { useAi } from "../../services/useAi";
@@ -7,6 +7,8 @@ import { getFileBlob } from "../../services/fileStore";
 import { applyEdits, docFromPdf, docFromText, docToText } from "../../services/caseDoc";
 import { newId } from "../../store/AppStore";
 import type { StepItemState } from "../../components/ui/Progress";
+import { ChevronDown, CircleCheck, Sparkles } from "lucide-react";
+import { Button, Tag } from "../../components/ui";
 
 /*
   Review a case study | shared parts
@@ -190,7 +192,7 @@ export function useRunReview(review: Review | undefined) {
       if (review.mode === "B") {
         setSteps([
           { label: found, state: "Done" },
-          { label: "Reading it like a hiring manager and fixing what holds it back", state: "Working" },
+          { label: "Fixing what holds it back", state: "Working" },
         ]);
         const r = await aiRef.current.fixWholeDoc(text);
         if (!r.ok) return update({ status: "failed", error: r.message });
@@ -218,14 +220,14 @@ export function useRunReview(review: Review | undefined) {
       // 2A | scores and suggestions you accept one by one
       setSteps([
         { label: found, state: "Done" },
-        { label: "Checking how clearly your role, reasoning and results come across", state: "Working" },
+        { label: "Checking your role, reasoning and results", state: "Working" },
       ]);
       const prev = review.previous?.suggestions;
       const r = await aiRef.current.reviewText(text, prev);
       if (!r.ok) return update({ status: "failed", error: r.message });
       setSteps([
         { label: found, state: "Done" },
-        { label: "Checking how clearly your role, reasoning and results come across", state: "Done" },
+        { label: "Checking your role, reasoning and results", state: "Done" },
         { label: "Matching suggestions to your text", state: "Working" },
       ]);
       const fixed = new Map(r.data.fixed.map((f) => [f.id, f.note]));
@@ -256,3 +258,100 @@ export function shortDate(iso: string) {
 
 /** suggestions still open, in their shown order */
 export const openSuggestions = (r: Review) => (r.suggestions ?? []).filter((s) => !r.feedback[s.id]);
+
+/* ---------- how it reads, with the reason and a fix per row ---------- */
+
+type ReadRow = { label: string; level: ReadLevel; why?: string };
+
+export const readId = (label: string) => `r:${label}`;
+const CATEGORY_FOR = Object.fromEntries(Object.entries(READS_LABEL).map(([c, l]) => [l.toLowerCase(), c])) as Record<string, ReviewSuggestion["category"]>;
+
+/** a How it reads row as a suggestion, so Improve runs the same way Apply suggestion does */
+export function readSuggestion(row: ReadRow): ReviewSuggestion {
+  return {
+    id: readId(row.label),
+    category: CATEGORY_FOR[row.label.toLowerCase()] ?? "Structure",
+    title: `Make "${row.label}" read ${row.level === "Weak" ? "clearly" : "stronger"}`,
+    body: row.why || `This part reads ${row.level.toLowerCase()} | make it clear and specific, using what the case study already says`,
+  };
+}
+
+const LEVEL_TONE = { Weak: "Warning", Okay: "Neutral", Strong: "Success" } as const;
+
+/*
+  How it reads (asked for: show the reasoning and a way to improve)
+  grey-900 card, one row per part | click a row to open it: why it got that rating, then Improve, which rewrites that part in the doc
+  Weak rows start open | Improved rows show a green tag, Undo, and jump to the change
+*/
+export function ReadsList({
+  rows,
+  busy,
+  errors,
+  improved,
+  onImprove,
+  onUndo,
+  onShow,
+}: {
+  rows: ReadRow[];
+  busy: string | null;
+  errors: Record<string, string>;
+  improved: (label: string) => boolean;
+  onImprove: (row: ReadRow) => void;
+  onUndo: (row: ReadRow) => void;
+  onShow: (row: ReadRow) => void;
+}) {
+  const [open, setOpen] = useState<Set<string>>(() => new Set(rows.filter((r) => r.level === "Weak").map((r) => r.label)));
+  const toggle = (label: string) => setOpen((o) => (o.has(label) ? new Set([...o].filter((x) => x !== label)) : new Set([...o, label])));
+
+  return (
+    <div className="flex w-full flex-col rounded-card border border-grey-700 bg-grey-900 p-2">
+      <h3 className="px-3 pb-1 pt-3 text-label-l font-semibold text-grey-200">How it reads</h3>
+      {rows.map((r) => {
+        const id = readId(r.label);
+        const isOpen = open.has(r.label);
+        const done = improved(r.label);
+        const working = busy === id;
+        return (
+          <div key={r.label} className={cn("rounded-field transition-colors duration-hover", isOpen && "bg-grey-950")}>
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              onClick={() => toggle(r.label)}
+              className="flex w-full items-center gap-3 rounded-field px-3 py-2.5 text-left cursor-pointer transition-colors duration-hover hover:bg-grey-800/60"
+            >
+              <span className="min-w-0 flex-1 text-label-m text-grey-100">{r.label}</span>
+              {done ? <Tag tone="Success">Improved</Tag> : <Tag tone={LEVEL_TONE[r.level]}>{r.level}</Tag>}
+              <ChevronDown size={14} className={cn("shrink-0 text-grey-400 transition-transform duration-state", isOpen && "rotate-180")} />
+            </button>
+            {isOpen && (
+              <div className="flex flex-col gap-3 px-3 pb-3.5 pt-0.5 animate-rise motion-reduce:animate-none">
+                <p className="text-body-s text-grey-300">{r.why || (r.level === "Strong" ? "This part already comes across clearly" : "The AI did not say why | Improve asks it to fix this part")}</p>
+                {done ? (
+                  <div className="flex items-center gap-3">
+                    <button type="button" onClick={() => onShow(r)} className="flex items-center gap-1.5 text-label-s text-green-300 cursor-pointer hover:text-green-200">
+                      <CircleCheck size={14} /> See the change
+                    </button>
+                    <button type="button" onClick={() => onUndo(r)} className="text-label-s text-grey-400 cursor-pointer hover:text-grey-000">
+                      Undo
+                    </button>
+                  </div>
+                ) : (
+                  r.level !== "Strong" && (
+                    <Button variant="accent" className="w-fit" icon={<Sparkles size={14} />} onClick={() => onImprove(r)} disabled={!!busy} aria-busy={working}>
+                      {working ? "Improving" : `Improve ${r.label.toLowerCase()}`}
+                    </Button>
+                  )
+                )}
+                {errors[id] && (
+                  <p role="alert" className="text-label-s text-red-300">
+                    {errors[id]}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}

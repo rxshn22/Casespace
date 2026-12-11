@@ -246,6 +246,9 @@
   --animate-dissolve: dissolve var(--motion-state) var(--motion-easing);
   --animate-rise: rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-sheen: sheen 3.2s ease-in-out infinite;
+  /* Review doc | a light sweeps across the part the AI is rewriting, and along the top of the doc while it works */
+  --animate-rewrite: rewrite 1.5s ease-in-out infinite;
+  --animate-rewrite-glow: rewrite-glow 1.5s ease-in-out infinite;
   --animate-question-ring: question-ring 2.7s infinite;
   --animate-dot-drift: dot-drift 2s linear infinite;
   --animate-loader-blink: loader-blink 1300ms linear infinite;
@@ -282,6 +285,16 @@
   }
 
   /* a light band sweeping across a tile, then resting */
+  @keyframes rewrite {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(100%); }
+  }
+
+  @keyframes rewrite-glow {
+    0%, 100% { box-shadow: 0 0 0 1px var(--primary-tint-40), 0 0 0 0 var(--primary-tint-16); }
+    50% { box-shadow: 0 0 0 1px var(--primary-300), 0 0 24px 2px var(--primary-tint-40); }
+  }
+
   @keyframes sheen {
     0% { transform: translateX(-120%); }
     45%, 100% { transform: translateX(120%); }

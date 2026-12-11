@@ -110,13 +110,14 @@ export type StepItemState = "Done" | "Working";
 
 export function StepItem({ state, label, className }: { state: StepItemState; label: string; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5 overflow-hidden", className)}>
+    <span className={cn("inline-flex items-start gap-2.5", className)}>
       {state === "Done" ? (
-        <CircleCheck size={16} className="shrink-0 text-green-300" />
+        <CircleCheck size={16} className="mt-0.5 shrink-0 text-green-300" />
       ) : (
-        <LoaderCircle size={16} className="shrink-0 animate-spin text-grey-400 motion-reduce:animate-none" />
+        <LoaderCircle size={16} className="mt-0.5 shrink-0 animate-spin text-grey-400 motion-reduce:animate-none" />
       )}
-      <span className={cn("whitespace-nowrap text-label-m", state === "Done" ? "text-grey-100" : "text-grey-400")}>{label}</span>
+      {/* long steps wrap onto a second line instead of being cut off */}
+      <span className={cn("min-w-0 text-label-m", state === "Done" ? "text-grey-100" : "text-grey-400")}>{label}</span>
     </span>
   );
 }

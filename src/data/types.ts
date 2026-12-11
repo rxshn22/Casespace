@@ -117,7 +117,7 @@ export type Review = {
   createdAt: string;
   scores?: ReviewScore[];
   suggestions?: ReviewSuggestion[];
-  howItReads?: { label: string; level: ReadLevel }[];
+  howItReads?: { label: string; level: ReadLevel; /** why it got that rating */ why?: string }[];
   feedback: Record<string, "applied" | "dismissed">;
   /** the case study text that was reviewed | a pasted link keeps the text read from the page */
   text?: string;

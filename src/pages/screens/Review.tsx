@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CircleCheck, Download, FileText, RefreshCw } from "lucide-react";
 import { Button, Count, Modal, Segment } from "../../components/ui";
-import { Dropzone, FeedbackItem, ReadingCard, ScoreCard } from "../../components/content";
+import { Dropzone, FeedbackItem, ReadingCard } from "../../components/content";
 import { useStore } from "../../store/AppStore";
 import { useAi } from "../../services/useAi";
 import { extractText, saveFile } from "../../services/fileStore";
@@ -12,7 +12,7 @@ import { DocEditor, type DocMark } from "./reviewDoc";
 import { ReviewChat } from "./reviewChat";
 import type { DocChange, Review as ReviewT, ReviewChatTurn, ReviewSuggestion } from "../../data/types";
 import { newId } from "../../store/AppStore";
-import { openSuggestions, READS_LABEL, ScoreTile, useRunReview } from "./reviewParts";
+import { openSuggestions, READS_LABEL, ReadsList, readId, readSuggestion, ScoreTile, useRunReview } from "./reviewParts";
 
 /*
   /#/review/:id | App Shell, Review a case study highlighted
@@ -44,6 +44,7 @@ export default function Review() {
   const freshTimer = useRef<number | undefined>(undefined);
   // the latest store, for answers that land after the doc changed
   const stateRef = useRef(state);
+  const lastFocus = useRef<string | null>(null);
   stateRef.current = state;
 
   // reviews made before the doc existed get one from their text
@@ -103,6 +104,10 @@ export default function Review() {
               ? `${review.fileName}, ${open.length} ${open.length === 1 ? "suggestion" : "suggestions"} to make the story land faster`
               : `${review.fileName}, nothing left to fix | export your new version`;
 
+  // the part being rewritten right now: the suggestion being applied (A), or the text they highlighted (B)
+  const busySuggestion = busy ? (suggestions.find((x) => x.id === busy) ?? (review.howItReads ?? []).map(readSuggestion).find((x) => x.id === busy)) : undefined;
+  const workingId = busySuggestion?.where ? blockWith(doc, busySuggestion.where)?.id : thinking ? (lastFocus.current ? blockWith(doc, lastFocus.current)?.id : undefined) : undefined;
+
   const onEdit = (blockId: string, text: string) => update({ doc: doc.map((b) => (b.id === blockId ? { ...b, text } : b)) });
 
   /* A | accept one suggestion, the doc changes right there */
@@ -133,6 +138,7 @@ export default function Review() {
   /* B | chat turns, each answer can change the doc */
   const send = async (text: string) => {
     const focus = quote ?? undefined;
+    lastFocus.current = focus ?? null;
     const userTurn: ReviewChatTurn = { id: newId("m"), role: "user", text, focus };
     const history = chat.map((t) => ({ role: t.role, content: t.focus ? `About: "${t.focus}"\n${t.text}` : t.text }));
     update({ chat: [...chat, userTurn] });
@@ -221,6 +227,8 @@ export default function Review() {
             fresh={fresh}
             changed={changed}
             focusId={focusId}
+            workingId={workingId}
+            busy={!!busy || thinking}
             onAsk={mode === "B" && status === "ready" ? (q) => setQuote(q) : undefined}
             className="min-h-0"
           />
@@ -319,7 +327,20 @@ export default function Review() {
                   </>
                 ) : (
                   <>
-                    {!!review.howItReads?.length && <ScoreCard className="w-full!" scores={review.howItReads} />}
+                    {!!review.howItReads?.length && (
+                      <ReadsList
+                        rows={review.howItReads}
+                        busy={busy}
+                        errors={errors}
+                        improved={(label) => review.feedback[readId(label)] === "applied"}
+                        onImprove={(row) => void apply(readSuggestion(row))}
+                        onUndo={(row) => undoApplied(readSuggestion(row))}
+                        onShow={(row) => {
+                          const first = review.appliedChanges?.[readId(row.label)]?.ids[0];
+                          if (first) setFocusId(null), requestAnimationFrame(() => setFocusId(first));
+                        }}
+                      />
+                    )}
                     <h2 className="pt-2 text-label-l text-grey-200">Behind the weak ratings</h2>
                     {(() => {
                       const weak = new Set((review.howItReads ?? []).filter((r) => r.level === "Weak").map((r) => r.label.toLowerCase()));

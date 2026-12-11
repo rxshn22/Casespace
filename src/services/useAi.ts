@@ -37,7 +37,7 @@ export function useAi(projectId?: string) {
         return ai.reviewCaseStudy(text);
       },
       /** previous: the earlier version's suggestions, for Upload new version */
-      reviewText: (text: string, previous?: ReviewSuggestion[]) => ai.reviewCaseStudy(text, "", previous),
+      reviewText: (text: string, previous?: ReviewSuggestion[], images?: string[]) => ai.reviewCaseStudy(text, "", previous, images),
       applySuggestion: ai.applySuggestion,
       suggestionEdits: ai.suggestionEdits,
       fixWholeDoc: ai.fixWholeDoc,

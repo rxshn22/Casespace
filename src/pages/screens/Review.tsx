@@ -6,7 +6,7 @@ import { Dropzone, FeedbackItem, ReadingCard } from "../../components/content";
 import { useStore } from "../../store/AppStore";
 import { useAi } from "../../services/useAi";
 import { extractText, saveFile } from "../../services/fileStore";
-import { applyEdits, blockWith, docFromText, docToText, exportDocPdf, undoChange } from "../../services/caseDoc";
+import { applyEdits, blockWith, docFromText, docImages, docToText, exportDocPdf, undoChange } from "../../services/caseDoc";
 import { cn } from "../../lib/cn";
 import { DocEditor, type DocMark } from "./reviewDoc";
 import { ReviewChat } from "./reviewChat";
@@ -125,7 +125,8 @@ export default function Review() {
       const now = stateRef.current.reviews.find((x) => x.id === review.id);
       if (!now?.doc || !now.scores) return;
       setScoring(true);
-      const r = await ai.rescoreDoc(docToText(now.doc), { scores: now.scores, howItReads: now.howItReads ?? [] }, fixes);
+      const images = await docImages(now.doc).catch(() => []);
+      const r = await ai.rescoreDoc(docToText(now.doc), { scores: now.scores, howItReads: now.howItReads ?? [] }, fixes, images);
       setScoring(false);
       if (!r.ok) return;
       // a fix only ever raises a score | an undo or the student's own edit can lower it

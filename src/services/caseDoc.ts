@@ -290,6 +290,32 @@ export function undoChange(blocks: DocBlock[], change: { ids: string[]; before: 
   return blocks.filter((b) => before.has(b.id) || !change.ids.includes(b.id)).map((b) => (before.has(b.id) ? { ...before.get(b.id)! } : b));
 }
 
+/**
+  The doc's visuals for the AI to look at, in doc order | at most `max`, spread across the doc when there are more,
+  shrunk to 640 wide JPEG so a request stays small
+*/
+export async function docImages(blocks: DocBlock[], max = 6): Promise<string[]> {
+  const all = blocks.filter((b) => b.kind === "image" && b.imageId);
+  const pick = all.length <= max ? all : Array.from({ length: max }, (_, i) => all[Math.round((i * (all.length - 1)) / (max - 1))]);
+  const out: string[] = [];
+  for (const b of pick) {
+    const blob = await getFileBlob(b.imageId!).catch(() => null);
+    if (!blob) continue;
+    try {
+      const bmp = await createImageBitmap(blob);
+      const k = Math.min(1, 640 / bmp.width);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(bmp.width * k);
+      canvas.height = Math.round(bmp.height * k);
+      canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      out.push(canvas.toDataURL("image/jpeg", 0.7));
+    } catch {
+      /* an image that will not decode is skipped */
+    }
+  }
+  return out;
+}
+
 /* ---------- export ---------- */
 
 export async function imageUrl(imageId: string) {

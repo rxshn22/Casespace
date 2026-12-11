@@ -4,7 +4,7 @@ import { cn } from "../../lib/cn";
 import { useStore } from "../../store/AppStore";
 import { useAi } from "../../services/useAi";
 import { getFileBlob } from "../../services/fileStore";
-import { applyEdits, docFromPdf, docFromText, docToText } from "../../services/caseDoc";
+import { applyEdits, docFromPdf, docFromText, docImages, docToText } from "../../services/caseDoc";
 import { newId } from "../../store/AppStore";
 import type { StepItemState } from "../../components/ui/Progress";
 import { ChevronDown, CircleCheck, Info, Sparkles } from "lucide-react";
@@ -240,9 +240,11 @@ export function useRunReview(review: Review | undefined) {
         update({ doc, text: docToText(doc) });
       }
       const text = docToText(doc);
+      // the AI looks at the visuals too, so it can judge them and write captions
+      const images = await docImages(doc).catch(() => []);
       const sections = doc.filter((b) => b.kind === "heading").length;
-      const images = doc.filter((b) => b.kind === "image").length;
-      const found = `Found ${sections || "the"} ${sections === 1 ? "section" : "sections"}${images ? `, ${images} ${images === 1 ? "visual" : "visuals"}` : ""} | ${text.split(/\s+/).length} words`;
+      const visuals = doc.filter((b) => b.kind === "image").length;
+      const found = `Found ${sections || "the"} ${sections === 1 ? "section" : "sections"}${visuals ? `, ${visuals} ${visuals === 1 ? "visual" : "visuals"}` : ""} | ${text.split(/\s+/).length} words`;
 
       // 2B | fixed in one go, every change with its reason, as the first chat message
       if (review.mode === "B") {
@@ -250,7 +252,7 @@ export function useRunReview(review: Review | undefined) {
           { label: found, state: "Done" },
           { label: "Fixing what holds it back", state: "Working" },
         ]);
-        const r = await aiRef.current.fixWholeDoc(text);
+        const r = await aiRef.current.fixWholeDoc(text, images);
         if (!r.ok) return update({ status: "failed", error: r.message });
         const { blocks, landed } = applyEdits(doc, r.data.changes);
         const changes: DocChange[] = landed.map((l) => ({ id: newId("ch"), why: l.edit.why ?? "", ids: l.ids, before: l.before }));
@@ -279,7 +281,7 @@ export function useRunReview(review: Review | undefined) {
         { label: "Checking your role, reasoning and results", state: "Working" },
       ]);
       const prev = review.previous?.suggestions;
-      const r = await aiRef.current.reviewText(text, prev);
+      const r = await aiRef.current.reviewText(text, prev, images);
       if (!r.ok) return update({ status: "failed", error: r.message });
       setSteps([
         { label: found, state: "Done" },

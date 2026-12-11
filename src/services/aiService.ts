@@ -378,17 +378,37 @@ export const canSeeImages = (s = getAiSettings()) => useProxy(s);
 export const systemPrompt = (context: string, extra?: string) => system(context, extra);
 
 /** one question with the context as the system message */
-async function ask(context: string, prompt: string, maxTokens: number, extra?: string) {
+async function ask(context: string, prompt: string, maxTokens: number, extra?: string, images?: string[]) {
   return complete(
     [
       { role: "system", content: system(context, extra) },
-      { role: "user", content: prompt },
+      { role: "user", content: prompt, ...(images?.length ? { images } : {}) },
     ],
     maxTokens,
   );
 }
 
 const asText = (r: AiResult<string>): AiResult<string> => (r.ok ? { ok: true, text: cleanText(r.text), data: cleanText(r.text) } : r);
+
+/*
+  How a design hiring manager reads a case study | shared by review, fixes, chat and rescoring so they judge the same way
+  Each line is a thing a reader looks for in under a minute, and what weak looks like
+*/
+const CASE_RUBRIC = [
+  "HOW A HIRING MANAGER READS A UX CASE STUDY (judge and fix against this)",
+  "1 Problem | who exactly has it, how often, what it costs them, with evidence | weak: 'X is hard' or 'a big problem'",
+  "2 Role | what THIS student owned, on a team say who did what | weak: 'we' everywhere, a solo project that never says so",
+  "3 Research to insight | what they did, how many people, and what they LEARNED (2-3 specific findings) | weak: methods listed with no findings",
+  "4 Insight to decision | each key design decision traces back to a finding, with the option they did not pick and why | weak: features listed with no reason",
+  "5 Process with outcomes | each step says what changed because of it | weak: 'Empathize, Define, Ideate' or 'then we sketched'",
+  "6 Results | what was tested, with whom, numbers (task success, time, SEQ, quotes) and what changed after | weak: 'users liked it', future claims, no test",
+  "7 Reflection | what they would do differently, what they learned | weak: none, or 'thank you'",
+  "8 Story and scanning | problem first, outcome visible early, short paragraphs, headings that say something | weak: final screens before the problem, a wall of features",
+  "9 Visuals | every visual has a caption saying what to notice | weak: images dropped in with no words",
+  "Before asking for a new fact, look for it elsewhere in the case study (a number in a table, a finding on another page) and move it where it belongs",
+].join("\n");
+
+const IMAGE_NOTE = "The images attached are the case study's visuals, in the order of its [Image: ...] lines | look at them to judge the visuals and to write captions that say what each one shows";
 
 /* ---------- public API (use through useAi) ---------- */
 
@@ -423,31 +443,37 @@ export type ReviewResult = {
   Review a case study the student uploaded or pasted
   previous: the earlier version's suggestions, so the model says which ones the new upload fixed
 */
-export async function reviewCaseStudy(caseStudyText: string, context = "", previous?: ReviewSuggestion[]): Promise<AiResult<ReviewResult>> {
-  const text = caseStudyText.slice(0, 20_000);
+export async function reviewCaseStudy(caseStudyText: string, context = "", previous?: ReviewSuggestion[], images?: string[]): Promise<AiResult<ReviewResult>> {
+  const text = caseStudyText.slice(0, 24_000);
   const r = await ask(
     context,
     [
       "Review this case study the way a design hiring manager would | Answer in exactly this format and nothing else",
+      CASE_RUBRIC,
+      "",
       "SCORES | Clarity <1-10> | Story <1-10> | Visuals <1-10>",
-      "READS | Your role <Weak|Okay|Strong> | Reasoning behind decisions <Weak|Okay|Strong> | Process <Weak|Okay|Strong> | Visuals <Weak|Okay|Strong> | Results <Weak|Okay|Strong>",
+      "Scoring: 9-10 ready for a top studio, 7-8 solid with gaps, 5-6 the work is there but the reader has to dig, 3-4 key parts missing, 1-2 barely a case study | be honest, most student drafts land 3-6",
       "Then 3 lines, one per score: SCOREWHY | <Clarity|Story|Visuals> | <why it got that score and what would raise it, under 30 words, talk to the student as you>",
+      "READS | Your role <Weak|Okay|Strong> | Reasoning behind decisions <Weak|Okay|Strong> | Process <Weak|Okay|Strong> | Visuals <Weak|Okay|Strong> | Results <Weak|Okay|Strong>",
       "Then 5 lines, one per READS row, why it got that rating: WHY | <row name> | <under 22 words, point at what the case study says or leaves out, talk to the student as you>",
       ...(previous?.length
         ? [
             "FIXED | <id>: <what changed, under 15 words> | <id>: <what changed> ... list only earlier suggestions this version really fixed, or FIXED | none",
             "Then one line per thing that still needs work, earlier suggestions that are not fixed included, at most 6:",
           ]
-        : ["Then 3 to 6 lines, one suggestion each, most important first:"]),
-      "<Structure|Reasoning|Impact|Role|Visuals> | <title under 8 words> | <what to change, under 30 words, talk to the student as you> | <the exact words, under 12, copied from the case study where the fix goes, or none>",
-      "Judge Visuals only from what the text says about images, mark it Okay if you cannot tell",
+        : ["Then 4 to 6 lines, one suggestion each, the one that would change a hiring manager's mind most first:"]),
+      "<Structure|Reasoning|Impact|Role|Visuals> | <title under 8 words, says the fix not the problem> | <under 40 words: quote or name the exact part, say what is weak about it, then say what to write instead with a short example in the student's voice> | <the exact words, under 12, copied from the case study where the fix goes, or none>",
+      "Every suggestion is about THIS case study, never generic advice | two suggestions never cover the same part",
+      images?.length ? IMAGE_NOTE : "Judge Visuals only from what the text says about images, mark it Okay if you cannot tell",
       "Point at what is really in the text | never claim something is missing when it is there",
       ...(previous?.length ? ["", "EARLIER VERSION SUGGESTIONS", ...previous.map((p) => `${p.id} | ${p.category} | ${p.title} | ${p.body}`)] : []),
       "",
       "CASE STUDY",
       text,
     ].join("\n"),
-    1300,
+    1600,
+    undefined,
+    images,
   );
   if (!r.ok) return r;
   const parsed = parseReview(r.text, text, previous);
@@ -465,8 +491,11 @@ export async function applySuggestion(caseStudyText: string, suggestion: { title
   const r = await ask(
     "",
     [
-      "Apply this suggestion to the case study below with the smallest edits that do it",
+      "Apply this suggestion to the case study below, the way a strong design mentor would edit it",
       `SUGGESTION: ${suggestion.title} | ${suggestion.body}${suggestion.where ? ` | about: "${suggestion.where}"` : ""}`,
+      "Fix it properly, not cosmetically: if the suggestion asks for a reason, a finding or a result, write that sentence | 1 to 3 edits, each adds or rewrites a sentence or two, keep everything else",
+      "Use facts already in the case study first (a number, a finding, a quote from another section) | only use a [placeholder] for facts that are nowhere in it",
+      CASE_RUBRIC,
       "Answer with JSON only: {\"edits\":[{\"find\":\"<exact text copied from the case study, a whole sentence or heading>\",\"replace\":\"<the new text that takes its place>\"}]}",
       "To add something, find the sentence it goes after and replace it with that sentence plus the new text | to move something, delete it with an empty replace and add it where it belongs",
       "Write in the student's own voice | keep every fact | when the fix needs a fact the text does not have, write a short [placeholder in brackets] for the student to fill in, never invent numbers, quotes or results",
@@ -506,11 +535,14 @@ export async function rescoreDoc(
   docText: string,
   before: { scores: ReviewScore[]; howItReads: { label: string; level: ReadLevel }[] },
   fixes: string[],
+  images?: string[],
 ): Promise<AiResult<{ scores: ReviewScore[]; howItReads: { label: string; level: ReadLevel; why?: string }[] }>> {
   const r = await ask(
     "",
     [
       "Score this case study again the way a design hiring manager would, after the student made changes | Answer in exactly this format and nothing else",
+      CASE_RUBRIC,
+      "Scoring: 9-10 ready for a top studio, 7-8 solid with gaps, 5-6 the work is there but the reader has to dig, 3-4 key parts missing, 1-2 barely a case study",
       "SCORES | Clarity <1-10> | Story <1-10> | Visuals <1-10>",
       "READS | Your role <Weak|Okay|Strong> | Reasoning behind decisions <Weak|Okay|Strong> | Process <Weak|Okay|Strong> | Visuals <Weak|Okay|Strong> | Results <Weak|Okay|Strong>",
       "Then 3 lines: SCOREWHY | <Clarity|Story|Visuals> | <why it has that score now and what would raise it, under 30 words, talk to the student as you>",
@@ -518,12 +550,14 @@ export async function rescoreDoc(
       `BEFORE | ${before.scores.map((x) => `${x.label} ${x.value}`).join(" | ")} | ${before.howItReads.map((x) => `${x.label} ${x.level}`).join(" | ")}`,
       `CHANGES MADE | ${fixes.join(" | ") || "edits by the student"}`,
       "A change that fixes a weakness raises that score | a [placeholder in brackets] the student still has to fill counts as half a fix | only lower a score if the text really got worse",
-      "Judge Visuals only from what the text says about images",
+      images?.length ? IMAGE_NOTE : "Judge Visuals only from what the text says about images",
       "",
       "CASE STUDY",
       docText.slice(0, 24_000),
     ].join("\n"),
-    900,
+    1200,
+    undefined,
+    images,
   );
   if (!r.ok) return r;
   const { scores, howItReads } = parseScores(r.text);
@@ -538,7 +572,9 @@ export type DocEditOut = { find: string; replace: string; why?: string };
 const EDIT_RULES = [
   "Each find is exact text copied from ONE paragraph or heading of the case study (no # marks), long enough to be unique | never span two paragraphs",
   "To add something, find the sentence it goes after and replace it with that sentence plus the new text | start a new paragraph with a blank line, a new section with a blank line and ## Heading",
-  "Write in the student's own voice, first person | keep every fact | when a fix needs a fact the case study does not have (a number, a quote, a result, a date), write a short [placeholder in brackets] for the student to fill in, never invent it",
+  "Write in the student's own voice, first person, plain and specific, the way they already write | no buzzwords (seamless, leverage, delightful, robust) | keep every fact",
+  "When a fix needs a fact the case study does not have (a number, a quote, a result, a date), write a placeholder that says exactly what goes there, like [number of survey responses] or [task success rate in round 2], never invent it",
+  "To caption a visual, find the sentence right before its [Image: ...] line and add the caption after it, starting with 'Below:'",
 ];
 
 function parseJson<T>(text: string): T | null {
@@ -560,8 +596,11 @@ export async function suggestionEdits(docText: string, suggestion: { title: stri
   const r = await ask(
     "",
     [
-      "Apply this suggestion to the case study below with the smallest edits that do it",
+      "Apply this suggestion to the case study below, the way a strong design mentor would edit it",
       `SUGGESTION: ${suggestion.title} | ${suggestion.body}${suggestion.where ? ` | about: "${suggestion.where}"` : ""}`,
+      "Fix it properly, not cosmetically: if the suggestion asks for a reason, a finding or a result, write that sentence | 1 to 3 edits, each adds or rewrites a sentence or two, keep everything else",
+      "Use facts already in the case study first (a number, a finding, a quote from another section) | only use a [placeholder] for facts that are nowhere in it",
+      CASE_RUBRIC,
       'Answer with JSON only: {"edits":[{"find":"...","replace":"..."}]}',
       ...EDIT_RULES,
       "",
@@ -579,21 +618,28 @@ export async function suggestionEdits(docText: string, suggestion: { title: stri
 export type FixAllResult = { summary: string; changes: DocEditOut[] };
 
 /** Version B | reviews the case study and fixes it in one go, every change with the reason behind it */
-export async function fixWholeDoc(docText: string): Promise<AiResult<FixAllResult>> {
+export async function fixWholeDoc(docText: string, images?: string[]): Promise<AiResult<FixAllResult>> {
   const r = await ask(
     "",
     [
-      "You are a design hiring manager reviewing a student's UX case study, then fixing it yourself",
-      "Find what weakens it most: unclear problem, the student's role hidden, decisions without the reason behind them, research with no findings, no results or metrics, a story out of order, process listed with no outcome, visuals with no caption",
-      "Fix the 5 to 9 most important things directly in the text",
-      'Answer with JSON only: {"summary":"<2 sentences to the student: what was holding it back and what you changed, talk to them as you>","changes":[{"why":"<the reason for this change, under 25 words, as you>","find":"...","replace":"..."}]}',
-      "Order changes as they appear in the case study",
+      "You are a senior design hiring manager and mentor | read this student's UX case study, decide what would stop you from interviewing them, then fix it yourself",
+      CASE_RUBRIC,
+      "",
+      "First think it through on your own: which rubric points are weakest, and which facts elsewhere in the case study can fix them | then make the 6 to 10 changes that matter most, biggest first in your thinking",
+      "Every change must make a real difference to a reader (a reason, a finding, a result, the student's role, a caption, a clearer problem) | no cosmetic rewording, no rewriting parts that already work",
+      images?.length ? IMAGE_NOTE : "",
+      'Answer with JSON only: {"summary":"<what was holding it back most and what you changed, 2-3 short sentences, talk to the student as you, name the case study\'s own parts>","changes":[{"why":"<what was weak and how this fixes it, under 25 words, as you>","find":"...","replace":"..."}]}',
+      "List changes in the order they appear in the case study",
       ...EDIT_RULES,
       "",
       "CASE STUDY",
       docText.slice(0, 24_000),
-    ].join("\n"),
-    4000,
+    ]
+      .filter((l) => l !== "")
+      .join("\n"),
+    5000,
+    undefined,
+    images,
   );
   if (!r.ok) return r;
   let out = parseJson<{ summary?: unknown; changes?: unknown }>(r.text);
@@ -623,9 +669,12 @@ export async function docChat(docText: string, history: ChatMessage[], message: 
         content: system(
           "",
           [
-            "You are helping a design student improve their UX case study, which is below | you can change it",
-            'Answer with JSON only: {"reply":"<what you did or your answer, under 70 words, talk to them as you>","changes":[{"why":"<under 20 words>","find":"...","replace":"..."}]}',
-            "Use changes only when they ask for a change or agree to one, otherwise changes is []",
+            "You are a senior design mentor helping a student improve their UX case study, which is below in its current state | you can change it",
+            CASE_RUBRIC,
+            'Answer with JSON only: {"reply":"<your answer, under 90 words, talk to them as you, say what you changed and why, or answer their question with a concrete next step>","changes":[{"why":"<under 20 words>","find":"...","replace":"..."}]}',
+            "When they ask for a change or agree to one, make it | when they ask a question (why, what is weak, is this good), answer it honestly with specifics from their case study and leave changes as []",
+            "When they highlighted a part, change only that part unless they ask for more | when they give you a fact (a number, a finding), put it in the right place",
+            "If what they ask would make it worse for a hiring manager, say so in one line and offer the better option",
             ...EDIT_RULES,
             "",
             "CASE STUDY",
@@ -633,10 +682,10 @@ export async function docChat(docText: string, history: ChatMessage[], message: 
           ].join("\n"),
         ),
       },
-      ...history.slice(-8),
+      ...history.slice(-10),
       { role: "user", content: focus ? `About this part: "${focus}"\n${message}` : message },
     ],
-    2500,
+    3000,
   );
   if (!r.ok) return r;
   const out = parseJson<{ reply?: unknown; changes?: unknown }>(r.text);

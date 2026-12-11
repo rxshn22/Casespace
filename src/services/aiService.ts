@@ -431,6 +431,7 @@ export async function reviewCaseStudy(caseStudyText: string, context = "", previ
       "Review this case study the way a design hiring manager would | Answer in exactly this format and nothing else",
       "SCORES | Clarity <1-10> | Story <1-10> | Visuals <1-10>",
       "READS | Your role <Weak|Okay|Strong> | Reasoning behind decisions <Weak|Okay|Strong> | Process <Weak|Okay|Strong> | Visuals <Weak|Okay|Strong> | Results <Weak|Okay|Strong>",
+      "Then 3 lines, one per score: SCOREWHY | <Clarity|Story|Visuals> | <why it got that score and what would raise it, under 30 words, talk to the student as you>",
       "Then 5 lines, one per READS row, why it got that rating: WHY | <row name> | <under 22 words, point at what the case study says or leaves out, talk to the student as you>",
       ...(previous?.length
         ? [
@@ -494,6 +495,40 @@ export async function applySuggestion(caseStudyText: string, suggestion: { title
   }
   if (!applied) return { ok: false, error: "bad-response", message: "The AI could not find where to make this change | Try again, or edit it yourself" };
   return { ok: true, text: `${applied} ${applied === 1 ? "change" : "changes"}`, data: out };
+}
+
+/**
+  Scores the case study again after fixes went in (version A) | the scores and How it reads move with the doc
+  before: the scores and ratings it had, fixes: what was changed since, so the model judges what changed
+  [placeholders] still to fill count as half done
+*/
+export async function rescoreDoc(
+  docText: string,
+  before: { scores: ReviewScore[]; howItReads: { label: string; level: ReadLevel }[] },
+  fixes: string[],
+): Promise<AiResult<{ scores: ReviewScore[]; howItReads: { label: string; level: ReadLevel; why?: string }[] }>> {
+  const r = await ask(
+    "",
+    [
+      "Score this case study again the way a design hiring manager would, after the student made changes | Answer in exactly this format and nothing else",
+      "SCORES | Clarity <1-10> | Story <1-10> | Visuals <1-10>",
+      "READS | Your role <Weak|Okay|Strong> | Reasoning behind decisions <Weak|Okay|Strong> | Process <Weak|Okay|Strong> | Visuals <Weak|Okay|Strong> | Results <Weak|Okay|Strong>",
+      "Then 3 lines: SCOREWHY | <Clarity|Story|Visuals> | <why it has that score now and what would raise it, under 30 words, talk to the student as you>",
+      "Then 5 lines: WHY | <READS row name> | <under 22 words, why it reads that way now>",
+      `BEFORE | ${before.scores.map((x) => `${x.label} ${x.value}`).join(" | ")} | ${before.howItReads.map((x) => `${x.label} ${x.level}`).join(" | ")}`,
+      `CHANGES MADE | ${fixes.join(" | ") || "edits by the student"}`,
+      "A change that fixes a weakness raises that score | a [placeholder in brackets] the student still has to fill counts as half a fix | only lower a score if the text really got worse",
+      "Judge Visuals only from what the text says about images",
+      "",
+      "CASE STUDY",
+      docText.slice(0, 24_000),
+    ].join("\n"),
+    900,
+  );
+  if (!r.ok) return r;
+  const { scores, howItReads } = parseScores(r.text);
+  if (!scores.length) return fail("bad-response");
+  return { ok: true, text: "rescored", data: { scores, howItReads } };
 }
 
 /* ---------- review docs (Review a case study, versions A and B) ---------- */
@@ -688,7 +723,8 @@ function locate(phrase: string | undefined, text: string) {
   return squash(text).includes(squash(p)) ? p : undefined;
 }
 
-function parseReview(answer: string, text = "", previous?: ReviewSuggestion[]): ReviewResult | null {
+/** the SCORES, SCOREWHY, READS and WHY lines of a review answer */
+function parseScores(answer: string) {
   const lines = answer.split("\n").map((l) => l.replace(/^\s*(\d+[.)]|[-*•])\s*/, "").replace(/\*\*/g, "").trim()).filter(Boolean);
   const cells = (l: string) => l.split("|").map((x) => x.trim()).filter(Boolean);
 
@@ -713,6 +749,12 @@ function parseReview(answer: string, text = "", previous?: ReviewSuggestion[]): 
         })
         .filter((x) => x !== null)
     : [];
+  // SCOREWHY | Clarity | ... explains each score
+  for (const l of lines.filter((l) => /^score\s*why\b/i.test(l))) {
+    const [, label, why] = cells(l);
+    const score = scores.find((x) => label && x.label.toLowerCase() === label.trim().toLowerCase());
+    if (score && why) (score as { why?: string }).why = cleanText(why);
+  }
   // WHY | Your role | ... gives each row the reason behind its rating
   for (const l of lines.filter((l) => /^why\b/i.test(l))) {
     const [, label, why] = cells(l);
@@ -720,6 +762,11 @@ function parseReview(answer: string, text = "", previous?: ReviewSuggestion[]): 
     if (row && why) (row as { why?: string }).why = cleanText(why);
   }
 
+  return { lines, cells, scores, howItReads };
+}
+
+function parseReview(answer: string, text = "", previous?: ReviewSuggestion[]): ReviewResult | null {
+  const { lines, cells, scores, howItReads } = parseScores(answer);
   const known = new Set((previous ?? []).map((p) => p.id));
   const fixedLine = lines.find((l) => /^fixed\b/i.test(l));
   const fixed = fixedLine

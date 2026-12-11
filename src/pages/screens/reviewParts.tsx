@@ -7,7 +7,7 @@ import { getFileBlob } from "../../services/fileStore";
 import { applyEdits, docFromPdf, docFromText, docToText } from "../../services/caseDoc";
 import { newId } from "../../store/AppStore";
 import type { StepItemState } from "../../components/ui/Progress";
-import { ChevronDown, CircleCheck, Sparkles } from "lucide-react";
+import { ChevronDown, CircleCheck, Info, Sparkles } from "lucide-react";
 import { Button, Tag } from "../../components/ui";
 
 /*
@@ -118,15 +118,71 @@ export function DocPreview({ text, marks, className }: { text: string; marks: { 
 
 /* ---------- score tiles ---------- */
 
-/* Score tile (1156:12744) | grey-800 border, p 10, radius 10 | Label S grey-400, H5 value, 4px primary bar */
-export function ScoreTile({ score, before }: { score: ReviewScore; before?: number }) {
+/* Score tile (1156:12744) | grey-800 border, p 10, radius 10 | Label S grey-400, H5 value, 4px primary bar
+   With a reason (asked for): the tile is a button, an i shows there is more, the open one gets a primary border */
+export function ScoreTile({ score, before, selected, onSelect, scoring }: { score: ReviewScore; before?: number; selected?: boolean; onSelect?: () => void; scoring?: boolean }) {
+  const Tag = onSelect ? "button" : "div";
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-field border border-grey-800 p-2.5">
-      <span className="text-label-s text-grey-400">{score.label}</span>
-      <span className="text-h5 text-grey-000">{before !== undefined && before !== score.value ? `${before} → ${score.value}/10` : `${score.value}/10`}</span>
+    <Tag
+      {...(onSelect ? { type: "button" as const, onClick: onSelect, "aria-expanded": !!selected } : {})}
+      className={cn(
+        "relative flex min-w-0 flex-1 flex-col gap-1 overflow-hidden rounded-field border p-2.5 text-left transition-colors duration-hover",
+        selected ? "border-primary-400 bg-primary-tint-16" : "border-grey-800",
+        onSelect && !selected && "cursor-pointer hover:border-grey-600",
+        onSelect && "cursor-pointer",
+      )}
+    >
+      {scoring && (
+        <span aria-hidden className="pointer-events-none absolute inset-0">
+          <span className="absolute inset-y-0 -left-1/2 w-[200%] bg-gradient-to-r from-transparent via-primary-300/20 to-transparent animate-rewrite motion-reduce:hidden" />
+        </span>
+      )}
+      <span className="flex items-center justify-between gap-1 text-label-s text-grey-400">
+        {score.label}
+        {onSelect && <Info size={12} className={cn("shrink-0", selected ? "text-primary-200" : "text-grey-500")} />}
+      </span>
+      <span className="text-h5 text-grey-000">
+        {before !== undefined && before !== score.value ? (
+          <>
+            <span className="text-grey-500">{before} → </span>
+            <span key={score.value} className={cn("inline-block animate-rise motion-reduce:animate-none", score.value > before ? "text-green-300" : "text-grey-000")}>
+              {score.value}
+            </span>
+            /10
+          </>
+        ) : (
+          `${score.value}/10`
+        )}
+      </span>
       <span className="mt-1 h-1 w-full overflow-hidden rounded-full bg-grey-800" role="meter" aria-valuemin={0} aria-valuemax={10} aria-valuenow={score.value} aria-label={score.label}>
         <span className="block h-full rounded-full bg-primary-400 transition-[width] duration-state ease-out" style={{ width: `${score.value * 10}%` }} />
       </span>
+    </Tag>
+  );
+}
+
+/** the three scores, click one to read why it got that score and what would raise it */
+export function ScoreRow({ scores, before, scoring }: { scores: ReviewScore[]; before: (label: string) => number | undefined; scoring?: boolean }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const explained = scores.some((s) => s.why);
+  const sel = scores.find((s) => s.label === open);
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        {scores.map((s) => (
+          <ScoreTile key={s.label} score={s} before={before(s.label)} scoring={scoring} selected={open === s.label} onSelect={explained ? () => setOpen((o) => (o === s.label ? null : s.label)) : undefined} />
+        ))}
+      </div>
+      {sel?.why ? (
+        <p key={sel.label} className="rounded-field border border-grey-800 bg-grey-950 px-3.5 py-3 text-body-s text-grey-200 animate-rise motion-reduce:animate-none">
+          <span className="text-grey-000">{sel.label} {sel.value}/10 | </span>
+          {sel.why}
+        </p>
+      ) : scoring ? (
+        <span className="px-0.5 text-label-xs text-primary-200 animate-pulse motion-reduce:animate-none">Updating your scores with the changes</span>
+      ) : (
+        explained && <span className="px-0.5 text-label-xs text-grey-500">Click a score to see why</span>
+      )}
     </div>
   );
 }
@@ -304,7 +360,7 @@ export function ReadsList({
   const toggle = (label: string) => setOpen((o) => (o.has(label) ? new Set([...o].filter((x) => x !== label)) : new Set([...o, label])));
 
   return (
-    <div className="flex w-full flex-col rounded-card border border-grey-700 bg-grey-900 p-2">
+    <div className="flex w-full flex-col gap-1 rounded-card border border-grey-700 bg-grey-900 p-2">
       <h3 className="px-3 pb-1 pt-3 text-label-l font-semibold text-grey-200">How it reads</h3>
       {rows.map((r) => {
         const id = readId(r.label);
@@ -312,12 +368,19 @@ export function ReadsList({
         const done = improved(r.label);
         const working = busy === id;
         return (
-          <div key={r.label} className={cn("rounded-field transition-colors duration-hover", isOpen && "bg-grey-950")}>
+          // the keyboard focus ring goes around the whole row, header and what opens under it, never only the header
+          <div
+            key={r.label}
+            className={cn(
+              "rounded-field transition-colors duration-hover has-[>button:focus-visible]:outline-2 has-[>button:focus-visible]:outline-primary-400",
+              isOpen && "bg-grey-950",
+            )}
+          >
             <button
               type="button"
               aria-expanded={isOpen}
               onClick={() => toggle(r.label)}
-              className="flex w-full items-center gap-3 rounded-field px-3 py-2.5 text-left cursor-pointer transition-colors duration-hover hover:bg-grey-800/60"
+              className="flex w-full items-center gap-3 rounded-field px-3 py-2.5 text-left outline-none cursor-pointer transition-colors duration-hover hover:bg-grey-800/60 focus-visible:outline-none"
             >
               <span className="min-w-0 flex-1 text-label-m text-grey-100">{r.label}</span>
               {done ? <Tag tone="Success">Improved</Tag> : <Tag tone={LEVEL_TONE[r.level]}>{r.level}</Tag>}

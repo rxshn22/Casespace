@@ -42,6 +42,7 @@ export function useAi(projectId?: string) {
       suggestionEdits: ai.suggestionEdits,
       fixWholeDoc: ai.fixWholeDoc,
       docChat: ai.docChat,
+      rescoreDoc: ai.rescoreDoc,
       readLink: ai.readLink,
     };
   }, [state, projectId, connected]);

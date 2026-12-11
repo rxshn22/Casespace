@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, CornerDownLeft, Folder, Users } from "lucide-react";
+import { ArrowRight, LayoutTemplate, Search, Sparkles, Users } from "lucide-react";
 import { Button, OptionChip, TabItem, Tag } from "../../components/ui";
 import { CATEGORIES, COMMUNITY, featuredThisWeek, type CommunityCategory, type CommunityItem } from "../../data/community";
 import { useStore } from "../../store/AppStore";
@@ -10,7 +10,7 @@ import { TemplatePreview, UseTemplateModal } from "./communityParts";
   /#/community | App Shell, Community highlighted (Community 1204:12827)
   Header with Start with a template (jumps to the grid) and Create a custom portfolio (Home composer) | Featured this week
   (changes weekly) with Use template and View | tabs Templates | Layouts | Case studies | Saved with real counts
-  Category chips filter the cards, the search box at the bottom finds by name, description and best for
+  Category chips filter the cards, the search box in the header finds by name, description and best for
   Cards open /community/:id | Templates and layouts are made by the Casespace team (src/data/community.ts)
   Case studies by other designers need a shared space (a backend), so that tab says so instead of showing made up work
 */
@@ -20,9 +20,9 @@ type TabName = (typeof TABS)[number];
 
 export function TemplateCard({ item, onOpen }: { item: CommunityItem; onOpen: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="group flex flex-col gap-2.5 text-left cursor-pointer">
-      <TemplatePreview item={item} className="aspect-[4/3] w-full border border-grey-800 transition-colors duration-hover group-hover:border-grey-600" />
-      <span className="text-label-l text-grey-000">{item.name}</span>
+    <button type="button" onClick={onOpen} className="group flex flex-col gap-3 text-left cursor-pointer">
+      <TemplatePreview item={item} className="aspect-[4/3] w-full border border-grey-800 transition-[border-color,transform] duration-state ease-out group-hover:-translate-y-1 group-hover:border-grey-600" />
+      <span className="pt-1 text-label-l text-grey-000">{item.name}</span>
       <span className="-mt-1.5 flex items-center gap-2 text-label-s text-grey-400">
         <span className="flex size-5 items-center justify-center rounded-full bg-grey-800 text-label-xxs text-grey-200">C</span>
         Casespace | {item.categories.join(", ")}
@@ -58,100 +58,119 @@ export default function Community() {
   }, [tab, category, query, state.savedTemplates]);
 
   return (
-    <div className="-mt-4 flex flex-col gap-5">
-      <section className="flex items-stretch justify-between gap-6 rounded-tile border border-grey-800 p-6">
-        <div className="flex flex-col justify-center gap-2">
-          <span className="mb-2 flex size-9 items-center justify-center rounded-control bg-grey-800 text-grey-200">
-            <Users size={18} />
+    /*
+      new layout (asked for a different one): header row with title on the left and the search on the right (no floating
+      box) | a bento: the featured template large on the left (preview on top, text and buttons under), the two ways to
+      start stacked on the right | tabs on the left and category chips on the right in one bar | a 3 column grid
+    */
+    <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-10 pb-16">
+      <header className="flex flex-wrap items-end justify-between gap-6 animate-rise motion-reduce:animate-none">
+        <div className="flex items-center gap-4">
+          <span className="flex size-12 items-center justify-center rounded-field border border-grey-800 bg-grey-950 text-grey-200">
+            <Users size={22} strokeWidth={1.5} />
           </span>
-          <h1 className="text-h2 text-grey-000">Community</h1>
-          <p className="text-body-l text-grey-400">Templates, layouts and case study structures for designers on Casespace</p>
+          <div className="flex flex-col gap-1">
+            <h1 className="text-h2 text-grey-000">Community</h1>
+            <p className="text-body-l text-grey-400">Templates, layouts and case study structures for designers on Casespace</p>
+          </div>
         </div>
-        <div className="flex gap-3">
+        <form onSubmit={(e) => e.preventDefault()} className="flex w-[380px] items-center gap-3 rounded-field border border-grey-700 bg-grey-950 px-4 py-3 transition-colors duration-hover focus-within:border-grey-500">
+          <Search size={16} aria-hidden className="shrink-0 text-grey-400" />
+          <input
+            aria-label="Find a template"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Find a template, like a calm layout for UX research"
+            className="min-w-0 flex-1 bg-transparent text-label-m text-grey-000 outline-none placeholder:text-grey-500"
+          />
+          {query.trim() && <span className="shrink-0 text-label-xs text-grey-500">{shown.length}</span>}
+        </form>
+      </header>
+
+      <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-5 animate-rise motion-reduce:animate-none" style={{ animationDelay: "70ms" }}>
+        <section className="group flex flex-col overflow-hidden rounded-tile border border-grey-800 bg-grey-950">
+          <div className="relative flex items-center justify-center overflow-hidden border-b border-grey-800 bg-grey-975 px-10 pt-10">
+            <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 h-48 w-[70%] -translate-x-1/2 rounded-full bg-primary-400 opacity-[0.12] blur-[70px]" />
+            <TemplatePreview item={featured} className="relative h-[190px] w-full max-w-[440px] translate-y-2 rounded-b-none transition-transform duration-state ease-out group-hover:translate-y-0" />
+          </div>
+          <div className="flex items-end justify-between gap-6 p-7">
+            <div className="flex min-w-0 flex-col items-start gap-2">
+              <Tag>Featured this week</Tag>
+              <h2 className="text-h4 text-grey-000">{featured.name}</h2>
+              <p className="max-w-[460px] text-body-m text-grey-400">{featured.description}</p>
+            </div>
+            <div className="flex shrink-0 gap-2">
+              <Button variant="neutral" onClick={() => navigate(`/community/${featured.id}`)}>
+                View
+              </Button>
+              <Button variant="primary" onClick={() => setUsing(featured)}>
+                Use template
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        <div className="flex flex-col gap-5">
           {[
-            { title: "Start with a template", body: "Case study structures and layouts made by the Casespace team", go: () => grid.current?.scrollIntoView({ behavior: "smooth" }) },
-            { title: "Create a custom portfolio", body: "Start with a prompt | Describe it in chat", go: () => navigate("/") },
+            { title: "Start with a template", icon: LayoutTemplate, body: "Case study structures and layouts made by the Casespace team", go: () => grid.current?.scrollIntoView({ behavior: "smooth" }) },
+            { title: "Create a custom portfolio", icon: Sparkles, body: "Start with a prompt | Describe it in chat", go: () => navigate("/") },
           ].map((c) => (
-            <button key={c.title} type="button" onClick={c.go} className="flex w-[220px] flex-col gap-2 rounded-card border border-grey-800 p-4 text-left cursor-pointer transition-colors duration-hover hover:border-grey-600">
+            <button
+              key={c.title}
+              type="button"
+              onClick={c.go}
+              className="group flex flex-1 flex-col justify-between gap-6 rounded-tile border border-grey-800 bg-grey-950 p-6 text-left cursor-pointer transition-[border-color,transform] duration-state ease-out hover:-translate-y-0.5 hover:border-grey-600"
+            >
               <span className="flex items-start justify-between">
-                <span className="flex size-9 items-center justify-center rounded-control bg-grey-800 text-grey-200">
-                  <Folder size={16} />
+                <span className="flex size-11 items-center justify-center rounded-field bg-grey-800 text-grey-200 transition-colors duration-state group-hover:bg-primary-tint-16 group-hover:text-primary-100">
+                  <c.icon size={20} strokeWidth={1.75} />
                 </span>
-                <ArrowRight size={16} className="text-grey-300" />
+                <ArrowRight size={18} className="text-grey-400 transition-transform duration-state group-hover:translate-x-1 group-hover:text-grey-000" />
               </span>
-              <span className="pt-2 text-label-l text-grey-000">{c.title}</span>
-              <span className="text-body-s text-grey-400">{c.body}</span>
+              <span className="flex flex-col gap-1.5">
+                <span className="text-h5 text-grey-000">{c.title}</span>
+                <span className="text-body-m text-grey-400">{c.body}</span>
+              </span>
             </button>
           ))}
         </div>
-      </section>
-
-      <section className="flex items-center justify-between gap-6 rounded-tile border border-grey-800 p-6">
-        <div className="flex flex-col items-start gap-2">
-          <Tag>Featured this week</Tag>
-          <h2 className="text-h4 text-grey-000">{featured.name}</h2>
-          <p className="max-w-[460px] text-body-s text-grey-400">{featured.description}</p>
-          <div className="flex gap-2 pt-2">
-            <Button variant="primary" onClick={() => setUsing(featured)}>
-              Use template
-            </Button>
-            <Button variant="neutral" onClick={() => navigate(`/community/${featured.id}`)}>
-              View
-            </Button>
-          </div>
-        </div>
-        <TemplatePreview item={featured} className="h-[150px] w-[300px] shrink-0" />
-      </section>
-
-      <div ref={grid} role="tablist" className="flex gap-6 border-b border-grey-800 pt-2">
-        {TABS.map((t) => (
-          <TabItem key={t} label={t} count={t === "Case studies" ? undefined : byTab[t].length || undefined} selected={tab === t} onSelect={() => setTab(t)} />
-        ))}
       </div>
 
-      {tab !== "Case studies" && (
-        <div className="flex flex-wrap gap-2">
-          {(["All", ...CATEGORIES] as const).map((c) => (
-            <OptionChip key={c} label={c} selected={category === c} onToggle={() => setCategory(c)} className="text-label-m" />
-          ))}
+      <div className="flex flex-col gap-8 animate-rise motion-reduce:animate-none" style={{ animationDelay: "140ms" }}>
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-grey-800">
+          <div ref={grid} role="tablist" className="flex gap-8">
+            {TABS.map((t) => (
+              <TabItem key={t} label={t} count={t === "Case studies" ? undefined : byTab[t].length || undefined} selected={tab === t} onSelect={() => setTab(t)} />
+            ))}
+          </div>
+          {tab !== "Case studies" && (
+            <div className="flex flex-wrap gap-2 pb-3">
+              {(["All", ...CATEGORIES] as const).map((c) => (
+                <OptionChip key={c} label={c} selected={category === c} onToggle={() => setCategory(c)} className="text-label-m" />
+              ))}
+            </div>
+          )}
         </div>
-      )}
 
-      {tab === "Case studies" ? (
-        <div className="flex flex-col items-start gap-3 rounded-tile border border-dashed border-grey-700 p-6">
-          <p className="text-body-m text-grey-300">Case studies from other designers show up here once Casespace has a shared space for them | For now, publish yours on your site</p>
-          <Button variant="accent" onClick={() => navigate("/portfolio")}>
-            Open my portfolio site
-          </Button>
-        </div>
-      ) : shown.length === 0 ? (
-        <p className="text-body-m text-grey-400">
-          {tab === "Saved" && !state.savedTemplates.length ? "Nothing saved yet | Open a template and press Save" : query.trim() ? `Nothing matches “${query.trim()}”` : "Nothing in this category yet"}
-        </p>
-      ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
-          {shown.map((t) => (
-            <TemplateCard key={t.id} item={t} onOpen={() => navigate(`/community/${t.id}`)} />
-          ))}
-        </div>
-      )}
-
-      <form
-        onSubmit={(e) => e.preventDefault()}
-        className="sticky bottom-0 z-10 mx-auto mt-4 flex w-[440px] flex-col gap-2 rounded-panel border border-grey-700 bg-grey-900 px-4 pb-3 pt-3.5 shadow-dropdown"
-      >
-        <input
-          aria-label="Find a template"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Find a template, for example a calm layout for UX research"
-          className="bg-transparent text-body-m text-grey-000 outline-none placeholder:text-grey-400"
-        />
-        <span className="flex items-center justify-between text-label-xs text-grey-500">
-          {query.trim() ? `${shown.length} ${shown.length === 1 ? "match" : "matches"} in ${tab}` : "Searches names, descriptions and what each is best for"}
-          <CornerDownLeft size={14} />
-        </span>
-      </form>
+        {tab === "Case studies" ? (
+          <div className="flex flex-col items-start gap-3 rounded-tile border border-dashed border-grey-700 p-8">
+            <p className="text-body-m text-grey-300">Case studies from other designers show up here once Casespace has a shared space for them | For now, publish yours on your site</p>
+            <Button variant="accent" onClick={() => navigate("/portfolio")}>
+              Open my portfolio site
+            </Button>
+          </div>
+        ) : shown.length === 0 ? (
+          <p className="py-10 text-center text-body-m text-grey-400">
+            {tab === "Saved" && !state.savedTemplates.length ? "Nothing saved yet | Open a template and press Save" : query.trim() ? `Nothing matches “${query.trim()}”` : "Nothing in this category yet"}
+          </p>
+        ) : (
+          <div className="grid grid-cols-3 gap-x-6 gap-y-10">
+            {shown.map((t) => (
+              <TemplateCard key={t.id} item={t} onOpen={() => navigate(`/community/${t.id}`)} />
+            ))}
+          </div>
+        )}
+      </div>
 
       {using && <UseTemplateModal key={using.id} item={using} open onClose={() => setUsing(null)} />}
     </div>

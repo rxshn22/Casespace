@@ -192,11 +192,11 @@ export default function RecoverStart() {
                 onClick={() => setMode("New project")}
                 className={cn(
                   "flex items-center gap-3.5 rounded-card border border-dashed p-4 text-left cursor-pointer transition-[border-color,background-color] duration-state ease-out",
-                  isNew ? "border-primary-400 bg-primary-tint-16" : "border-grey-700 hover:border-grey-600 hover:bg-grey-900",
+                  isNew ? "border-grey-600 bg-grey-900" : "border-grey-700 hover:border-grey-600 hover:bg-grey-900",
                   projects.length % 2 === 0 && "col-span-2",
                 )}
               >
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-grey-700 text-grey-200">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-control border border-grey-700 bg-grey-800 text-grey-200">
                   <Plus size={18} />
                 </span>
                 <span className="flex min-w-0 flex-col">

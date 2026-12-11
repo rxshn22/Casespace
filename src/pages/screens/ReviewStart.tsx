@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, FileSearch, Gauge, History, Link2, Upload, Wand2 } from "lucide-react";
-import { Button } from "../../components/ui";
+import { ArrowRight, FileSearch, Gauge, History, Link2, ListChecks, MessagesSquare, Upload, Wand2 } from "lucide-react";
+import { Button, Modal } from "../../components/ui";
 import { ActionCard } from "../../components/content/Cards";
 import { cn } from "../../lib/cn";
 import { newId, useStore } from "../../store/AppStore";
@@ -26,10 +26,14 @@ export default function ReviewStart() {
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const reviews = [...state.reviews].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // user test: asked every time the feature opens | the tester picks
+  const [mode, setMode] = useState<"A" | "B" | null>(null);
+  const [picking, setPicking] = useState(true);
 
   const start = (review: Omit<Review, "id" | "createdAt" | "feedback" | "status" | "version">) => {
+    if (!mode) return setPicking(true);
     const id = newId("rv");
-    dispatch({ type: "review/add", review: { id, createdAt: new Date().toISOString(), feedback: {}, status: "reading", version: 1, ...review } });
+    dispatch({ type: "review/add", review: { id, createdAt: new Date().toISOString(), feedback: {}, status: "reading", version: 1, mode, ...review } });
     navigate(`/review/${id}`);
   };
 
@@ -108,8 +112,19 @@ export default function ReviewStart() {
             Review a case study
           </h1>
           <p {...rise(2)} className={cn("text-body-l text-grey-400", rise(2).className)}>
-            Paste a link or upload a file | We score how it reads and help you fix each part
+            {mode === "B"
+              ? "Paste a link or upload a PDF | The AI fixes it in one go and tells you why"
+              : "Paste a link or upload a PDF | We score how it reads and help you fix each part"}
           </p>
+          {mode && (
+            <button
+              type="button"
+              onClick={() => setPicking(true)}
+              className="mt-1 flex items-center gap-2 rounded-full border border-grey-700 px-3 py-1.5 text-label-s text-grey-300 cursor-pointer transition-colors duration-hover hover:border-grey-500 hover:text-grey-000"
+            >
+              Version {mode} <span className="text-grey-500">|</span> Change
+            </button>
+          )}
         </div>
 
         <div {...rise(3)} className={cn("flex flex-col gap-2.5", rise(3).className)}>
@@ -247,6 +262,42 @@ export default function ReviewStart() {
           </section>
         )}
       </div>
+
+      <Modal
+        open={picking}
+        onClose={() => (mode ? setPicking(false) : navigate("/"))}
+        title="Which version are you testing?"
+        subtitle="Both read your case study the same way | they differ in how you fix it"
+        width={560}
+      >
+        <div className="grid grid-cols-2 gap-3">
+          {(
+            [
+              ["A", ListChecks, "Step by step", "The AI suggests fixes | you accept them one at a time and watch your doc change"],
+              ["B", MessagesSquare, "Chat", "The AI fixes the whole case study in one go and tells you why | chat or highlight text to change more"],
+            ] as const
+          ).map(([m, Icon, title, body]) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => (setMode(m), setPicking(false))}
+              className={cn(
+                "group flex flex-col gap-3 rounded-card border bg-grey-950 p-4 text-left cursor-pointer transition-[border-color,transform] duration-state ease-out hover:-translate-y-0.5 hover:border-primary-400",
+                mode === m ? "border-primary-400" : "border-grey-700",
+              )}
+            >
+              <span className="flex items-center justify-between">
+                <span className="flex size-10 items-center justify-center rounded-control bg-primary-tint-16 text-primary-200">
+                  <Icon size={18} strokeWidth={1.75} />
+                </span>
+                <span className="rounded-full border border-grey-700 px-2.5 py-1 text-label-xs text-grey-300">Version {m}</span>
+              </span>
+              <span className="text-h5 text-grey-000">{title}</span>
+              <span className="text-body-s text-grey-400">{body}</span>
+            </button>
+          ))}
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -255,7 +306,11 @@ function meta(r: Review) {
   const date = shortDate(r.createdAt);
   if (r.status === "reading") return `${date} | Reading`;
   if (r.status === "failed") return `${date} | Could not finish, open to try again`;
+  if (r.mode === "B") {
+    const made = (r.chat ?? []).flatMap((t) => t.changes ?? []).filter((c) => !c.undone).length;
+    return [date, "Version B", `${made} ${made === 1 ? "change" : "changes"}`].join(" | ");
+  }
   const story = r.scores?.find((s) => /story/i.test(s.label));
   const left = openSuggestions(r).length;
-  return [date, story ? `Story ${story.value}/10` : null, left ? `${left} to fix` : "Nothing left to fix", (r.version ?? 1) > 1 ? `Version ${r.version}` : null].filter(Boolean).join(" | ");
+  return [date, r.mode ? "Version A" : null, story ? `Story ${story.value}/10` : null, left ? `${left} to fix` : "Nothing left to fix", (r.version ?? 1) > 1 ? `Version ${r.version}` : null].filter(Boolean).join(" | ");
 }

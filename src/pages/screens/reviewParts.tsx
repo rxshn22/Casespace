@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Review, ReviewScore, ReviewSuggestion } from "../../data/types";
+import type { DocChange, Review, ReviewScore, ReviewSuggestion } from "../../data/types";
 import { cn } from "../../lib/cn";
 import { useStore } from "../../store/AppStore";
 import { useAi } from "../../services/useAi";
+import { getFileBlob } from "../../services/fileStore";
+import { applyEdits, docFromPdf, docFromText, docToText } from "../../services/caseDoc";
+import { newId } from "../../store/AppStore";
 import type { StepItemState } from "../../components/ui/Progress";
 
 /*
@@ -154,16 +157,65 @@ export function useRunReview(review: Review | undefined) {
     running.add(id);
     const update = (patch: Partial<Review>) => dispatch({ type: "review/update", id, patch });
     (async () => {
-      let text = review.text ?? "";
-      if (!text && review.link) {
-        setSteps([{ label: "Opening the page", state: "Working" }]);
-        const read = await aiRef.current.readLink(review.link);
-        if (!read.ok) return update({ status: "failed", error: read.message });
-        text = read.data;
-        update({ text });
+      // 1 | the case study as an editable doc: a PDF page by page with its visuals, a link or pasted text as paragraphs
+      let doc = review.doc;
+      if (!doc?.length) {
+        if (review.fileId && /\.pdf$/i.test(review.fileName)) {
+          setSteps([{ label: "Opening your PDF", state: "Working" }]);
+          const blob = await getFileBlob(review.fileId).catch(() => null);
+          if (blob)
+            doc = await docFromPdf(new File([blob], review.fileName, { type: "application/pdf" }), (page, total) =>
+              setSteps([{ label: `Turning it into a doc you can edit | page ${page} of ${total}`, state: "Working" }]),
+            ).catch(() => undefined);
+        }
+        if (!doc?.length) {
+          let text = review.text ?? "";
+          if (!text && review.link) {
+            setSteps([{ label: "Opening the page", state: "Working" }]);
+            const read = await aiRef.current.readLink(review.link);
+            if (!read.ok) return update({ status: "failed", error: read.message });
+            text = read.data;
+          }
+          doc = docFromText(text);
+        }
+        if (!doc.length) return update({ status: "failed", error: "We could not find any text in it | Upload a PDF with selectable text, or paste the link" });
+        update({ doc, text: docToText(doc) });
       }
-      const sections = sectionCount(text);
-      const found = `Found ${sections || "the"} ${sections === 1 ? "section" : "sections"} | ${text.split(/\s+/).length} words`;
+      const text = docToText(doc);
+      const sections = doc.filter((b) => b.kind === "heading").length;
+      const images = doc.filter((b) => b.kind === "image").length;
+      const found = `Found ${sections || "the"} ${sections === 1 ? "section" : "sections"}${images ? `, ${images} ${images === 1 ? "visual" : "visuals"}` : ""} | ${text.split(/\s+/).length} words`;
+
+      // 2B | fixed in one go, every change with its reason, as the first chat message
+      if (review.mode === "B") {
+        setSteps([
+          { label: found, state: "Done" },
+          { label: "Reading it like a hiring manager and fixing what holds it back", state: "Working" },
+        ]);
+        const r = await aiRef.current.fixWholeDoc(text);
+        if (!r.ok) return update({ status: "failed", error: r.message });
+        const { blocks, landed } = applyEdits(doc, r.data.changes);
+        const changes: DocChange[] = landed.map((l) => ({ id: newId("ch"), why: l.edit.why ?? "", ids: l.ids, before: l.before }));
+        const missed = r.data.changes.length - landed.length;
+        return update({
+          status: "ready",
+          error: undefined,
+          doc: blocks,
+          feedback: {},
+          chat: [
+            {
+              id: newId("m"),
+              role: "assistant",
+              text: changes.length
+                ? `${r.data.summary}${missed ? `\n${missed} more ${missed === 1 ? "change" : "changes"} could not be placed, ask me again if something looks missing` : ""}`
+                : "I read it but could not place my changes in the doc | Ask me what to fix and I will try again",
+              changes,
+            },
+          ],
+        });
+      }
+
+      // 2A | scores and suggestions you accept one by one
       setSteps([
         { label: found, state: "Done" },
         { label: "Checking how clearly your role, reasoning and results come across", state: "Working" },

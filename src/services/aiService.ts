@@ -495,6 +495,119 @@ export async function applySuggestion(caseStudyText: string, suggestion: { title
   return { ok: true, text: `${applied} ${applied === 1 ? "change" : "changes"}`, data: out };
 }
 
+/* ---------- review docs (Review a case study, versions A and B) ---------- */
+
+export type DocEditOut = { find: string; replace: string; why?: string };
+
+const EDIT_RULES = [
+  "Each find is exact text copied from ONE paragraph or heading of the case study (no # marks), long enough to be unique | never span two paragraphs",
+  "To add something, find the sentence it goes after and replace it with that sentence plus the new text | start a new paragraph with a blank line, a new section with a blank line and ## Heading",
+  "Write in the student's own voice, first person | keep every fact | when a fix needs a fact the case study does not have (a number, a quote, a result, a date), write a short [placeholder in brackets] for the student to fill in, never invent it",
+];
+
+function parseJson<T>(text: string): T | null {
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  try {
+    return JSON.parse(json) as T;
+  } catch {
+    return null;
+  }
+}
+
+const cleanEdits = (raw: unknown): DocEditOut[] =>
+  (Array.isArray(raw) ? raw : [])
+    .filter((e): e is { find: string; replace: string; why?: unknown } => !!e && typeof e.find === "string" && typeof e.replace === "string" && !!e.find.trim())
+    .map((e) => ({ find: e.find, replace: e.replace, why: typeof e.why === "string" ? cleanText(e.why) : undefined }));
+
+/** Version A | the edits for one accepted suggestion, checked against the doc by caseDoc.applyEdits */
+export async function suggestionEdits(docText: string, suggestion: { title: string; body: string; where?: string }): Promise<AiResult<DocEditOut[]>> {
+  const r = await ask(
+    "",
+    [
+      "Apply this suggestion to the case study below with the smallest edits that do it",
+      `SUGGESTION: ${suggestion.title} | ${suggestion.body}${suggestion.where ? ` | about: "${suggestion.where}"` : ""}`,
+      'Answer with JSON only: {"edits":[{"find":"...","replace":"..."}]}',
+      ...EDIT_RULES,
+      "",
+      "CASE STUDY",
+      docText.slice(0, 24_000),
+    ].join("\n"),
+    1500,
+  );
+  if (!r.ok) return r;
+  const edits = cleanEdits(parseJson<{ edits?: unknown }>(r.text)?.edits);
+  if (!edits.length) return fail("bad-response");
+  return { ok: true, text: `${edits.length} edits`, data: edits };
+}
+
+export type FixAllResult = { summary: string; changes: DocEditOut[] };
+
+/** Version B | reviews the case study and fixes it in one go, every change with the reason behind it */
+export async function fixWholeDoc(docText: string): Promise<AiResult<FixAllResult>> {
+  const r = await ask(
+    "",
+    [
+      "You are a design hiring manager reviewing a student's UX case study, then fixing it yourself",
+      "Find what weakens it most: unclear problem, the student's role hidden, decisions without the reason behind them, research with no findings, no results or metrics, a story out of order, process listed with no outcome, visuals with no caption",
+      "Fix the 5 to 9 most important things directly in the text",
+      'Answer with JSON only: {"summary":"<2 sentences to the student: what was holding it back and what you changed, talk to them as you>","changes":[{"why":"<the reason for this change, under 25 words, as you>","find":"...","replace":"..."}]}',
+      "Order changes as they appear in the case study",
+      ...EDIT_RULES,
+      "",
+      "CASE STUDY",
+      docText.slice(0, 24_000),
+    ].join("\n"),
+    4000,
+  );
+  if (!r.ok) return r;
+  let out = parseJson<{ summary?: unknown; changes?: unknown }>(r.text);
+  // a long answer can be cut off at the end | keep every change that came through whole
+  if (!out) {
+    const whole = [...r.text.matchAll(/\{\s*"why"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*"find"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*"replace"\s*:\s*"(?:[^"\\]|\\.)*"\s*\}/g)].flatMap((m) => {
+      try {
+        return [JSON.parse(m[0])];
+      } catch {
+        return [];
+      }
+    });
+    const summary = r.text.match(/"summary"\s*:\s*"((?:[^"\\]|\\.)*)"/)?.[1];
+    out = { summary: summary ? JSON.parse(`"${summary}"`) : "Here is what I changed", changes: whole };
+  }
+  const changes = cleanEdits(out.changes);
+  if (!changes.length) return fail("bad-response");
+  return { ok: true, text: String(out.summary ?? ""), data: { summary: cleanText(String(out.summary ?? "")), changes } };
+}
+
+/** Version B | one chat turn about the doc | focus: the text the student highlighted */
+export async function docChat(docText: string, history: ChatMessage[], message: string, focus?: string): Promise<AiResult<{ reply: string; changes: DocEditOut[] }>> {
+  const r = await complete(
+    [
+      {
+        role: "system",
+        content: system(
+          "",
+          [
+            "You are helping a design student improve their UX case study, which is below | you can change it",
+            'Answer with JSON only: {"reply":"<what you did or your answer, under 70 words, talk to them as you>","changes":[{"why":"<under 20 words>","find":"...","replace":"..."}]}',
+            "Use changes only when they ask for a change or agree to one, otherwise changes is []",
+            ...EDIT_RULES,
+            "",
+            "CASE STUDY",
+            docText.slice(0, 24_000),
+          ].join("\n"),
+        ),
+      },
+      ...history.slice(-8),
+      { role: "user", content: focus ? `About this part: "${focus}"\n${message}` : message },
+    ],
+    2500,
+  );
+  if (!r.ok) return r;
+  const out = parseJson<{ reply?: unknown; changes?: unknown }>(r.text);
+  if (!out) return { ok: true, text: cleanText(r.text), data: { reply: cleanText(r.text), changes: [] } };
+  return { ok: true, text: String(out.reply ?? ""), data: { reply: cleanText(String(out.reply ?? "Done")), changes: cleanEdits(out.changes) } };
+}
+
 /**
   Read a case study from a link (Behance, Notion, a portfolio page)
   Gemini opens the page itself with its URL context tool | only through the Casespace AI Worker

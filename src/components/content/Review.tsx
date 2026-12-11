@@ -68,12 +68,19 @@ type FeedbackItemProps = {
   note?: string;
   onApply?: () => void;
   onDismiss?: () => void;
+  /** applied: puts the doc back as it was before this suggestion */
+  onUndo?: () => void;
+  /** scrolls the doc to where this suggestion points */
+  onShow?: () => void;
   className?: string;
 };
 
-export function FeedbackItem({ number, category, title, body, applied, busy, tagTone = "Warning", note, onApply, onDismiss, className }: FeedbackItemProps) {
+export function FeedbackItem({ number, category, title, body, applied, busy, tagTone = "Warning", note, onApply, onDismiss, onUndo, onShow, className }: FeedbackItemProps) {
   return (
-    <div className={cn("flex w-[460px] max-w-full flex-col gap-2.5 rounded-card border border-grey-700 bg-grey-950 p-4", className)}>
+    <div
+      onClick={onShow}
+      className={cn("flex w-[460px] max-w-full flex-col gap-2.5 rounded-card border border-grey-700 bg-grey-950 p-4", onShow && "cursor-pointer transition-colors duration-hover hover:border-grey-600", className)}
+    >
       <div className="flex items-center gap-2">
         <span
           className={cn(
@@ -84,11 +91,23 @@ export function FeedbackItem({ number, category, title, body, applied, busy, tag
           {number}
         </span>
         {applied ? <Tag tone="Success">Applied</Tag> : <Tag tone={tagTone}>{category}</Tag>}
+        {applied && onUndo && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onUndo();
+            }}
+            className="ml-auto text-label-s text-grey-400 cursor-pointer transition-colors duration-hover ease-out hover:text-grey-000"
+          >
+            Undo
+          </button>
+        )}
       </div>
       <h4 className={cn("text-label-l font-semibold", applied ? "text-grey-400" : "text-grey-000")}>{title}</h4>
       <p className={cn("text-body-m", applied ? "text-grey-500" : "text-grey-400")}>{body}</p>
       {!applied && (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
           <Button variant="accent" onClick={onApply} disabled={busy} aria-busy={busy}>
             {busy ? "Applying" : "Apply suggestion"}
           </Button>

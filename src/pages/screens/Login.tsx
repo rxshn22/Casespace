@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { DotBackground } from "../../components/brand/DotBackground";
 import { SystemLogo } from "../../components/brand/Logo";
@@ -17,22 +18,36 @@ import { useStore } from "../../store/AppStore";
   Heading H1 (asked for, one step up from Figma's H2) | "For creators" from the frame is removed (asked for)
   Continue with Google signs in for real through Firebase Auth (services/auth.tsx), in a popup
   Continue with Outlook is a guest pass for now (Microsoft sign in is parked): straight to Onboarding, nothing saved
+  Continue without sign in (third, outlined): the same guest pass, but skips Onboarding and lands on Home as Guest
   Once signed in, the account's own store loads: no profile yet goes to Onboarding step 1, a finished profile goes Home
   Someone already signed in who opens /login goes the same way | while a popup is open both buttons wait,
   and a failed sign in shows one line under the buttons with what to do (closing the popup shows nothing)
 */
 export default function Login() {
   const navigate = useNavigate();
-  const { state } = useStore();
+  const { state, dispatch } = useStore();
   const { status, signIn } = useAuth();
   const [pending, setPending] = useState<Provider | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  /* signed in (just now or from before): the store is this account's, so its profile decides where to go */
+  /* signed in (just now or from before): the store is this account's, so its profile decides where to go
+     Continue without sign in: a guest pass that skips Onboarding | the flag lives in sessionStorage because
+     signing in swaps the store, which remounts this screen */
   const onboarded = state.user !== null;
   useEffect(() => {
-    if (status === "signedIn") navigate(onboarded ? "/" : "/onboarding/1", { replace: true });
-  }, [status, onboarded, navigate]);
+    if (status !== "signedIn") return;
+    if (!onboarded && readSkip()) {
+      dispatch({ type: "user/set", user: { id: "guest", name: "Guest", plan: "Free" } });
+      return;
+    }
+    writeSkip(false);
+    navigate(onboarded ? "/" : "/onboarding/1", { replace: true });
+  }, [status, onboarded, navigate, dispatch]);
+
+  const skipSignIn = () => {
+    writeSkip(true);
+    void start("outlook");
+  };
 
   const start = async (provider: Provider) => {
     setError(null);
@@ -71,6 +86,15 @@ export default function Login() {
                 <ProviderButton icon={<OutlookLogo size={22} />} busy={pending === "outlook"} disabled={busy} onClick={() => start("outlook")}>
                   Continue with Outlook
                 </ProviderButton>
+                <ProviderButton
+                  busy={pending === "outlook" && readSkip()}
+                  disabled={busy}
+                  onClick={skipSignIn}
+                  className="group border border-grey-800 bg-transparent text-grey-300 hover:border-grey-700 hover:bg-grey-900 disabled:hover:bg-transparent"
+                >
+                  Continue without sign in
+                  <ArrowRight size={16} aria-hidden className="transition-transform duration-hover group-hover:translate-x-0.5" />
+                </ProviderButton>
                 <p role="alert" className="min-h-4 text-label-xs text-yellow-400 empty:hidden">
                   {error}
                 </p>
@@ -89,4 +113,22 @@ export default function Login() {
       </div>
     </DotBackground>
   );
+}
+
+/** Continue without sign in, kept across the store swap that signing in causes */
+const SKIP_KEY = "casespace:skipOnboarding";
+function readSkip() {
+  try {
+    return sessionStorage.getItem(SKIP_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function writeSkip(on: boolean) {
+  try {
+    if (on) sessionStorage.setItem(SKIP_KEY, "1");
+    else sessionStorage.removeItem(SKIP_KEY);
+  } catch {
+    /* storage blocked: the guest goes through Onboarding like Outlook */
+  }
 }

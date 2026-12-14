@@ -315,7 +315,7 @@ export default function Review() {
             className="min-h-0"
           />
         ) : (
-          <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto pb-2">
+          <aside className="-m-1 flex min-h-0 flex-col gap-3 overflow-y-auto p-1 pb-2 [&>*]:shrink-0">
             {status === "reading" && (
               <ReadingCard
                 className="w-full!"

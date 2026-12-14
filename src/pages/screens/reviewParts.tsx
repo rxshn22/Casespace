@@ -173,7 +173,7 @@ export function ScoreRow({ scores, before, scoring }: { scores: ReviewScore[]; b
   const firstAvg = scores.every((s) => before(s.label) !== undefined) ? scores.reduce((n, s) => n + (before(s.label) ?? 0), 0) / scores.length : undefined;
   const c = levelColor(avg);
   return (
-    <section aria-label="Scores" className="relative flex flex-col gap-4 overflow-hidden rounded-card border border-grey-800 bg-grey-950 p-5">
+    <section aria-label="Scores" className="relative flex shrink-0 flex-col gap-4 overflow-hidden rounded-card border border-grey-800 bg-grey-950 p-5">
       {scoring && (
         <span aria-hidden className="pointer-events-none absolute inset-0">
           <span className="absolute inset-y-0 -left-1/2 w-[200%] bg-gradient-to-r from-transparent via-primary-300/15 to-transparent animate-rewrite motion-reduce:hidden" />

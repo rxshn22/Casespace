@@ -9,7 +9,7 @@ import { useAi } from "../../services/useAi";
 import { extractText, saveFile } from "../../services/fileStore";
 import { applyEdits, blockWith, docFromText, docImages, docToText, exportDocPdf, undoChange } from "../../services/caseDoc";
 import { cn } from "../../lib/cn";
-import { DocEditor, type DocMark } from "./reviewDoc";
+import { DocEditor, type DocChangeInfo, type DocMark } from "./reviewDoc";
 import { ReviewChat } from "./reviewChat";
 import type { DocChange, Review as ReviewT, ReviewChatTurn, ReviewSuggestion } from "../../data/types";
 import { newId } from "../../store/AppStore";
@@ -103,7 +103,15 @@ export default function Review() {
   chat.flatMap((t) => t.changes ?? []).forEach((c, i) => numbers.set(c.id, i + 1));
 
   const marks: Record<string, DocMark> = {};
-  if (mode === "B") changes.forEach((c) => c.ids[0] && (marks[c.ids[0]] = { number: numbers.get(c.id) ?? 0, tone: "change" }));
+  // version B: every block a change wrote, with its number, why and the text before, for the in-doc highlight
+  const changeInfo: Record<string, DocChangeInfo> = {};
+  if (mode === "B")
+    changes.forEach((c) =>
+      c.ids.forEach((id, i) => {
+        const before = c.before.find((x) => x.id === id);
+        changeInfo[id] = { number: numbers.get(c.id) ?? 0, why: c.why, before: before?.text, added: !before, continued: i > 0, joinedBelow: i < c.ids.length - 1 };
+      }),
+    );
   else if (status === "ready")
     open.forEach((s) => {
       const b = s.where ? blockWith(doc, s.where) : undefined;
@@ -225,6 +233,7 @@ export default function Review() {
       doc={doc}
       onEdit={onEdit}
       marks={marks}
+      changes={changeInfo}
       fresh={fresh}
       changed={changed}
       focusId={full ? null : focusId}

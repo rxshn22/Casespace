@@ -14,6 +14,8 @@ import { cn } from "../../lib/cn";
 */
 
 export type DocMark = { number: number; tone: "suggestion" | "change" };
+/** version B: what the AI changed in a block | before: the block's text before the change, added: the AI wrote the whole block */
+export type DocChangeInfo = { number: number; why: string; before?: string; added?: boolean; /** a later block of the same change: no header, joined to the one above */ continued?: boolean; /** the same change goes on in the next block */ joinedBelow?: boolean };
 
 type Props = {
   doc: DocBlock[];
@@ -26,6 +28,8 @@ type Props = {
   onAsk?: (quote: string) => void;
   /** scrolls this block into view when it changes */
   focusId?: string | null;
+  /** version B: blocks the AI changed, shown as a tinted section with what changed and why */
+  changes?: Record<string, DocChangeInfo>;
   /** the block the AI is rewriting right now | a light sweeps across it */
   workingId?: string | null;
   /** the AI is changing the doc | a light runs along the top of the page */
@@ -33,7 +37,7 @@ type Props = {
   className?: string;
 };
 
-export function DocEditor({ doc, onEdit, marks = {}, fresh, changed, onAsk, focusId, workingId, busy, className }: Props) {
+export function DocEditor({ doc, onEdit, marks = {}, changes = {}, fresh, changed, onAsk, focusId, workingId, busy, className }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [ask, setAsk] = useState<{ quote: string; x: number; y: number } | null>(null);
 
@@ -66,7 +70,7 @@ export function DocEditor({ doc, onEdit, marks = {}, fresh, changed, onAsk, focu
       )}
       <article className="mx-auto flex w-full max-w-[720px] flex-col gap-3 rounded-t-tile bg-grey-900 px-12 pb-16 pt-12">
         {doc.map((b) => (
-          <Block key={b.id} block={b} onEdit={onEdit} mark={marks[b.id]} fresh={fresh?.has(b.id)} changed={changed?.has(b.id)} working={workingId === b.id} />
+          <Block key={b.id} block={b} onEdit={onEdit} mark={marks[b.id]} change={changes[b.id]} fresh={fresh?.has(b.id)} changed={changed?.has(b.id)} working={workingId === b.id} />
         ))}
       </article>
       {ask && (
@@ -102,7 +106,20 @@ function withPlaceholders(text: string): ReactNode {
   );
 }
 
-function Block({ block: b, onEdit, mark, fresh, changed, working }: { block: DocBlock; onEdit: Props["onEdit"]; mark?: DocMark; fresh?: boolean; changed?: boolean; working?: boolean }) {
+/** splits text into what stayed the same before and after, and the words the AI wrote in between */
+function inserted(before: string, after: string): [string, string, string] | null {
+  if (!before || before === after) return null;
+  const a = before.split(/(\s+)/), b = after.split(/(\s+)/);
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  let j = 0;
+  while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const mid = b.slice(i, b.length - j).join("");
+  if (!mid.trim()) return null;
+  return [b.slice(0, i).join(""), mid, b.slice(b.length - j).join("")];
+}
+
+function Block({ block: b, onEdit, mark, change, fresh, changed, working }: { block: DocBlock; onEdit: Props["onEdit"]; mark?: DocMark; change?: DocChangeInfo; fresh?: boolean; changed?: boolean; working?: boolean }) {
   // remounts the editable element when the text changes from outside, so the DOM and the doc never drift
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -122,7 +139,12 @@ function Block({ block: b, onEdit, mark, fresh, changed, working }: { block: Doc
   const wrap = cn(
     "relative -mx-3 rounded-control px-3 py-1 transition-colors duration-[1200ms] ease-out",
     mark?.tone === "suggestion" && "border border-dashed border-primary-300 bg-primary-tint-16",
-    changed && !mark && "before:absolute before:-left-1 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-green-300",
+    changed && !mark && !change && "before:absolute before:-left-1 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-full before:bg-green-300",
+    // version B change (asked for: a clearer highlight of the whole section): soft green tint, green bar on the left,
+    // a line on top with the change number and why, the words the AI wrote marked inside the text
+    change && "-mx-4! bg-green-400/[0.06] px-4! pb-3! before:absolute before:left-0 before:w-[3px] before:rounded-full before:bg-green-300",
+    change && (change.continued ? "-mt-3! rounded-t-none! pt-3! before:top-0" : "mt-1! pt-2.5! before:top-2"),
+    change && (change.joinedBelow ? "rounded-b-none! before:bottom-0" : "before:bottom-2"),
     fresh && "bg-green-400/15",
     working && "border-transparent! bg-primary-tint-16 animate-rewrite-glow motion-reduce:animate-none",
   );
@@ -137,7 +159,15 @@ function Block({ block: b, onEdit, mark, fresh, changed, working }: { block: Doc
       </span>
     </>
   );
-  const badge = mark && (
+  const changeHead = change && !change.continued && (
+    <span contentEditable={false} className="mb-1.5 flex min-w-0 select-none items-center gap-2" title={change.why}>
+      <span className="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-green-300 text-label-xxs text-grey-950">{change.number}</span>
+      <span className="shrink-0 text-label-xs text-green-200">{change.added ? "Added by AI" : "AI edit"}</span>
+      {change.why && <span className="min-w-0 truncate text-label-xs text-grey-400">{change.why}</span>}
+    </span>
+  );
+  const ins = change && !change.added && change.before ? inserted(change.before, b.text) : null;
+  const badge = !change && mark && (
     <span
       className={cn(
         "absolute -left-4 -top-2 flex size-5 items-center justify-center rounded-full text-label-xxs",
@@ -152,6 +182,7 @@ function Block({ block: b, onEdit, mark, fresh, changed, working }: { block: Doc
     return (
       <figure data-block={b.id} className={cn(wrap, "my-2")}>
         {badge}
+        {changeHead}
         {sweep}
         {b.imageId ? (
           url ? (
@@ -172,6 +203,7 @@ function Block({ block: b, onEdit, mark, fresh, changed, working }: { block: Doc
   return (
     <div data-block={b.id} className={cn(wrap, b.kind === "heading" && "mt-5", b.kind === "title" && "mb-2")}>
       {badge}
+      {changeHead}
       {sweep}
       <Tag
         key={b.text}
@@ -195,7 +227,15 @@ function Block({ block: b, onEdit, mark, fresh, changed, working }: { block: Doc
           b.kind === "title" ? "text-h3 text-grey-000" : b.kind === "heading" ? "text-h5 text-grey-000" : "text-body-m text-grey-200",
         )}
       >
-        {withPlaceholders(b.text)}
+        {ins ? (
+          <>
+            {withPlaceholders(ins[0])}
+            <span className="rounded-[3px] bg-green-400/15 px-0.5 text-green-100 [box-decoration-break:clone]">{withPlaceholders(ins[1])}</span>
+            {withPlaceholders(ins[2])}
+          </>
+        ) : (
+          withPlaceholders(b.text)
+        )}
       </Tag>
     </div>
   );

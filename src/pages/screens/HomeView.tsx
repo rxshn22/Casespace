@@ -75,7 +75,8 @@ export function HomeView({ firstVisit }: { firstVisit?: boolean }) {
           What are you working on today?
         </p>
 
-        <div className="relative mt-8 w-full animate-rise motion-reduce:animate-none" style={{ animationDelay: "140ms" }}>
+        {/* z-20: the Project and Source menus open over the cards below, which have their own layers from the rise animation */}
+        <div className="relative z-20 mt-8 w-full animate-rise motion-reduce:animate-none" style={{ animationDelay: "140ms" }}>
           <ChatComposer
           className="relative shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]"
           placeholder={firstVisit ? "Describe a class project, paste a Figma link, or drop files here" : "Describe a project, paste a link, or drop files here"}

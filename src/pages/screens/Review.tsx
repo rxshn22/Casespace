@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, CircleCheck, Download, FileText, RefreshCw } from "lucide-react";
+import { ArrowLeft, CircleCheck, Download, FileText, Maximize2, Minimize2, RefreshCw } from "lucide-react";
 import { Button, Count, Modal, Segment } from "../../components/ui";
 import { Dropzone, FeedbackItem, ReadingCard } from "../../components/content";
 import { useStore } from "../../store/AppStore";
@@ -41,10 +42,23 @@ export default function Review() {
   const [quote, setQuote] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [fullscreen, setFullscreen] = useState(false);
   const freshTimer = useRef<number | undefined>(undefined);
   // the latest store, for answers that land after the doc changed
   const stateRef = useRef(state);
   const lastFocus = useRef<string | null>(null);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFullscreen(false);
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
+  }, [fullscreen]);
   // version A: scores again a moment after the doc changes, so the tiles move with the fixes
   const [scoring, setScoring] = useState(false);
   const rescoreTimer = useRef<number | undefined>(undefined);
@@ -206,10 +220,29 @@ export default function Review() {
     setExporting(false);
   };
 
-  const item = (s: ReviewSuggestion, tag?: string) => (
+  const editorFor = (className: string, full = false) => (
+    <DocEditor
+      doc={doc}
+      onEdit={onEdit}
+      marks={marks}
+      fresh={fresh}
+      changed={changed}
+      focusId={full ? null : focusId}
+      workingId={workingId}
+      busy={!!busy || thinking}
+      onAsk={mode === "B" && status === "ready" ? (q) => setQuote(q) : undefined}
+      className={className}
+    />
+  );
+
+  // the top open fix is featured, the rest are one line each until opened | the one being applied stays open
+  const item = (s: ReviewSuggestion, tag?: string, opts: { featured?: boolean; collapsible?: boolean } = {}) => (
     <FeedbackItem
       key={s.id}
       className="w-full!"
+      featured={opts.featured}
+      collapsed={opts.collapsible && !expanded.has(s.id) && busy !== s.id && !errors[s.id]}
+      onToggle={opts.collapsible ? () => setExpanded((e) => (e.has(s.id) ? new Set([...e].filter((x) => x !== s.id)) : new Set([...e, s.id]))) : undefined}
       number={number(s)}
       category={tag ?? s.category}
       tagTone={tag ? "Neutral" : "Warning"}
@@ -255,18 +288,16 @@ export default function Review() {
 
       <div className={cn("grid min-h-0 flex-1 gap-5", mode === "B" ? "grid-cols-[1fr_380px] xl:grid-cols-[1fr_440px]" : "grid-cols-[1fr_340px] xl:grid-cols-[1fr_400px]")}>
         {doc.length ? (
-          <DocEditor
-            doc={doc}
-            onEdit={onEdit}
-            marks={marks}
-            fresh={fresh}
-            changed={changed}
-            focusId={focusId}
-            workingId={workingId}
-            busy={!!busy || thinking}
-            onAsk={mode === "B" && status === "ready" ? (q) => setQuote(q) : undefined}
-            className="min-h-0"
-          />
+          <div className="relative flex min-h-0 flex-col">
+            {editorFor("min-h-0 flex-1")}
+            <button
+              type="button"
+              onClick={() => setFullscreen(true)}
+              className="absolute right-4 top-4 z-20 flex items-center gap-1.5 rounded-field border border-grey-700 bg-grey-950/90 px-2.5 py-1.5 text-label-s text-grey-200 backdrop-blur cursor-pointer transition-colors duration-hover hover:border-grey-500 hover:text-grey-000"
+            >
+              <Maximize2 size={13} /> Full screen
+            </button>
+          </div>
         ) : (
           <div className="flex items-center justify-center rounded-card border border-grey-800 text-label-m text-grey-400">{review.link ? "Opening the page" : "Building your doc"}</div>
         )}
@@ -325,7 +356,7 @@ export default function Review() {
                       <h2 className="text-label-l text-grey-200">{review.previous ? "Still to fix" : "Fix these first"}</h2>
                       {shownCount > 0 && <Count tone={doneCount ? "Success" : "Default"}>{`${doneCount} of ${shownCount} applied`}</Count>}
                     </div>
-                    {open.map((s) => item(s))}
+                    {open.map((s, i) => item(s, undefined, { featured: i === 0, collapsible: i > 0 }))}
                     {!open.length && (
                       <p className="flex items-center gap-2 rounded-card border border-grey-800 p-4 text-label-m text-grey-300">
                         <CircleCheck size={16} className="text-green-300" /> Nothing left to fix | Export your new version as a PDF
@@ -393,6 +424,29 @@ export default function Review() {
           </aside>
         )}
       </div>
+
+      {/* Full screen (asked for): the doc alone on the page, still editable, Esc or Close to go back */}
+      {fullscreen &&
+        createPortal(
+          <div role="dialog" aria-modal="true" aria-label="Case study, full screen" className="fixed inset-0 z-50 flex flex-col bg-grey-975 animate-rise motion-reduce:animate-none" style={{ animationDuration: "260ms" }}>
+            <div className="flex items-center justify-between gap-4 border-b border-grey-800 px-8 py-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="truncate text-label-l text-grey-100">{review.fileName}</span>
+                <span className="shrink-0 rounded-full border border-grey-700 px-2.5 py-1 text-label-xs text-grey-300">Version {mode}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button variant="primary" icon={<Download size={14} />} onClick={() => void exportPdf()} disabled={exporting} aria-busy={exporting}>
+                  {exporting ? "Making your PDF" : "Export PDF"}
+                </Button>
+                <Button variant="neutral" icon={<Minimize2 size={14} />} onClick={() => setFullscreen(false)}>
+                  Close
+                </Button>
+              </div>
+            </div>
+            {editorFor("min-h-0 flex-1 rounded-none! border-0! pt-10!", true)}
+          </div>,
+          document.body,
+        )}
 
       <UploadVersionModal open={uploadOpen} onClose={() => setUploadOpen(false)} review={review} />
     </div>

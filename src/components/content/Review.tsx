@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleAlert, LoaderCircle, Sparkles } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { Button } from "../ui/Button";
 import { Tag, type TagTone } from "../ui/Chips";
@@ -72,15 +72,52 @@ type FeedbackItemProps = {
   onUndo?: () => void;
   /** scrolls the doc to where this suggestion points */
   onShow?: () => void;
+  /** the top fix (asked for): primary border, soft glow, "Fix this first" line, bigger title */
+  featured?: boolean;
+  /** the rest of the list as one line each: number, title, tag | onToggle opens it */
+  collapsed?: boolean;
+  onToggle?: () => void;
   className?: string;
 };
 
-export function FeedbackItem({ number, category, title, body, applied, busy, tagTone = "Warning", note, onApply, onDismiss, onUndo, onShow, className }: FeedbackItemProps) {
+export function FeedbackItem({ number, category, title, body, applied, busy, tagTone = "Warning", note, onApply, onDismiss, onUndo, onShow, featured, collapsed, onToggle, className }: FeedbackItemProps) {
+  if (collapsed && !applied) {
+    return (
+      <button
+        type="button"
+        aria-expanded={false}
+        onClick={() => {
+          onToggle?.();
+          onShow?.();
+        }}
+        className={cn(
+          "group flex w-[460px] max-w-full items-center gap-3 rounded-card border border-grey-800 bg-grey-950 px-4 py-3 text-left cursor-pointer transition-colors duration-hover ease-out hover:border-grey-600",
+          className,
+        )}
+      >
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-field bg-grey-800 text-label-xxs text-grey-200">{number}</span>
+        <span className="min-w-0 flex-1 truncate text-label-m text-grey-100">{title}</span>
+        <Tag tone={tagTone}>{category}</Tag>
+        <ChevronDown size={14} className="shrink-0 text-grey-500 transition-colors group-hover:text-grey-200" />
+      </button>
+    );
+  }
   return (
     <div
       onClick={onShow}
-      className={cn("flex w-[460px] max-w-full flex-col gap-2.5 rounded-card border border-grey-700 bg-grey-950 p-4", onShow && "cursor-pointer transition-colors duration-hover hover:border-grey-600", className)}
+      className={cn(
+        "relative flex w-[460px] max-w-full flex-col gap-2.5 rounded-card border bg-grey-950 p-4",
+        featured && !applied ? "border-primary-400 p-5 shadow-[0_0_0_4px_var(--primary-tint-16),0_12px_40px_-12px_var(--primary-tint-40)]" : "border-grey-700",
+        onShow && "cursor-pointer transition-colors duration-hover",
+        onShow && !featured && "hover:border-grey-600",
+        className,
+      )}
     >
+      {featured && !applied && (
+        <span className="flex items-center gap-1.5 text-label-s text-primary-200">
+          <Sparkles size={13} /> Fix this first | biggest impact on a hiring manager
+        </span>
+      )}
       <div className="flex items-center gap-2">
         <span
           className={cn(
@@ -91,6 +128,19 @@ export function FeedbackItem({ number, category, title, body, applied, busy, tag
           {number}
         </span>
         {applied ? <Tag tone="Success">Applied</Tag> : <Tag tone={tagTone}>{category}</Tag>}
+        {onToggle && !applied && !featured && (
+          <button
+            type="button"
+            aria-label="Collapse"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle();
+            }}
+            className="ml-auto text-grey-500 cursor-pointer transition-colors hover:text-grey-000"
+          >
+            <ChevronUp size={14} />
+          </button>
+        )}
         {applied && onUndo && (
           <button
             type="button"
@@ -104,7 +154,7 @@ export function FeedbackItem({ number, category, title, body, applied, busy, tag
           </button>
         )}
       </div>
-      <h4 className={cn("text-label-l font-semibold", applied ? "text-grey-400" : "text-grey-000")}>{title}</h4>
+      <h4 className={cn("font-semibold", featured && !applied ? "text-h5" : "text-label-l", applied ? "text-grey-400" : "text-grey-000")}>{title}</h4>
       <p className={cn("text-body-m", applied ? "text-grey-500" : "text-grey-400")}>{body}</p>
       {!applied && (
         <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>

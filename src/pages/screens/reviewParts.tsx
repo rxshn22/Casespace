@@ -161,29 +161,71 @@ export function ScoreTile({ score, before, selected, onSelect, scoring }: { scor
   );
 }
 
-/** the three scores, click one to read why it got that score and what would raise it */
+/* Score card (asked for: easier to read than three small tiles)
+   grey-950 card, p 20 | overall: H2 average + /10 and a verdict word, then one row per score:
+   label + number (coloured by level, with the change since the first review), a 6px bar, the reason in Body S
+   Colour by level: under 5 yellow, 5 to 6 primary, 7 and up green | a light sweeps over it while it rescores */
+const levelColor = (v: number) => (v < 5 ? { text: "text-yellow-400", bar: "bg-yellow-400" } : v < 7 ? { text: "text-primary-200", bar: "bg-primary-400" } : { text: "text-green-300", bar: "bg-green-300" });
+const verdict = (v: number) => (v < 5 ? "Needs work" : v < 7 ? "Getting there" : v < 8.5 ? "Strong" : "Portfolio ready");
+
 export function ScoreRow({ scores, before, scoring }: { scores: ReviewScore[]; before: (label: string) => number | undefined; scoring?: boolean }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const explained = scores.some((s) => s.why);
-  const sel = scores.find((s) => s.label === open);
+  const avg = scores.reduce((n, s) => n + s.value, 0) / Math.max(1, scores.length);
+  const firstAvg = scores.every((s) => before(s.label) !== undefined) ? scores.reduce((n, s) => n + (before(s.label) ?? 0), 0) / scores.length : undefined;
+  const c = levelColor(avg);
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex gap-2">
-        {scores.map((s) => (
-          <ScoreTile key={s.label} score={s} before={before(s.label)} scoring={scoring} selected={open === s.label} onSelect={explained ? () => setOpen((o) => (o === s.label ? null : s.label)) : undefined} />
-        ))}
-      </div>
-      {sel?.why ? (
-        <p key={sel.label} className="rounded-field border border-grey-800 bg-grey-950 px-3.5 py-3 text-body-s text-grey-200 animate-rise motion-reduce:animate-none">
-          <span className="text-grey-000">{sel.label} {sel.value}/10 | </span>
-          {sel.why}
-        </p>
-      ) : scoring ? (
-        <span className="px-0.5 text-label-xs text-primary-200 animate-pulse motion-reduce:animate-none">Updating your scores with the changes</span>
-      ) : (
-        explained && <span className="px-0.5 text-label-xs text-grey-500">Click a score to see why</span>
+    <section aria-label="Scores" className="relative flex flex-col gap-4 overflow-hidden rounded-card border border-grey-800 bg-grey-950 p-5">
+      {scoring && (
+        <span aria-hidden className="pointer-events-none absolute inset-0">
+          <span className="absolute inset-y-0 -left-1/2 w-[200%] bg-gradient-to-r from-transparent via-primary-300/15 to-transparent animate-rewrite motion-reduce:hidden" />
+        </span>
       )}
-    </div>
+      <div className="flex items-end justify-between gap-3">
+        <div className="flex items-baseline gap-1.5">
+          <span key={avg.toFixed(1)} className={cn("text-h2 tabular-nums animate-rise motion-reduce:animate-none", c.text)}>
+            {avg.toFixed(1)}
+          </span>
+          <span className="text-label-m text-grey-400">/10 overall</span>
+        </div>
+        <span className="flex flex-col items-end gap-0.5">
+          <span className={cn("text-label-m", c.text)}>{verdict(avg)}</span>
+          {firstAvg !== undefined && Math.abs(avg - firstAvg) >= 0.05 && (
+            <span className="text-label-xs text-grey-400">
+              {avg > firstAvg ? "+" : ""}
+              {(avg - firstAvg).toFixed(1)} since the first review
+            </span>
+          )}
+        </span>
+      </div>
+      <div aria-hidden className="h-px bg-grey-800" />
+      {scores.map((s) => {
+        const b = before(s.label);
+        const k = levelColor(s.value);
+        return (
+          <div key={s.label} className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-label-l text-grey-100">{s.label}</span>
+              <span className="flex items-baseline gap-2">
+                {b !== undefined && b !== s.value && (
+                  <span className={cn("rounded-full px-1.5 py-0.5 text-label-xxs", s.value > b ? "bg-green-400/15 text-green-300" : "bg-grey-800 text-grey-300")}>
+                    {s.value > b ? "+" : ""}
+                    {s.value - b}
+                  </span>
+                )}
+                <span key={s.value} className={cn("text-h5 tabular-nums animate-rise motion-reduce:animate-none", k.text)}>
+                  {s.value}
+                  <span className="text-label-s text-grey-500">/10</span>
+                </span>
+              </span>
+            </div>
+            <span className="h-1.5 w-full overflow-hidden rounded-full bg-grey-800" role="meter" aria-valuemin={0} aria-valuemax={10} aria-valuenow={s.value} aria-label={s.label}>
+              <span className={cn("block h-full rounded-full transition-[width] duration-state ease-out", k.bar)} style={{ width: `${s.value * 10}%` }} />
+            </span>
+            {s.why && <p className="text-body-s text-grey-400">{s.why}</p>}
+          </div>
+        );
+      })}
+      {scoring && <span className="text-label-xs text-primary-200 animate-pulse motion-reduce:animate-none">Updating your scores with the changes</span>}
+    </section>
   );
 }
 
